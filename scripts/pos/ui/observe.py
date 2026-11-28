@@ -238,17 +238,25 @@ def wait_for_control(client, label, observed, *, state="visible", viewport=None)
     if target == "android" and state == "actionable":
         control = {"owner_app": ANDROID_PACKAGE, "visible": True, "properties": {"clickable": True}}
         selectors = [{**control, **label_selector}, {**control, "has_child": label_selector}]
+    sample_entry = viewport is not None and target == "android" and label == TRAINING_WORKSPACE
     for attempt in range(5):
         for index, selector in enumerate(selectors):
             try:
-                return client.wait(selector, state=state, timeout_ms=1400 if viewport else 10_000)["result"]
+                found = client.wait(selector, state=state, timeout_ms=1400 if viewport else 10_000)["result"]
             except ClientError as error:
                 if not control_missing(error) or (index == len(selectors) - 1 and (viewport is None or attempt == 4)):
                     raise
+            else:
+                if not sample_entry or any(node["bounds"]["y"] + node["bounds"]["height"] / 2 < viewport["height"] - 32
+                                           for node in found["nodes"]):
+                    return found
+                if attempt == 4:
+                    raise AssertionError("Training entry remained at the bottom of the Android viewport")
+                break
         width, height = viewport["width"], viewport["height"]
         action(client, "pointer.swipe", {"x": width // 3, "y": height * 72 // 100,
                                          "end_x": width // 3, "end_y": height * 35 // 100,
-                                         "settle": "fast"})
+                                         "settle": "normal" if sample_entry else "fast"})
 
 
 def choose(client, label, observed, *, viewport=None):
@@ -263,10 +271,10 @@ def choose(client, label, observed, *, viewport=None):
                 "control": label, "role": node["role"], "bounds": node["bounds"],
                 "native_clickable": node["properties"]["clickable"],
             }
-        hold_ms = 40 if target == "android" and label == TRAINING_WORKSPACE else 0
+        sample_entry = target == "android" and label == TRAINING_WORKSPACE
         try:
             transition = client.click(snapshot_id=finding["snapshot_id"], id=node["id"],
-                                      hold_ms=hold_ms, settle="fast", return_diff=True)["result"]
+                                      settle="normal" if sample_entry else "fast", return_diff=True)["result"]
         except ClientError as error:
             if error.code != "stale_snapshot" or attempt != 0:
                 raise
@@ -279,9 +287,9 @@ def choose(client, label, observed, *, viewport=None):
             mode = transition.get("diff", {}).get("mode")
             assert mode in {"diff", "full_recovery"}, f"No structural diff for UI action: {label}"
             observed.setdefault("ui_transition_modes", []).append(mode)
-            if hold_ms:
+            if sample_entry:
                 observed.setdefault("training_workspace_taps", []).append({
-                    "hold_ms": hold_ms, "method": transition.get("method"), "diff_mode": mode,
+                    "method": transition.get("method"), "diff_mode": mode,
                 })
             return
 
