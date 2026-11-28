@@ -357,6 +357,18 @@ except ClientError as error:
     result["reason"] = str(error)
     result["driver_error_code"] = error.code
     result["driver_http_status"] = error.status
+    if target == "android" and client is not None and error.code == "target_not_found":
+        try:
+            tree = client.inspect(format="compact", visible_only=True, force_refresh=True)["result"]
+            labels = ("Set up or inspect the original local branch", "Choose the setup composition",
+                      "Synthetic training composition")
+            result["visible_roles_after_rejection"] = {
+                label: [node.get("role") for node in tree["nodes"]
+                        if any(label in str(node.get(field, "")) for field in ("label", "value"))]
+                for label in labels
+            }
+        except ClientError as diagnostic:
+            result["android_observation_error"] = diagnostic.code
     if target == "macos" and "last_expected_control" in result and control_missing(error):
         try:
             result["macos_accessibility"] = macos_control_diagnostic(client, result["last_expected_control"])
