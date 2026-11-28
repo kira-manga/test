@@ -91,6 +91,7 @@ jobs:
           axe="$(find "$work/axe" -name axe -type f -print -quit)"
           test -x "$axe"
           printf 'axe=%s\n' "$axe" >> "$GITHUB_OUTPUT"
+          printf 'POS_IOS_AXE_PATH=%s\n' "$axe" >> "$GITHUB_ENV"
           python - <<'PY'
           from hashlib import sha256
           from pathlib import Path
@@ -116,7 +117,10 @@ jobs:
           ios-axe-path: ${{ steps.observer.outputs.axe }}
           app-ids: com.ukkera.pos.local
           device-isolation: '1'
-          ready: xcrun simctl spawn "$POS_IOS_SIMULATOR" launchctl list | grep -Fq "UIKitApplication:com.ukkera.pos.local"
+          ready: |
+            pid="$(< ipad-smoke-output/launch-pid.txt)"
+            "$POS_IOS_AXE_PATH" describe-ui --udid "$POS_IOS_SIMULATOR" |
+              python -c 'import json,sys; assert any(root.get("pid") == int(sys.argv[1]) and root.get("children") for root in json.load(sys.stdin))' "$pid"
       - name: Check the installed quote, safety hold, and lifecycle
         if: ${{ !cancelled() && steps.observer.outcome == 'success' }}
         shell: bash

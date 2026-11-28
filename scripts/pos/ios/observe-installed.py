@@ -39,15 +39,18 @@ def execute(client, command, **parameters):
     return reply["result"]
 
 
-def expect(client, label, state="visible", timeout_ms=10000):
-    observed["last_assertion"] = {"label": label, "state": state}
-    return client.wait({"label_contains": label, "visible": True}, state=state, timeout_ms=timeout_ms)["result"]
+def expect(client, label, state="visible", timeout_ms=10000, role=None):
+    selector = {"label_contains": label, "visible": True}
+    if role is not None:
+        selector = {"label": label, "visible": True, "role": role}
+    observed["last_assertion"] = {"selector": selector, "state": state}
+    return client.wait(selector, state=state, timeout_ms=timeout_ms)["result"]
 
 
-def find_visible(client, label, viewport, state):
+def find_visible(client, label, viewport, state, role=None):
     for attempt in range(5):
         try:
-            return expect(client, label, state=state, timeout_ms=1300)
+            return expect(client, label, state=state, timeout_ms=1300, role=role)
         except ClientError as failure:
             if failure.code != "condition_timeout" or viewport is None or attempt == 4:
                 raise
@@ -56,11 +59,12 @@ def find_visible(client, label, viewport, state):
                 end_x=width // 3, end_y=height * 35 // 100, settle="fast")
 
 
-def choose(client, label, viewport=None):
+def choose(client, label, viewport=None, role="button"):
     observed["expected_control"] = label
     for attempt in range(2):
-        finding = find_visible(client, label, viewport, "actionable")
+        finding = find_visible(client, label, viewport, "actionable", role)
         eligible = [node for node in finding["nodes"] if node.get("enabled") and node.get("visible")]
+        observed["matching_control_roles"] = [node.get("role") for node in eligible]
         assert len(eligible) == 1, f"Expected one actionable {label} control"
         try:
             action = client.click(id=eligible[0]["id"], snapshot_id=finding["snapshot_id"],
@@ -88,9 +92,10 @@ def exercise(client):
     observed["device"] = {key: info[key] for key in ("os_version", "window_size_class", "driver")}
     viewport = info["viewport"]
 
-    ready = execute(client, "app.wait_ready", id=BUNDLE)
     initial_pid = int((REPORT / "launch-pid.txt").read_text())
-    assert ready["ready"] and ready["pid"] == initial_pid
+    observed["expected_control"] = "initial foreground app"
+    state = execute(client, "app.status", id=BUNDLE)
+    assert state["foreground"] and state["pid"] == initial_pid
     observed["initial_pid"] = initial_pid
     initial = client.inspect(format="compact", visible_only=True, force_refresh=True)["result"]
     observed["accessibility_engine"] = initial["performance"]["engine"]
@@ -98,7 +103,7 @@ def exercise(client):
 
     choose(client, TRAINING, viewport)
     expect(client, "Sample data. Nothing is charged")
-    choose(client, "Add Fresh milk", viewport)
+    choose(client, "Add Fresh milk", viewport, role=None)
     choose(client, "Review training total")
     expect(client, QUOTE)
     expect(client, "Training calculation")
