@@ -172,9 +172,13 @@ def exercise(client):
     renew_owned_device(client)
     background = execute(client, "app.background", id=BUNDLE)
     observed["background"] = {key: background.get(key) for key in ("pid", "state", "backgrounded")}
-    if not background["backgrounded"] or background["pid"] != initial_pid:
+    driver_confirmed_background = background["backgrounded"] and background["pid"] == initial_pid
+    observed["driver_background_response_verified"] = driver_confirmed_background
+    if not driver_confirmed_background:
         record_background_failure(client, initial_pid)
-        raise AssertionError("The original app did not enter background")
+        settled = execute(client, "app.status", id=BUNDLE)
+        observed["observed_after_background"] = {key: settled.get(key) for key in ("pid", "state", "running")}
+        assert settled["pid"] == initial_pid and settled["state"] == "background", "No verified app background transition"
     foreground = execute(client, "app.foreground", id=BUNDLE)
     observed["foreground"] = {key: foreground.get(key) for key in ("pid", "ready")}
     assert foreground["ready"] and foreground["pid"] == initial_pid, "The original app did not return to foreground"
@@ -194,7 +198,11 @@ def exercise(client):
     observed["reopened_basket_empty_verified"] = True
     capture(client, "reopened")
     assert any(step["mode"] == "diff" for step in observed["transitions"]), "No structural diff was returned"
-    observed["status"] = "training_quote_and_lifecycle_verified"
+    observed["application_quote_and_lifecycle_verified"] = True
+    observed["status"] = (
+        "training_quote_and_lifecycle_verified" if driver_confirmed_background
+        else "driver_background_result_mismatch"
+    )
 
 
 client = None
