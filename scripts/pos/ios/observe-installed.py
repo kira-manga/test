@@ -178,7 +178,7 @@ def exercise(client):
     foreground = execute(client, "app.foreground", id=BUNDLE)
     observed["foreground"] = {key: foreground.get(key) for key in ("pid", "ready")}
     assert foreground["ready"] and foreground["pid"] == initial_pid, "The original app did not return to foreground"
-    expect(client, "Local access is locked and private views are cleared")
+    find_visible(client, "Local access is locked and private views are cleared", viewport, "visible")
     observed["background_lock_verified"] = True
 
     terminated = execute(client, "app.kill", id=BUNDLE, preserve_state=True)
