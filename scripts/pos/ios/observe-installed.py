@@ -3,7 +3,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import time
 
@@ -107,24 +106,6 @@ def capture(client, name):
     observed[f"{name}_png_sha256"] = hashlib.sha256(data).hexdigest()
 
 
-def record_background_failure(client, initial_pid):
-    try:
-        view = subprocess.run([os.environ["POS_IOS_AXE_PATH"], "describe-ui", "--udid", DEVICE],
-                              capture_output=True, check=True, timeout=15)
-        roots = json.loads(view.stdout)
-        if isinstance(roots, dict):
-            roots = [roots]
-        observed["one_shot_app_visible"] = any(
-            isinstance(root, dict) and root.get("pid") == initial_pid for root in roots
-        )
-    except (ValueError, subprocess.SubprocessError) as failure:
-        observed["one_shot_observation_error"] = type(failure).__name__
-    try:
-        capture(client, "background-observation")
-    except ClientError as failure:
-        observed["background_observation_error"] = failure.code
-
-
 def renew_owned_device(client):
     observed["last_command"] = "device.heartbeat"
     reply = client.heartbeat_device(device_key=f"ios:{DEVICE}")
@@ -143,14 +124,7 @@ def exercise(client):
 
     initial_pid = int((REPORT / "launch-pid.txt").read_text())
     observed["expected_control"] = "initial foreground app"
-    for attempt in range(2):
-        try:
-            state = execute(client, "app.status", id=BUNDLE)
-            break
-        except ClientError as failure:
-            if failure.code not in {"driver_not_ready", "driver_timeout"} or attempt != 0:
-                raise
-            observed["initial_status_retry"] = failure.code
+    state = execute(client, "app.status", id=BUNDLE)
     assert state["foreground"] and state["pid"] == initial_pid, "The launched process was not foreground"
     observed["initial_pid"] = initial_pid
     initial = client.inspect(format="compact", visible_only=True, force_refresh=True)["result"]
@@ -162,9 +136,15 @@ def exercise(client):
     expect(client, TRAINING_BANNER)
     choose(client, "Add Fresh milk", viewport, role=None)
     choose(client, REVIEW)
-    expect(client, QUOTE)
-    expect(client, "Training calculation")
-    expect(client, "42.50")
+    quote_labels = (QUOTE, "Training calculation", "42.50")
+    observed["last_command"] = "quote assertions"
+    quote = client.batch([
+        {"step_id": f"quote-{index}", "command": "element.wait",
+         "params": {"selector": {"label_contains": label, "visible": True},
+                    "state": "visible", "timeout_ms": 10_000}}
+        for index, label in enumerate(quote_labels)
+    ], timeout_ms=30_000)
+    assert quote["ok"] and quote["completed"] == len(quote_labels), "The native training quote was incomplete"
     find_visible(client, "Live checkout unavailable", viewport, "disabled")
     observed["quote_verified"] = True
     capture(client, "quote")
@@ -172,13 +152,9 @@ def exercise(client):
     renew_owned_device(client)
     background = execute(client, "app.background", id=BUNDLE)
     observed["background"] = {key: background.get(key) for key in ("pid", "state", "backgrounded")}
-    driver_confirmed_background = background["backgrounded"] and background["pid"] == initial_pid
-    observed["driver_background_response_verified"] = driver_confirmed_background
-    if not driver_confirmed_background:
-        record_background_failure(client, initial_pid)
-        settled = execute(client, "app.status", id=BUNDLE)
-        observed["observed_after_background"] = {key: settled.get(key) for key in ("pid", "state", "running")}
-        assert settled["pid"] == initial_pid and settled["state"] == "background", "No verified app background transition"
+    if not background["backgrounded"] or background["pid"] != initial_pid:
+        capture(client, "background-observation")
+        raise AssertionError("The background command did not confirm the original process")
     foreground = execute(client, "app.foreground", id=BUNDLE)
     observed["foreground"] = {key: foreground.get(key) for key in ("pid", "ready")}
     assert foreground["ready"] and foreground["pid"] == initial_pid, "The original app did not return to foreground"
@@ -199,10 +175,7 @@ def exercise(client):
     capture(client, "reopened")
     assert any(step["mode"] == "diff" for step in observed["transitions"]), "No structural diff was returned"
     observed["application_quote_and_lifecycle_verified"] = True
-    observed["status"] = (
-        "training_quote_and_lifecycle_verified" if driver_confirmed_background
-        else "driver_background_result_mismatch"
-    )
+    observed["status"] = "training_quote_and_lifecycle_verified"
 
 
 client = None

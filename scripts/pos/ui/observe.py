@@ -257,6 +257,7 @@ def identify_session():
             info = client.identify()
             if info["target"] == target:
                 return client
+            client.close()
         time.sleep(1)
     raise AssertionError("No same-runner UI session became ready")
 
@@ -269,6 +270,7 @@ result = {
     "master_client_tcp_tested": False,
 }
 rc = 1
+client = None
 try:
     client = identify_session()
     if target != "android":
@@ -352,5 +354,7 @@ except AssertionError as error:
 finally:
     (report / "observed.json").write_text(json.dumps(result, indent=2) + "\n")
     (work / "observer.exit").write_text(f"{rc}\n")
+    if client is not None:
+        client.close()
     (work / "token").unlink(missing_ok=True)
 sys.exit(rc)

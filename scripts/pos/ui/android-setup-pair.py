@@ -124,6 +124,8 @@ class InstalledUi:
         else:
             for control in self.directory.glob("ui-session-*"):
                 (control / "stop").touch()
+        if getattr(self, "session", None) is not None:
+            self.session.close()
         self.token_file.unlink(missing_ok=True)
 
     def action(self, command, **params):
