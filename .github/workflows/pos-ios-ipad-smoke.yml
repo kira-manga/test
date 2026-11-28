@@ -91,6 +91,33 @@ jobs:
           axe="$(find "$work/axe" -name axe -type f -print -quit)"
           test -x "$axe"
           printf 'axe=%s\n' "$axe" >> "$GITHUB_OUTPUT"
+          python - "$axe" "$POS_IOS_SIMULATOR" <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+          import sys
+          import time
+
+          axe, device = sys.argv[1:]
+          for attempt in range(1, 7):
+              try:
+                  response = subprocess.run([axe, "describe-ui", "--udid", device],
+                                            capture_output=True, check=True, timeout=12)
+                  roots = json.loads(response.stdout)
+                  if isinstance(roots, dict):
+                      roots = [roots]
+                  if any(isinstance(root, dict) and root.get("children") for root in roots):
+                      Path("ipad-smoke-output/native-readiness.json").write_text(
+                          json.dumps({"attempts": attempt, "native_tree_available": True}) + "\n")
+                      break
+              except (ValueError, subprocess.SubprocessError):
+                  pass
+              time.sleep(0.25)
+          else:
+              Path("ipad-smoke-output/native-readiness.json").write_text(
+                  json.dumps({"attempts": 6, "native_tree_available": False}) + "\n")
+              raise SystemExit("The installed simulator app never exposed a native accessibility tree")
+          PY
           python - <<'PY'
           from hashlib import sha256
           from pathlib import Path

@@ -37,6 +37,7 @@ def connect():
 
 
 def execute(client, command, **parameters):
+    observed["last_command"] = command
     reply = client.action(command, parameters)
     assert reply["ok"], f"{command} failed"
     return reply["result"]
@@ -108,7 +109,7 @@ def exercise(client):
             if failure.code not in {"driver_not_ready", "driver_timeout"} or attempt != 0:
                 raise
             observed["initial_status_retry"] = failure.code
-    assert state["foreground"] and state["pid"] == initial_pid
+    assert state["foreground"] and state["pid"] == initial_pid, "The launched process was not foreground"
     observed["initial_pid"] = initial_pid
     initial = client.inspect(format="compact", visible_only=True, force_refresh=True)["result"]
     observed["accessibility_engine"] = initial["performance"]["engine"]
@@ -127,16 +128,20 @@ def exercise(client):
     capture(client, "quote")
 
     background = execute(client, "app.background", id=BUNDLE)
-    assert background["backgrounded"] and background["pid"] == initial_pid
+    observed["background"] = {key: background.get(key) for key in ("pid", "state", "backgrounded")}
+    assert background["backgrounded"] and background["pid"] == initial_pid, "The original app did not enter background"
     foreground = execute(client, "app.foreground", id=BUNDLE)
-    assert foreground["ready"] and foreground["pid"] == initial_pid
+    observed["foreground"] = {key: foreground.get(key) for key in ("pid", "ready")}
+    assert foreground["ready"] and foreground["pid"] == initial_pid, "The original app did not return to foreground"
     expect(client, "Local access is locked and private views are cleared")
     observed["background_lock_verified"] = True
 
     terminated = execute(client, "app.kill", id=BUNDLE, preserve_state=True)
-    assert terminated["terminated"] and terminated["previous_pid"] == initial_pid
+    observed["termination"] = {key: terminated.get(key) for key in ("previous_pid", "terminated")}
+    assert terminated["terminated"] and terminated["previous_pid"] == initial_pid, "The original app did not terminate"
     reopened = execute(client, "app.launch", id=BUNDLE)
-    assert reopened["ready"] and reopened["pid"] != initial_pid
+    observed["relaunch"] = {key: reopened.get(key) for key in ("pid", "ready")}
+    assert reopened["ready"] and reopened["pid"] != initial_pid, "No new foreground process was observed"
     observed["reopened_pid"] = reopened["pid"]
     choose(client, TRAINING, viewport)
     expect(client, SELL)
