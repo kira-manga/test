@@ -21,7 +21,7 @@ observed = {"family": FAMILY, "status": "failed", "transitions": []}
 
 
 def connect():
-    deadline = time.monotonic() + 120
+    deadline = time.monotonic() + 240
     while time.monotonic() < deadline:
         for path in TEMP.glob("ui-session-*/connection.json"):
             connection = json.loads(path.read_text())
@@ -94,7 +94,14 @@ def exercise(client):
 
     initial_pid = int((REPORT / "launch-pid.txt").read_text())
     observed["expected_control"] = "initial foreground app"
-    state = execute(client, "app.status", id=BUNDLE)
+    for attempt in range(2):
+        try:
+            state = execute(client, "app.status", id=BUNDLE)
+            break
+        except ClientError as failure:
+            if failure.code not in {"driver_not_ready", "driver_timeout"} or attempt != 0:
+                raise
+            observed["initial_status_retry"] = failure.code
     assert state["foreground"] and state["pid"] == initial_pid
     observed["initial_pid"] = initial_pid
     initial = client.inspect(format="compact", visible_only=True, force_refresh=True)["result"]
