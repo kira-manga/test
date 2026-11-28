@@ -169,15 +169,18 @@ def verify_macos_service(client, observed):
     front = NSWorkspace.sharedWorkspace().frontmostApplication()
     already_foreground = front is not None and front.processIdentifier() == window["process_id"]
     observed["master_app_already_foreground"] = already_foreground
-    if not already_foreground:
-        try:
-            action(client, "windows.focus", {"id": window["id"]})
-        except ClientError as failure:
-            details = failure.details or {}
-            observed["focus_activation_returned"] = details.get("activate_returned")
-            observed["focus_ax_raise_code"] = details.get("ax_raise_code")
-            observed["focus_failed_png_sha256"] = snapshot(client, "focus-failed")
-            raise
+    try:
+        focus = action(client, "windows.focus", {"id": window["id"]})
+    except ClientError as failure:
+        details = failure.details or {}
+        observed["focus_activation_returned"] = details.get("activate_returned")
+        observed["focus_ax_raise_code"] = details.get("ax_raise_code")
+        observed["focus_failed_png_sha256"] = snapshot(client, "focus-failed")
+        raise
+    front = NSWorkspace.sharedWorkspace().frontmostApplication()
+    assert front is not None and front.processIdentifier() == window["process_id"], "macOS did not focus the installed app"
+    observed["native_window_focus_verified"] = True
+    observed["focus_frontmost_source"] = focus.get("frontmost_source")
     choose(client, "Administer this computer's Master service", observed)
     observed["master_console_action_sent"] = True
     choose(client, "Install Master service", observed)
@@ -246,10 +249,6 @@ def wait_for_control(client, label, observed, *, state="visible", viewport=None)
 
 
 def choose(client, label, observed, *, viewport=None):
-    # v4.2 can report target_not_found after a successful Android tap when
-    # its post-action diff fails (ui-test-actions #16). Keep this driver
-    # regression separate from the required destination assertions below.
-    inline_diff = target != "android"
     for attempt in range(2):
         state = "actionable" if viewport else "visible"
         finding = wait_for_control(client, label, observed, state=state, viewport=viewport)
@@ -263,12 +262,18 @@ def choose(client, label, observed, *, viewport=None):
             }
         try:
             transition = client.click(snapshot_id=finding["snapshot_id"], id=node["id"],
-                                      settle="fast", return_diff=inline_diff)["result"]
+                                      settle="fast", return_diff=True)["result"]
         except ClientError as error:
             if error.code != "stale_snapshot" or attempt != 0:
                 raise
         else:
-            mode = transition.get("diff", {}).get("mode", "unavailable") if inline_diff else "settled_then_observed"
+            errors = transition.get("post_action_errors", {})
+            if errors:
+                observed["post_action_error_phases"] = sorted(errors)
+                observed["action_applied_before_observation_error"] = transition.get("mutation_applied")
+                raise AssertionError(f"Could not observe the completed UI action: {label}")
+            mode = transition.get("diff", {}).get("mode")
+            assert mode in {"diff", "full_recovery"}, f"No structural diff for UI action: {label}"
             observed.setdefault("ui_transition_modes", []).append(mode)
             return
 
