@@ -116,11 +116,6 @@ jobs:
           ios-axe-path: ${{ steps.observer.outputs.axe }}
           app-ids: com.ukkera.pos.local
           device-isolation: '1'
-          startup-timeout-seconds: '180'
-          ready: |
-            pid="$(< ipad-smoke-output/launch-pid.txt)"
-            xcrun simctl spawn "$POS_IOS_SIMULATOR" launchctl list |
-              awk -v pid="$pid" '$1 == pid && index($3, "UIKitApplication:com.ukkera.pos.local") { found=1 } END { exit !found }'
       - name: Check the installed quote, safety hold, and lifecycle
         if: ${{ !cancelled() && steps.observer.outcome == 'success' }}
         shell: bash

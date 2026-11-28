@@ -52,7 +52,8 @@ def find_visible(client, label, viewport, state, role=None):
         try:
             return expect(client, label, state=state, timeout_ms=1300, role=role)
         except ClientError as failure:
-            if failure.code != "condition_timeout" or viewport is None or attempt == 4:
+            missing = failure.code in {"element_not_found", "condition_timeout"}
+            if not missing or viewport is None or attempt == 4:
                 raise
         width, height = viewport["width"], viewport["height"]
         execute(client, "pointer.swipe", x=width // 3, y=height * 72 // 100,
@@ -146,6 +147,17 @@ try:
     exercise(client)
 except ClientError as failure:
     observed.update(driver_error_code=failure.code, driver_http_status=failure.status)
+    selector = observed.get("last_assertion", {}).get("selector", {})
+    label = selector.get("label") or selector.get("label_contains")
+    if client is not None and label and failure.code in {"element_not_found", "condition_timeout"}:
+        try:
+            tree = client.inspect(format="compact", visible_only=True, force_refresh=True)["result"]
+            observed["matching_compact_roles"] = [
+                node.get("role") for node in tree["nodes"]
+                if any(label in str(node.get(field, "")) for field in ("label", "value"))
+            ]
+        except ClientError as diagnostic:
+            observed["compact_diagnostic_error"] = diagnostic.code
 except (AssertionError, KeyError, OSError, ValueError) as failure:
     observed["reason"] = str(failure)
 finally:
