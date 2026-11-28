@@ -11,7 +11,7 @@ export ANDROID_AVD_HOME="$work/avds"
 mkdir -p "$ANDROID_AVD_HOME"
 adb start-server
 printf 'no\n' | "$sdk/avdmanager" create avd --force --name pos-ui --package "$image" --device pixel_6
-rg -qx 'hw.device.name=pixel_6' "$ANDROID_AVD_HOME/pos-ui.avd/config.ini"
+grep -qx 'hw.device.name=pixel_6' "$ANDROID_AVD_HOME/pos-ui.avd/config.ini"
 "$ANDROID_HOME/emulator/emulator" -avd pos-ui -port 5554 -no-window -no-audio \
   -no-snapshot -no-boot-anim -gpu swiftshader_indirect > "$work/emulator.log" 2>&1 &
 emulator_pid=$!
