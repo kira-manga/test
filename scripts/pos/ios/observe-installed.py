@@ -55,11 +55,25 @@ def expect(client, label, state="visible", timeout_ms=10000, role=None):
 def find_visible(client, label, viewport, state, role=None):
     for attempt in range(5):
         try:
-            return expect(client, label, state=state, timeout_ms=1300, role=role)
+            finding = expect(client, label, state=state, timeout_ms=1300, role=role)
         except ClientError as failure:
             missing = failure.code in {"element_not_found", "condition_timeout"}
             if not missing or viewport is None or attempt == 4:
                 raise
+        else:
+            if viewport is None or state != "actionable":
+                return finding
+            # Compose can describe an actionable button as soon as its top
+            # border enters the viewport. Scroll the control clear of the
+            # simulator's bottom safe area before clicking.
+            height = viewport["height"]
+            bounds = [node.get("bounds", {}) for node in finding["nodes"]]
+            if any(rect.get("height", 0) >= 24 and
+                   rect.get("y", height) + rect["height"] <= height * 0.92 for rect in bounds):
+                return finding
+            observed["partially_visible_controls"] = observed.get("partially_visible_controls", 0) + 1
+            if attempt == 4:
+                raise AssertionError(f"The visible {label} control is clipped")
         width, height = viewport["width"], viewport["height"]
         execute(client, "pointer.swipe", x=width // 3, y=height * 72 // 100,
                 end_x=width // 3, end_y=height * 35 // 100, settle="fast")
