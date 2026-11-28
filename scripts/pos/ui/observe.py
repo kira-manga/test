@@ -19,6 +19,7 @@ temp = Path(os.environ["RUNNER_TEMP"])
 work = temp / "pos-ui"
 report = work / "public"
 ANDROID_PACKAGE = "com.ukkera.pos.local.testing"
+ANDROID_EMPLOYEE_ENTRY = "Employee sign-in / existing branch"
 TRAINING_WORKSPACE = "Open training workspace"
 REVIEW_TRAINING_TOTAL = "Review training total"
 
@@ -236,12 +237,20 @@ def verify_android_training(client, observed, viewport):
         observed["last_app_command"] = command
         return action(client, command, {"id": ANDROID_PACKAGE, **params})
 
+    def open_training():
+        # Android has an outer device chooser. The employee route opens the
+        # shared welcome, which also offers the isolated sample workspace.
+        tree = client.inspect(format="compact", visible_only=True)["result"]
+        if any(ANDROID_EMPLOYEE_ENTRY in node.get("label", "") for node in tree["nodes"]):
+            choose(client, ANDROID_EMPLOYEE_ENTRY, observed, viewport=viewport)
+        choose(client, TRAINING_WORKSPACE, observed, viewport=viewport)
+
     setup = app("app.status")
     assert setup["foreground"] and setup["pid"], "The installed Android setup process was not foreground"
     started = app("app.restart", wait_ready=True)
     pid = started["pid"]
     assert started["ready"] and pid and pid != setup["pid"], "The Android training process did not restart"
-    choose(client, TRAINING_WORKSPACE, observed, viewport=viewport)
+    open_training()
     wait_for_control(client, "Sample data. Nothing is charged", observed)
     choose(client, "Add Fresh milk", observed, viewport=viewport)
     choose(client, REVIEW_TRAINING_TOTAL, observed, viewport=viewport)
@@ -268,7 +277,7 @@ def verify_android_training(client, observed, viewport):
     assert stopped["terminated"] and stopped["previous_pid"] == pid, "The original Android process did not terminate"
     reopened = app("app.launch", wait_ready=True)
     assert reopened["ready"] and reopened["pid"] and reopened["pid"] != pid, "No new Android process became ready"
-    choose(client, TRAINING_WORKSPACE, observed, viewport=viewport)
+    open_training()
     wait_for_control(client, REVIEW_TRAINING_TOTAL, observed, state="disabled", viewport=viewport)
     observed["training_relaunch_empty_basket_verified"] = True
 
@@ -424,15 +433,16 @@ except ClientError as error:
     result["reason"] = str(error)
     result["driver_error_code"] = error.code
     result["driver_http_status"] = error.status
-    if target == "android" and client is not None and error.code == "target_not_found":
+    if target == "android" and client is not None and (error.code == "target_not_found" or control_missing(error)):
         try:
             tree = client.inspect(format="compact", visible_only=True, force_refresh=True)["result"]
-            labels = ("Set up or inspect the original local branch", "Choose the setup composition",
-                      "Synthetic training composition")
+            labels = {"Set up or inspect the original local branch", "Choose the setup composition",
+                      "Synthetic training composition", ANDROID_EMPLOYEE_ENTRY, TRAINING_WORKSPACE,
+                      result.get("last_expected_control", "")}
             result["visible_roles_after_rejection"] = {
                 label: [node.get("role") for node in tree["nodes"]
                         if any(label in str(node.get(field, "")) for field in ("label", "value"))]
-                for label in labels
+                for label in sorted(labels - {""})
             }
         except ClientError as diagnostic:
             result["android_observation_error"] = diagnostic.code
