@@ -123,6 +123,42 @@ def observed_windows_service_console(capture):
                for region, digest in expected)
 
 
+def windows_console_accessibility(client, label):
+    window = windows_pos_window(client)
+    census = driver_control_census(client, label)
+    # Compare the driver's view with a separate query against the same HWND.
+    command = r"""
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$handle = [IntPtr][Convert]::ToInt64($env:POS_UI_DIAGNOSTIC_HANDLE.Substring(2), 16)
+$root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
+if ($root.Current.ProcessId -ne [int]$env:POS_UI_DIAGNOSTIC_PROCESS_ID) { throw 'Unexpected native window owner' }
+$walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
+$pending = [Collections.Generic.Queue[System.Windows.Automation.AutomationElement]]::new()
+$pending.Enqueue($root)
+$visited = 0
+$matched = 0
+while ($pending.Count -gt 0 -and $visited -lt 300) {
+    $node = $pending.Dequeue()
+    $visited++
+    if (!$node.Current.IsOffscreen -and ([string]$node.Current.Name).Contains($env:POS_UI_DIAGNOSTIC_LABEL)) { $matched++ }
+    for ($child = $walker.GetFirstChild($node); $child -and ($visited + $pending.Count) -lt 300;
+         $child = $walker.GetNextSibling($child)) {
+        $pending.Enqueue($child)
+    }
+}
+@{ native_nodes = $visited; native_label_matches = $matched; native_limit_reached = $visited -ge 300 } |
+    ConvertTo-Json -Compress
+"""
+    environment = {**os.environ, "POS_UI_DIAGNOSTIC_PROCESS_ID": str(window["process_id"]),
+                   "POS_UI_DIAGNOSTIC_HANDLE": window["id"],
+                   "POS_UI_DIAGNOSTIC_LABEL": label}
+    native = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command],
+                            env=environment, timeout=12, capture_output=True, text=True, check=True,
+                            creationflags=subprocess.CREATE_NO_WINDOW)
+    return {**census, **json.loads(native.stdout)}
+
+
 def verify_macos_service(client, observed):
     label = "com.ukkera.pos.master"
     agent = Path.home() / "Library/LaunchAgents" / f"{label}.plist"
@@ -309,14 +345,18 @@ def verify_android_training(client, observed, viewport):
     observed["training_relaunch_empty_basket_verified"] = True
 
 
-def macos_control_diagnostic(client, label):
+def driver_control_census(client, label):
     snapshot = client.inspect(limit=300, format="full", force_refresh=True)["result"]
-    observed = {
+    return {
         "driver_nodes": len(snapshot["nodes"]),
         "driver_truncated": bool(snapshot.get("truncated")),
         "driver_label_matches": sum(any(label in str(node.get(field, "")) for field in ("name", "text", "label"))
                                     for node in snapshot["nodes"]),
     }
+
+
+def macos_control_diagnostic(client, label):
+    observed = driver_control_census(client, label)
     import ApplicationServices as ax
 
     window = wait_for_pos(client)
@@ -421,6 +461,11 @@ try:
         result["master_console_exact_visual_verified"] = observed_windows_service_console(report / "after.png")
         if not (result["master_console_accessible_verified"] or result["master_console_exact_visual_verified"]):
             raise AssertionError("The installed console did not reach the exact connected administration view")
+        if not result["master_console_accessible_verified"]:
+            try:
+                result["windows_console_accessibility"] = windows_console_accessibility(client, "Master employee administration")
+            except (ClientError, OSError, ValueError, subprocess.SubprocessError) as diagnostic:
+                result["windows_console_accessibility_error_type"] = type(diagnostic).__name__
         result["status"] = "master_service_console_navigation_verified"
         rc = 0
         sys.exit(0)
