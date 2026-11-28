@@ -263,9 +263,10 @@ def choose(client, label, observed, *, viewport=None):
                 "control": label, "role": node["role"], "bounds": node["bounds"],
                 "native_clickable": node["properties"]["clickable"],
             }
+        hold_ms = 40 if target == "android" and label == TRAINING_WORKSPACE else 0
         try:
             transition = client.click(snapshot_id=finding["snapshot_id"], id=node["id"],
-                                      settle="fast", return_diff=True)["result"]
+                                      hold_ms=hold_ms, settle="fast", return_diff=True)["result"]
         except ClientError as error:
             if error.code != "stale_snapshot" or attempt != 0:
                 raise
@@ -278,6 +279,10 @@ def choose(client, label, observed, *, viewport=None):
             mode = transition.get("diff", {}).get("mode")
             assert mode in {"diff", "full_recovery"}, f"No structural diff for UI action: {label}"
             observed.setdefault("ui_transition_modes", []).append(mode)
+            if hold_ms:
+                observed.setdefault("training_workspace_taps", []).append({
+                    "hold_ms": hold_ms, "method": transition.get("method"), "diff_mode": mode,
+                })
             return
 
 
