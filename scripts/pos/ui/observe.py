@@ -499,6 +499,8 @@ try:
         result["android_accessibility_engine"] = info["driver"]["a11y_engine"]
         result["android_layout_class"] = info["window_size_class"]["layout_class"]
         result["android_viewport"] = info["viewport"]
+        result["android_physical_display"] = info["physical_display"]
+        assert info["form_factor_hardware"] == "emulator" and not info["resized_emulator"], "Expected a native Android phone profile"
         from PIL import Image
         before = Image.open(report / "before.png").convert("RGB")
         result["screen_capture_opaque"] = all(low == high == 0 for low, high in before.getextrema())
