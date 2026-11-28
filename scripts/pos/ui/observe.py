@@ -21,6 +21,7 @@ report = work / "public"
 ANDROID_PACKAGE = "com.ukkera.pos.local.testing"
 ANDROID_EMPLOYEE_ENTRY = "Employee sign-in / existing branch"
 TRAINING_WORKSPACE = "Open training workspace"
+TRAINING_BANNER = "Sample data. Nothing is charged"
 REVIEW_TRAINING_TOTAL = "Review training total"
 
 
@@ -195,11 +196,20 @@ def wait_for_control(client, label, observed, *, state="visible", viewport=None)
     observed["last_expected_control"] = label
     for attempt in range(5):
         try:
-            return client.wait({"label_contains": label, "visible": True}, state=state,
-                               timeout_ms=1400 if viewport else 10_000)["result"]
+            found = client.wait({"label_contains": label, "visible": True}, state=state,
+                                timeout_ms=1400 if viewport else 10_000)["result"]
         except ClientError as error:
             if viewport is None or attempt == 4 or not control_missing(error):
                 raise
+        else:
+            if viewport is None or state != "actionable":
+                return found
+            height = viewport["height"]
+            if any(bounds.get("height", 0) >= 24 and bounds.get("y", height) + bounds["height"] <= height * 0.94
+                   for bounds in (node.get("bounds", {}) for node in found["nodes"])):
+                return found
+            if attempt == 4:
+                raise AssertionError(f"Android control remained clipped: {label}")
         width, height = viewport["width"], viewport["height"]
         action(client, "pointer.swipe", {"x": width // 3, "y": height * 72 // 100,
                                          "end_x": width // 3, "end_y": height * 35 // 100,
@@ -244,6 +254,7 @@ def verify_android_training(client, observed, viewport):
         if any(ANDROID_EMPLOYEE_ENTRY in node.get("label", "") for node in tree["nodes"]):
             choose(client, ANDROID_EMPLOYEE_ENTRY, observed, viewport=viewport)
         choose(client, TRAINING_WORKSPACE, observed, viewport=viewport)
+        wait_for_control(client, TRAINING_BANNER, observed)
 
     def assert_unavailable(label):
         finding = wait_for_control(client, label, observed, viewport=viewport)
@@ -265,7 +276,6 @@ def verify_android_training(client, observed, viewport):
     pid = started["pid"]
     assert started["ready"] and pid and pid != setup["pid"], "The Android training process did not restart"
     open_training()
-    wait_for_control(client, "Sample data. Nothing is charged", observed)
     choose(client, "Add Fresh milk", observed, viewport=viewport)
     choose(client, REVIEW_TRAINING_TOTAL, observed, viewport=viewport)
     labels = ("Review, before you collect", "Training calculation", "42.50")
@@ -292,6 +302,7 @@ def verify_android_training(client, observed, viewport):
     assert stopped["terminated"] and stopped["previous_pid"] == pid, "The original Android process did not terminate"
     reopened = app("app.launch", wait_ready=True)
     assert reopened["ready"] and reopened["pid"] and reopened["pid"] != pid, "No new Android process became ready"
+    observed["training_distinct_process_relaunch_verified"] = True
     open_training()
     wait_for_control(client, "No items in basket", observed, viewport=viewport)
     assert_unavailable(REVIEW_TRAINING_TOTAL)
@@ -453,7 +464,7 @@ except ClientError as error:
         try:
             tree = client.inspect(format="compact", visible_only=True, force_refresh=True)["result"]
             labels = {"Set up or inspect the original local branch", "Choose the setup composition",
-                      "Synthetic training composition", ANDROID_EMPLOYEE_ENTRY, TRAINING_WORKSPACE,
+                      "Synthetic training composition", ANDROID_EMPLOYEE_ENTRY, TRAINING_WORKSPACE, TRAINING_BANNER,
                       result.get("last_expected_control", "")}
             result["visible_roles_after_rejection"] = {
                 label: [node.get("role") for node in tree["nodes"]
