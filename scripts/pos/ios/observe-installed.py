@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import time
 
@@ -92,6 +93,24 @@ def capture(client, name):
     observed[f"{name}_png_sha256"] = hashlib.sha256(data).hexdigest()
 
 
+def record_background_failure(client, initial_pid):
+    try:
+        view = subprocess.run([os.environ["POS_IOS_AXE_PATH"], "describe-ui", "--udid", DEVICE],
+                              capture_output=True, check=True, timeout=15)
+        roots = json.loads(view.stdout)
+        if isinstance(roots, dict):
+            roots = [roots]
+        observed["one_shot_app_visible"] = any(
+            isinstance(root, dict) and root.get("pid") == initial_pid for root in roots
+        )
+    except (ValueError, subprocess.SubprocessError) as failure:
+        observed["one_shot_observation_error"] = type(failure).__name__
+    try:
+        capture(client, "background-observation")
+    except ClientError as failure:
+        observed["background_observation_error"] = failure.code
+
+
 def exercise(client):
     info = client.device_info()["result"]
     assert info["device_id"] == DEVICE and info["form_factor_hardware"] == "simulator"
@@ -129,7 +148,9 @@ def exercise(client):
 
     background = execute(client, "app.background", id=BUNDLE)
     observed["background"] = {key: background.get(key) for key in ("pid", "state", "backgrounded")}
-    assert background["backgrounded"] and background["pid"] == initial_pid, "The original app did not enter background"
+    if not background["backgrounded"] or background["pid"] != initial_pid:
+        record_background_failure(client, initial_pid)
+        raise AssertionError("The original app did not enter background")
     foreground = execute(client, "app.foreground", id=BUNDLE)
     observed["foreground"] = {key: foreground.get(key) for key in ("pid", "ready")}
     assert foreground["ready"] and foreground["pid"] == initial_pid, "The original app did not return to foreground"

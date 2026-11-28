@@ -91,14 +91,14 @@ jobs:
           axe="$(find "$work/axe" -name axe -type f -print -quit)"
           test -x "$axe"
           printf 'axe=%s\n' "$axe" >> "$GITHUB_OUTPUT"
-          python - "$axe" "$POS_IOS_SIMULATOR" <<'PY'
+          python - "$axe" "$POS_IOS_SIMULATOR" "$work" <<'PY'
           import json
           from pathlib import Path
           import subprocess
           import sys
           import time
 
-          axe, device = sys.argv[1:]
+          axe, device, work = sys.argv[1:]
           for attempt in range(1, 7):
               try:
                   response = subprocess.run([axe, "describe-ui", "--udid", device],
@@ -117,6 +117,22 @@ jobs:
               Path("ipad-smoke-output/native-readiness.json").write_text(
                   json.dumps({"attempts": 6, "native_tree_available": False}) + "\n")
               raise SystemExit("The installed simulator app never exposed a native accessibility tree")
+
+          # The upstream iOS AXe example verifies a usable simulator framebuffer
+          # before attaching the session, whose server takes an initial screenshot.
+          framebuffer = Path(work) / "framebuffer-check.png"
+          for attempt in range(1, 4):
+              try:
+                  subprocess.run(["xcrun", "simctl", "io", device, "screenshot", "--type=png", str(framebuffer)],
+                                 capture_output=True, check=True, timeout=25)
+                  with framebuffer.open("rb") as image:
+                      if image.read(8) == bytes.fromhex("89504e470d0a1a0a"):
+                          break
+              except subprocess.SubprocessError:
+                  continue
+          else:
+              raise SystemExit("The simulator framebuffer did not produce a PNG")
+          framebuffer.unlink(missing_ok=True)
           PY
           python - <<'PY'
           from hashlib import sha256
@@ -132,7 +148,7 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print(f"digest={sha256(token.encode()).hexdigest()}", file=output)
           PY
-          PYTHONPATH="$GITHUB_WORKSPACE/ui-client" python scripts/pos/ios/observe-installed.py > "$work/observer.log" 2>&1 &
+          POS_IOS_AXE_PATH="$axe" PYTHONPATH="$GITHUB_WORKSPACE/ui-client" python scripts/pos/ios/observe-installed.py > "$work/observer.log" 2>&1 &
       - uses: ui-test-actions/ui-test-actions@e22f6c35fe6ca50a83890f54e4a6ec29ef0e2951 # v4.1.0
         with:
           target: ios
