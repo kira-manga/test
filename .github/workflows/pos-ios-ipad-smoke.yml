@@ -2,6 +2,12 @@ name: POS iPhone and iPad installed UI (manual, auxiliary)
 on:
   workflow_dispatch:
     inputs:
+      family:
+        description: Simulator family to exercise
+        type: choice
+        required: true
+        options: [both, iphone, ipad]
+        default: both
       source_revision:
         description: Exact primary revision of this harness snapshot
         type: string
@@ -39,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [iphone, ipad]
+        family: ${{ fromJSON(inputs.family == 'both' && '["iphone","ipad"]' || format('["{0}"]', inputs.family)) }}
     runs-on: macos-26
     timeout-minutes: 25
     env:
