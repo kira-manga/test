@@ -154,7 +154,7 @@ jobs:
           target: ios
           transport: local
           token-sha256: ${{ steps.observer.outputs.digest }}
-          duration-minutes: '3'
+          duration-minutes: '5'
           device: ${{ steps.install.outputs.device }}
           ios-axe-path: ${{ steps.observer.outputs.axe }}
           app-ids: com.ukkera.pos.local

@@ -111,7 +111,16 @@ def record_background_failure(client, initial_pid):
         observed["background_observation_error"] = failure.code
 
 
+def renew_owned_device(client):
+    observed["last_command"] = "device.heartbeat"
+    reply = client.heartbeat_device(device_key=f"ios:{DEVICE}")
+    assert reply["ok"], "Could not renew the current simulator lease"
+    observed["device_lease_renewals"] = observed.get("device_lease_renewals", 0) + 1
+
+
 def exercise(client):
+    renew_owned_device(client)
+    observed["last_command"] = "device.info"
     info = client.device_info()["result"]
     assert info["device_id"] == DEVICE and info["form_factor_hardware"] == "simulator"
     assert info["window_size_class"]["layout_class"] == ("tablet" if FAMILY == "ipad" else "phone")
@@ -146,6 +155,7 @@ def exercise(client):
     observed["quote_verified"] = True
     capture(client, "quote")
 
+    renew_owned_device(client)
     background = execute(client, "app.background", id=BUNDLE)
     observed["background"] = {key: background.get(key) for key in ("pid", "state", "backgrounded")}
     if not background["backgrounded"] or background["pid"] != initial_pid:
@@ -179,6 +189,8 @@ try:
     exercise(client)
 except ClientError as failure:
     observed.update(driver_error_code=failure.code, driver_http_status=failure.status)
+    if isinstance(failure.details, dict) and "dispatched" in failure.details:
+        observed["rejected_before_dispatch"] = failure.details["dispatched"] == "no"
     selector = observed.get("last_assertion", {}).get("selector", {})
     label = selector.get("label") or selector.get("label_contains")
     if client is not None and label and failure.code in {"element_not_found", "condition_timeout"}:
