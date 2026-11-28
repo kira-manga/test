@@ -23,6 +23,7 @@ ANDROID_EMPLOYEE_ENTRY = "Employee sign-in / existing branch"
 TRAINING_WORKSPACE = "Open training workspace"
 TRAINING_BANNER = "Sample data. Nothing is charged"
 REVIEW_TRAINING_TOTAL = "Review training total"
+LOCAL_LOCK_NOTICE = "Local access is locked and private views are cleared"
 
 
 def snapshot(client, name):
@@ -364,7 +365,12 @@ def verify_android_training(client, observed, viewport):
     assert background["backgrounded"] and background["pid"] == pid, "The original Android process did not background"
     foreground = app("app.foreground", wait_ready=True)
     assert foreground["ready"] and foreground["pid"] == pid, "The original Android process did not resume"
-    wait_for_control(client, "Local access is locked and private views are cleared", observed, viewport=viewport)
+    observed["last_expected_control"] = LOCAL_LOCK_NOTICE
+    lock = action(client, "element.scroll_into_view", {
+        "selector": {"label_contains": LOCAL_LOCK_NOTICE, "owner_app": ANDROID_PACKAGE},
+        "direction": "auto", "max_scrolls": 8, "step_distance": 0.5,
+    })
+    assert lock["found"] and len(lock["nodes"]) == 1 and lock["node"]["visible"], "Android lock notice was unavailable"
     observed["training_background_lock_verified"] = True
 
     stopped = app("app.kill", preserve_state=True)
