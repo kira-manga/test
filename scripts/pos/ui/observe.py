@@ -233,15 +233,18 @@ def verify_macos_service(client, observed):
 
 def wait_for_control(client, label, observed, *, state="visible", viewport=None):
     observed["last_expected_control"] = label
-    selector = {"label_contains": label, "visible": True}
+    label_selector = {"label_contains": label, "visible": True}
+    selectors = [label_selector]
     if target == "android" and state == "actionable":
-        selector.update(owner_app=ANDROID_PACKAGE, properties={"clickable": True})
+        control = {"owner_app": ANDROID_PACKAGE, "visible": True, "properties": {"clickable": True}}
+        selectors = [{**control, **label_selector}, {**control, "has_child": label_selector}]
     for attempt in range(5):
-        try:
-            return client.wait(selector, state=state, timeout_ms=1400 if viewport else 10_000)["result"]
-        except ClientError as error:
-            if viewport is None or attempt == 4 or not control_missing(error):
-                raise
+        for index, selector in enumerate(selectors):
+            try:
+                return client.wait(selector, state=state, timeout_ms=1400 if viewport else 10_000)["result"]
+            except ClientError as error:
+                if not control_missing(error) or (index == len(selectors) - 1 and (viewport is None or attempt == 4)):
+                    raise
         width, height = viewport["width"], viewport["height"]
         action(client, "pointer.swipe", {"x": width // 3, "y": height * 72 // 100,
                                          "end_x": width // 3, "end_y": height * 35 // 100,
@@ -371,6 +374,24 @@ def driver_control_census(client, label):
         "driver_label_matches": sum(any(label in str(node.get(field, "")) for field in ("name", "text", "label"))
                                     for node in snapshot["nodes"]),
     }
+
+
+def android_control_path(client, label):
+    tree = client.inspect(limit=300, format="full")["result"]
+    nodes = {node["id"]: node for node in tree["nodes"]}
+    matches = [node for node in nodes.values() if node.get("owner_app") == ANDROID_PACKAGE
+               and any(label in str(node.get(field, "")) for field in ("label", "name", "text"))]
+    paths = []
+    for node in matches[:4]:
+        path = []
+        for _ in range(4):
+            if node is None:
+                break
+            path.append({"role": node.get("role"), "enabled": node.get("enabled"), "visible": node.get("visible"),
+                         "clickable": node.get("properties", {}).get("clickable"), "bounds": node.get("bounds")})
+            node = nodes.get(node.get("parent_id"))
+        paths.append(path)
+    return {"truncated": tree.get("truncated"), "matched_paths": paths}
 
 
 def macos_control_diagnostic(client, label):
@@ -535,6 +556,8 @@ except ClientError as error:
                         if any(label in str(node.get(field, "")) for field in ("label", "value"))]
                 for label in sorted(labels - {""})
             }
+            if control_missing(error) and result.get("last_expected_control"):
+                result["android_control_path"] = android_control_path(client, result["last_expected_control"])
         except ClientError as diagnostic:
             result["android_observation_error"] = diagnostic.code
     if target == "macos" and "last_expected_control" in result and control_missing(error):
