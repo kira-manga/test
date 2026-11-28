@@ -189,19 +189,23 @@ def verify_macos_service(client, observed):
 
 def choose(client, label, observed):
     observed["last_expected_control"] = label
+    # v4.2 can report target_not_found after a successful Android tap when
+    # its post-action diff fails (ui-test-actions #16). Keep this driver
+    # regression separate from the required destination assertions below.
+    inline_diff = target != "android"
     for attempt in range(2):
         finding = client.wait({"label_contains": label, "visible": True}, timeout_ms=10_000)["result"]
         if finding["matched"] != 1:
             raise AssertionError("Expected one accessible POS setup control")
         try:
             transition = client.click(snapshot_id=finding["snapshot_id"], id=finding["nodes"][0]["id"],
-                                      settle="fast", return_diff=True)["result"]
+                                      settle="fast", return_diff=inline_diff)["result"]
         except ClientError as error:
             if error.code != "stale_snapshot" or attempt != 0:
                 raise
         else:
-            change = transition.get("diff", {})
-            observed.setdefault("ui_transition_modes", []).append(change.get("mode", "unavailable"))
+            mode = transition.get("diff", {}).get("mode", "unavailable") if inline_diff else "settled_then_observed"
+            observed.setdefault("ui_transition_modes", []).append(mode)
             return
 
 
