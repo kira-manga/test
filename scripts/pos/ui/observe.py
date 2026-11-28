@@ -122,7 +122,21 @@ def verify_macos_service(client, observed):
     label = "com.ukkera.pos.master"
     agent = Path.home() / "Library/LaunchAgents" / f"{label}.plist"
     assert not agent.exists(), "Expected a fresh macOS user service"
-    action(client, "windows.focus", {"id": wait_for_pos(client)["id"]})
+    from AppKit import NSWorkspace
+
+    window = wait_for_pos(client)
+    front = NSWorkspace.sharedWorkspace().frontmostApplication()
+    already_foreground = front is not None and front.processIdentifier() == window["process_id"]
+    observed["master_app_already_foreground"] = already_foreground
+    if not already_foreground:
+        try:
+            action(client, "windows.focus", {"id": window["id"]})
+        except ClientError as failure:
+            details = failure.details or {}
+            observed["focus_activation_returned"] = details.get("activate_returned")
+            observed["focus_ax_raise_code"] = details.get("ax_raise_code")
+            observed["focus_failed_png_sha256"] = snapshot(client, "focus-failed")
+            raise
     choose(client, "Administer this computer's Master service", observed)
     observed["master_console_action_sent"] = True
     choose(client, "Install Master service", observed)
