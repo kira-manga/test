@@ -12,6 +12,9 @@ from ui_sdk import LiveUI
 BUNDLE = "com.ukkera.pos.local"
 TRAINING = "Open training workspace"
 QUOTE = "Review, before you collect"
+SELL = "A good day starts here"
+TRAINING_BANNER = "Sample data. Nothing is charged"
+REVIEW = "Review training total"
 FAMILY = os.environ["POS_IOS_FAMILY"]
 DEVICE = os.environ["POS_IOS_SIMULATOR"]
 TEMP = Path(os.environ["RUNNER_TEMP"])
@@ -42,7 +45,7 @@ def execute(client, command, **parameters):
 def expect(client, label, state="visible", timeout_ms=10000, role=None):
     selector = {"label_contains": label, "visible": True}
     if role is not None:
-        selector = {"label": label, "visible": True, "role": role}
+        selector["role"] = role
     observed["last_assertion"] = {"selector": selector, "state": state}
     return client.wait(selector, state=state, timeout_ms=timeout_ms)["result"]
 
@@ -63,15 +66,17 @@ def find_visible(client, label, viewport, state, role=None):
 def choose(client, label, viewport=None, role="button"):
     observed["expected_control"] = label
     for attempt in range(2):
+        observed["control_phase"] = "locate"
         finding = find_visible(client, label, viewport, "actionable", role)
         eligible = [node for node in finding["nodes"] if node.get("enabled") and node.get("visible")]
         observed["matching_control_roles"] = [node.get("role") for node in eligible]
         assert len(eligible) == 1, f"Expected one actionable {label} control"
         try:
+            observed["control_phase"] = "click"
             action = client.click(id=eligible[0]["id"], snapshot_id=finding["snapshot_id"],
                                   settle="fast", return_diff=True)["result"]
         except ClientError as failure:
-            if failure.code != "stale_snapshot" or attempt != 0:
+            if failure.code not in {"stale_snapshot", "element_not_found"} or attempt != 0:
                 raise
         else:
             observed["transitions"].append({"control": label, "mode": action["diff"]["mode"]})
@@ -110,9 +115,10 @@ def exercise(client):
     assert observed["accessibility_engine"] == "axe_serve", "The persistent native AXe backend did not start"
 
     choose(client, TRAINING, viewport)
-    expect(client, "Sample data. Nothing is charged")
+    expect(client, SELL)
+    expect(client, TRAINING_BANNER)
     choose(client, "Add Fresh milk", viewport, role=None)
-    choose(client, "Review training total")
+    choose(client, REVIEW)
     expect(client, QUOTE)
     expect(client, "Training calculation")
     expect(client, "42.50")
@@ -133,8 +139,8 @@ def exercise(client):
     assert reopened["ready"] and reopened["pid"] != initial_pid
     observed["reopened_pid"] = reopened["pid"]
     choose(client, TRAINING, viewport)
-    expect(client, "A good day starts here")
-    expect(client, "Review training total", state="disabled")
+    expect(client, SELL)
+    expect(client, REVIEW, state="disabled", role="button")
     observed["reopened_basket_empty_verified"] = True
     capture(client, "reopened")
     assert any(step["mode"] == "diff" for step in observed["transitions"]), "No structural diff was returned"
@@ -152,10 +158,13 @@ except ClientError as failure:
     if client is not None and label and failure.code in {"element_not_found", "condition_timeout"}:
         try:
             tree = client.inspect(format="compact", visible_only=True, force_refresh=True)["result"]
-            observed["matching_compact_roles"] = [
-                node.get("role") for node in tree["nodes"]
-                if any(label in str(node.get(field, "")) for field in ("label", "value"))
-            ]
+            markers = {label, TRAINING, SELL, TRAINING_BANNER, REVIEW, QUOTE}
+            observed["visible_markers"] = {
+                marker: [node.get("role") for node in tree["nodes"]
+                         if any(marker in str(node.get(field, "")) for field in ("label", "value"))]
+                for marker in sorted(markers)
+            }
+            capture(client, "blocked")
         except ClientError as diagnostic:
             observed["compact_diagnostic_error"] = diagnostic.code
 except (AssertionError, KeyError, OSError, ValueError) as failure:
