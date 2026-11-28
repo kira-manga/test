@@ -18,6 +18,9 @@ target = os.environ["POS_UI_TARGET"]
 temp = Path(os.environ["RUNNER_TEMP"])
 work = temp / "pos-ui"
 report = work / "public"
+ANDROID_PACKAGE = "com.ukkera.pos.local.testing"
+TRAINING_WORKSPACE = "Open training workspace"
+REVIEW_TRAINING_TOTAL = "Review training total"
 
 
 def snapshot(client, name):
@@ -187,14 +190,29 @@ def verify_macos_service(client, observed):
     observed["status"] = "master_service_console_navigation_verified"
 
 
-def choose(client, label, observed):
+def wait_for_control(client, label, observed, *, state="visible", viewport=None):
     observed["last_expected_control"] = label
+    for attempt in range(5):
+        try:
+            return client.wait({"label_contains": label, "visible": True}, state=state,
+                               timeout_ms=1400 if viewport else 10_000)["result"]
+        except ClientError as error:
+            if viewport is None or attempt == 4 or not control_missing(error):
+                raise
+        width, height = viewport["width"], viewport["height"]
+        action(client, "pointer.swipe", {"x": width // 3, "y": height * 72 // 100,
+                                         "end_x": width // 3, "end_y": height * 35 // 100,
+                                         "settle": "fast"})
+
+
+def choose(client, label, observed, *, viewport=None):
     # v4.2 can report target_not_found after a successful Android tap when
     # its post-action diff fails (ui-test-actions #16). Keep this driver
     # regression separate from the required destination assertions below.
     inline_diff = target != "android"
     for attempt in range(2):
-        finding = client.wait({"label_contains": label, "visible": True}, timeout_ms=10_000)["result"]
+        state = "actionable" if viewport else "visible"
+        finding = wait_for_control(client, label, observed, state=state, viewport=viewport)
         if finding["matched"] != 1:
             raise AssertionError("Expected one accessible POS setup control")
         try:
@@ -211,6 +229,48 @@ def choose(client, label, observed):
 
 def control_missing(error):
     return (error.status, error.code) in {(404, "element_not_found"), (408, "condition_timeout")}
+
+
+def verify_android_training(client, observed, viewport):
+    def app(command, **params):
+        observed["last_app_command"] = command
+        return action(client, command, {"id": ANDROID_PACKAGE, **params})
+
+    setup = app("app.status")
+    assert setup["foreground"] and setup["pid"], "The installed Android setup process was not foreground"
+    started = app("app.restart", wait_ready=True)
+    pid = started["pid"]
+    assert started["ready"] and pid and pid != setup["pid"], "The Android training process did not restart"
+    choose(client, TRAINING_WORKSPACE, observed, viewport=viewport)
+    wait_for_control(client, "Sample data. Nothing is charged", observed)
+    choose(client, "Add Fresh milk", observed, viewport=viewport)
+    choose(client, REVIEW_TRAINING_TOTAL, observed, viewport=viewport)
+    labels = ("Review, before you collect", "Training calculation", "42.50")
+    observed["last_expected_control"] = "Review training quote"
+    verified = client.batch([
+        {"step_id": f"quote-{index}", "command": "element.wait",
+         "params": {"selector": {"label_contains": label, "visible": True},
+                    "state": "visible", "timeout_ms": 10_000}}
+        for index, label in enumerate(labels)
+    ], timeout_ms=30_000)
+    assert verified["ok"] and verified["completed"] == len(labels), "The exact Android training quote was incomplete"
+    wait_for_control(client, "Live checkout unavailable", observed, state="disabled", viewport=viewport)
+    observed["training_quote_and_disabled_payment_verified"] = True
+
+    background = app("app.background")
+    assert background["backgrounded"] and background["pid"] == pid, "The original Android process did not background"
+    foreground = app("app.foreground", wait_ready=True)
+    assert foreground["ready"] and foreground["pid"] == pid, "The original Android process did not resume"
+    wait_for_control(client, "Local access is locked and private views are cleared", observed, viewport=viewport)
+    observed["training_background_lock_verified"] = True
+
+    stopped = app("app.kill", preserve_state=True)
+    assert stopped["terminated"] and stopped["previous_pid"] == pid, "The original Android process did not terminate"
+    reopened = app("app.launch", wait_ready=True)
+    assert reopened["ready"] and reopened["pid"] and reopened["pid"] != pid, "No new Android process became ready"
+    choose(client, TRAINING_WORKSPACE, observed, viewport=viewport)
+    wait_for_control(client, REVIEW_TRAINING_TOTAL, observed, state="disabled", viewport=viewport)
+    observed["training_relaunch_empty_basket_verified"] = True
 
 
 def macos_control_diagnostic(client, label):
@@ -355,6 +415,9 @@ try:
     if not result["setup_view_opened"]:
         raise AssertionError("The expected setup screen was not observed")
     result["status"] = "setup_navigation_verified"
+    if target == "android":
+        verify_android_training(client, result, info["viewport"])
+        result["status"] = "training_quote_and_lifecycle_verified"
     rc = 0
 except ClientError as error:
     result["status"] = "ui_driver_failed"
@@ -385,6 +448,9 @@ finally:
     (report / "observed.json").write_text(json.dumps(result, indent=2) + "\n")
     (work / "observer.exit").write_text(f"{rc}\n")
     if client is not None:
-        client.close()
+        try:
+            client.close_session()
+        except ClientError as failure:
+            print(f"Session cleanup returned {failure.code}", file=sys.stderr)
     (work / "token").unlink(missing_ok=True)
 sys.exit(rc)

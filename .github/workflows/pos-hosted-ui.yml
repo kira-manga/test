@@ -207,7 +207,7 @@ jobs:
           target: ${{ matrix.platform }}
           transport: local
           token-sha256: ${{ steps.start.outputs.digest }}
-          duration-minutes: '2'
+          duration-minutes: ${{ matrix.platform == 'android' && '4' || '2' }}
           android-ime: '0'
           android-a11y-daemon: '1'
           device-isolation: '1'
