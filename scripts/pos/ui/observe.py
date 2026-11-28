@@ -245,6 +245,20 @@ def verify_android_training(client, observed, viewport):
             choose(client, ANDROID_EMPLOYEE_ENTRY, observed, viewport=viewport)
         choose(client, TRAINING_WORKSPACE, observed, viewport=viewport)
 
+    def assert_unavailable(label):
+        finding = wait_for_control(client, label, observed, viewport=viewport)
+        nodes = finding["nodes"]
+        assert len(nodes) == 1, f"Expected one unavailable Android control: {label}"
+        node = nodes[0]
+        assert node["owner_app"] == ANDROID_PACKAGE, "The control did not belong to the installed app"
+        clickable = node["properties"]["clickable"]
+        offers_click = "click" in node["actions"]
+        assert node["enabled"] is False or (not clickable and not offers_click), f"Android exposed live action: {label}"
+        observed.setdefault("training_unavailable_control_states", {})[label] = {
+            "role": node["role"], "reported_enabled": node["enabled"],
+            "reported_clickable": clickable, "semantic_click_advertised": offers_click,
+        }
+
     setup = app("app.status")
     assert setup["foreground"] and setup["pid"], "The installed Android setup process was not foreground"
     started = app("app.restart", wait_ready=True)
@@ -263,8 +277,9 @@ def verify_android_training(client, observed, viewport):
         for index, label in enumerate(labels)
     ], timeout_ms=30_000)
     assert verified["ok"] and verified["completed"] == len(labels), "The exact Android training quote was incomplete"
-    wait_for_control(client, "Live checkout unavailable", observed, state="disabled", viewport=viewport)
-    observed["training_quote_and_disabled_payment_verified"] = True
+    observed["training_quote_verified"] = True
+    assert_unavailable("Live checkout unavailable")
+    observed["training_payment_unavailable_verified"] = True
 
     background = app("app.background")
     assert background["backgrounded"] and background["pid"] == pid, "The original Android process did not background"
@@ -278,7 +293,8 @@ def verify_android_training(client, observed, viewport):
     reopened = app("app.launch", wait_ready=True)
     assert reopened["ready"] and reopened["pid"] and reopened["pid"] != pid, "No new Android process became ready"
     open_training()
-    wait_for_control(client, REVIEW_TRAINING_TOTAL, observed, state="disabled", viewport=viewport)
+    wait_for_control(client, "No items in basket", observed, viewport=viewport)
+    assert_unavailable(REVIEW_TRAINING_TOTAL)
     observed["training_relaunch_empty_basket_verified"] = True
 
 
