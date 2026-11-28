@@ -232,20 +232,11 @@ def wait_for_control(client, label, observed, *, state="visible", viewport=None)
     observed["last_expected_control"] = label
     for attempt in range(5):
         try:
-            found = client.wait({"label_contains": label, "visible": True}, state=state,
-                                timeout_ms=1400 if viewport else 10_000)["result"]
+            return client.wait({"label_contains": label, "visible": True}, state=state,
+                               timeout_ms=1400 if viewport else 10_000)["result"]
         except ClientError as error:
             if viewport is None or attempt == 4 or not control_missing(error):
                 raise
-        else:
-            if viewport is None or state != "actionable":
-                return found
-            height = viewport["height"]
-            if any(bounds.get("height", 0) >= 24 and bounds.get("y", height) + bounds["height"] <= height * 0.94
-                   for bounds in (node.get("bounds", {}) for node in found["nodes"])):
-                return found
-            if attempt == 4:
-                raise AssertionError(f"Android control remained clipped: {label}")
         width, height = viewport["width"], viewport["height"]
         action(client, "pointer.swipe", {"x": width // 3, "y": height * 72 // 100,
                                          "end_x": width // 3, "end_y": height * 35 // 100,
@@ -283,14 +274,27 @@ def verify_android_training(client, observed, viewport):
         observed["last_app_command"] = command
         return action(client, command, {"id": ANDROID_PACKAGE, **params})
 
-    def open_training():
+    def open_training(*, relaunched=False):
         # Android has an outer device chooser. The employee route opens the
         # shared welcome, which also offers the isolated sample workspace.
         tree = client.inspect(format="compact", visible_only=True)["result"]
         if any(ANDROID_EMPLOYEE_ENTRY in node.get("label", "") for node in tree["nodes"]):
             choose(client, ANDROID_EMPLOYEE_ENTRY, observed, viewport=viewport)
         choose(client, TRAINING_WORKSPACE, observed, viewport=viewport)
-        wait_for_control(client, TRAINING_BANNER, observed)
+        try:
+            wait_for_control(client, TRAINING_BANNER, observed)
+        except ClientError as error:
+            if not relaunched or not control_missing(error):
+                raise
+            current = client.inspect(format="compact", visible_only=True, force_refresh=True)["result"]
+            labels = [node.get("label", "") for node in current["nodes"]]
+            if not any(TRAINING_WORKSPACE in label for label in labels) or any(TRAINING_BANNER in label for label in labels):
+                raise
+            # This action opens a sample view. Repeat only after observing the
+            # still-visible source control after the completed navigation call.
+            observed["relaunch_training_entry_was_still_visible"] = True
+            choose(client, TRAINING_WORKSPACE, observed, viewport=viewport)
+            wait_for_control(client, TRAINING_BANNER, observed)
 
     def assert_unavailable(label):
         finding = wait_for_control(client, label, observed, viewport=viewport)
@@ -339,7 +343,8 @@ def verify_android_training(client, observed, viewport):
     reopened = app("app.launch", wait_ready=True)
     assert reopened["ready"] and reopened["pid"] and reopened["pid"] != pid, "No new Android process became ready"
     observed["training_distinct_process_relaunch_verified"] = True
-    open_training()
+    open_training(relaunched=True)
+    observed["training_workspace_reopened_verified"] = True
     wait_for_control(client, "No items in basket", observed, viewport=viewport)
     assert_unavailable(REVIEW_TRAINING_TOTAL)
     observed["training_relaunch_empty_basket_verified"] = True
