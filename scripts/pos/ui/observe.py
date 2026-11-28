@@ -230,10 +230,12 @@ def verify_macos_service(client, observed):
 
 def wait_for_control(client, label, observed, *, state="visible", viewport=None):
     observed["last_expected_control"] = label
+    selector = {"label_contains": label, "visible": True}
+    if target == "android" and state == "actionable":
+        selector.update(owner_app=ANDROID_PACKAGE, properties={"clickable": True})
     for attempt in range(5):
         try:
-            return client.wait({"label_contains": label, "visible": True}, state=state,
-                               timeout_ms=1400 if viewport else 10_000)["result"]
+            return client.wait(selector, state=state, timeout_ms=1400 if viewport else 10_000)["result"]
         except ClientError as error:
             if viewport is None or attempt == 4 or not control_missing(error):
                 raise
@@ -253,8 +255,14 @@ def choose(client, label, observed, *, viewport=None):
         finding = wait_for_control(client, label, observed, state=state, viewport=viewport)
         if finding["matched"] != 1:
             raise AssertionError("Expected one accessible POS setup control")
+        node = finding["nodes"][0]
+        if viewport and target == "android":
+            observed["last_training_tap_target"] = {
+                "control": label, "role": node["role"], "bounds": node["bounds"],
+                "native_clickable": node["properties"]["clickable"],
+            }
         try:
-            transition = client.click(snapshot_id=finding["snapshot_id"], id=finding["nodes"][0]["id"],
+            transition = client.click(snapshot_id=finding["snapshot_id"], id=node["id"],
                                       settle="fast", return_diff=inline_diff)["result"]
         except ClientError as error:
             if error.code != "stale_snapshot" or attempt != 0:
@@ -445,6 +453,7 @@ try:
         info = client.device_info()["result"]
         result["android_accessibility_engine"] = info["driver"]["a11y_engine"]
         result["android_layout_class"] = info["window_size_class"]["layout_class"]
+        result["android_viewport"] = info["viewport"]
         from PIL import Image
         before = Image.open(report / "before.png").convert("RGB")
         result["screen_capture_opaque"] = all(low == high == 0 for low, high in before.getextrema())
