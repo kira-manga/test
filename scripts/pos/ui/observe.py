@@ -380,7 +380,10 @@ def verify_android_training(client, observed, viewport):
     observed["training_distinct_process_relaunch_verified"] = True
     open_training(relaunched=True)
     observed["training_workspace_reopened_verified"] = True
-    wait_for_control(client, "No items in basket", observed, viewport=viewport)
+    basket = client.inspect(format="compact", visible_only=True)["result"]
+    zero_totals = sum(node.get("label") == "0.00 EGP" for node in basket["nodes"])
+    observed["relaunch_zero_total_matches"] = zero_totals
+    assert zero_totals == 1, "Expected a visible zero Android training basket total"
     assert_unavailable(REVIEW_TRAINING_TOTAL)
     observed["training_relaunch_empty_basket_verified"] = True
 
