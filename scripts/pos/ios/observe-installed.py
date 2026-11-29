@@ -88,14 +88,36 @@ def choose(client, label, viewport=None, role="button"):
         assert len(eligible) == 1, f"Expected one actionable {label} control"
         try:
             observed["control_phase"] = "click"
+            observed["last_command"] = "element.click"
             action = client.click(id=eligible[0]["id"], snapshot_id=finding["snapshot_id"],
                                   settle="fast", return_diff=True)["result"]
         except ClientError as failure:
             if failure.code not in {"stale_snapshot", "element_not_found"} or attempt != 0:
                 raise
         else:
-            observed["transitions"].append({"control": label, "mode": action["diff"]["mode"]})
+            diff = action.get("diff")
+            if not isinstance(diff, dict):
+                observed["click_returned_success_without_diff"] = True
+                observed["post_action_diff_error"] = driver_diagnostics(action.get("diff_error"))
+                observed["post_action_settle_error"] = driver_diagnostics(action.get("settle_error"))
+                raise AssertionError("The successful click did not return the requested structural diff")
+            observed["transitions"].append({"control": label, "mode": diff["mode"]})
             return
+
+
+def driver_diagnostics(fields):
+    if not isinstance(fields, dict):
+        return {}
+    safe = {}
+    for key in ("code", "phase", "failed_stage", "budget_ms", "retryable", "dispatched"):
+        if isinstance(fields.get(key), (str, int, bool)):
+            safe[key] = fields[key]
+    stages = fields.get("stages_ms")
+    if isinstance(stages, dict):
+        safe["stages_ms"] = {key: value for key, value in stages.items() if isinstance(value, (float, int))}
+    if isinstance(fields.get("details"), dict):
+        safe.update(driver_diagnostics(fields["details"]))
+    return safe
 
 
 def capture(client, name):
@@ -184,6 +206,7 @@ try:
     exercise(client)
 except ClientError as failure:
     observed.update(driver_error_code=failure.code, driver_http_status=failure.status)
+    observed["driver_diagnostics"] = driver_diagnostics(failure.details)
     if isinstance(failure.details, dict) and "dispatched" in failure.details:
         observed["rejected_before_dispatch"] = failure.details["dispatched"] == "no"
     selector = observed.get("last_assertion", {}).get("selector", {})
