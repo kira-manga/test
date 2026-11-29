@@ -48,6 +48,10 @@ on:
         description: Open the installed Windows Master service console through its actual UI
         type: boolean
         default: false
+      windows_java_access_bridge:
+        description: Enable Java Access Bridge for the retained Windows package diagnostic
+        type: boolean
+        default: false
       windows_service_msi:
         description: Install and verify the service-aware signed MSI control on Windows
         type: boolean
@@ -180,12 +184,12 @@ jobs:
           codesign --verify --deep --strict "$app"
           printf '%s\n' "$app" > "$work/installed"
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
-        if: matrix.platform == 'windows'
+        if: matrix.platform == 'windows' && inputs.windows_java_access_bridge
         with:
           distribution: temurin
           java-version: '21'
       - name: Enable Java Access Bridge for this Windows test account
-        if: matrix.platform == 'windows'
+        if: matrix.platform == 'windows' && inputs.windows_java_access_bridge
         shell: pwsh
         run: |
           $bin = Join-Path $env:JAVA_HOME 'bin'

@@ -61,6 +61,28 @@ def wait_for_pos(client):
         if len(matches) == 1:
             return matches[0]
         time.sleep(1)
+
+    if target == "windows" and os.environ.get("UI_TEST_WINDOWS_JAB_DLL"):
+        command = r"""
+$processes = @(Get-Process -Name 'UkkeraPOS*' -ErrorAction SilentlyContinue)
+$events = @(Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-3)} -MaxEvents 180 -ErrorAction SilentlyContinue)
+$records = @($events | Where-Object { $_.Message -match 'UkkeraPOS|Ukkera.POS' })
+@{
+  pos_processes = $processes.Count
+  pos_native_windows = @($processes | Where-Object { $_.MainWindowHandle -ne 0 }).Count
+  pos_application_errors = $records.Count
+  Java_access_bridge_error = @($records | Where-Object { $_.Message -match 'Assistive Technology|AccessBridge|jdk.accessibility' }).Count
+} | ConvertTo-Json -Compress
+"""
+        try:
+            diagnostic = subprocess.run(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command],
+                check=True, capture_output=True, text=True, timeout=18,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+            result["windows_native_startup_diagnostic"] = json.loads(diagnostic.stdout)
+        except (OSError, ValueError, subprocess.SubprocessError) as failure:
+            result["windows_native_startup_diagnostic_error"] = type(failure).__name__
     raise AssertionError("The installed application window never appeared")
 
 
