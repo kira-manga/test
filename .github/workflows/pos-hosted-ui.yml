@@ -61,7 +61,7 @@ permissions:
   actions: read
 jobs:
   installed-ui:
-    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test/pos-ui-test-actions-v4.2.2') && !inputs.android_lan_preflight && !inputs.android_two_setup && !inputs.windows_sparse_service && !inputs.windows_service_msi
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test/pos-ui-test-actions-v4.2.4') && !inputs.android_lan_preflight && !inputs.android_two_setup && !inputs.windows_sparse_service && !inputs.windows_service_msi
     strategy:
       fail-fast: false
       matrix:
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: v4.2.2
+          ref: v4.2.4
           persist-credentials: false
           path: ui-client
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -202,7 +202,7 @@ jobs:
               print(f"digest={sha256(token.encode()).hexdigest()}", file=output)
           PY
           PYTHONPATH="$GITHUB_WORKSPACE/ui-client" python scripts/pos/ui/observe.py > "$work/observer.log" 2>&1 &
-      - uses: ui-test-actions/ui-test-actions@v4.2.2
+      - uses: ui-test-actions/ui-test-actions@v4.2.4
         with:
           target: ${{ matrix.platform }}
           transport: local
@@ -395,7 +395,7 @@ jobs:
 
   android-lan-preflight:
     needs: android-signed-candidate
-    if: "!cancelled() && github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test/pos-ui-test-actions-v4.2.2') && (inputs.android_lan_preflight || inputs.android_two_setup) && (inputs.android_candidate_parts == 0 || inputs.android_candidate_run_id != '' || needs.android-signed-candidate.result == 'success')"
+    if: "!cancelled() && github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test/pos-ui-test-actions-v4.2.4') && (inputs.android_lan_preflight || inputs.android_two_setup) && (inputs.android_candidate_parts == 0 || inputs.android_candidate_run_id != '' || needs.android-signed-candidate.result == 'success')"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -456,7 +456,7 @@ jobs:
         if: inputs.android_two_setup
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: v4.2.2
+          ref: v4.2.4
           persist-credentials: false
           path: ui-client
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
