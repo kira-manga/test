@@ -179,6 +179,22 @@ jobs:
           ditto "${apps[0]}" "$app"
           codesign --verify --deep --strict "$app"
           printf '%s\n' "$app" > "$work/installed"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        if: matrix.platform == 'windows'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Enable Java Access Bridge for this Windows test account
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $bin = Join-Path $env:JAVA_HOME 'bin'
+          $enable = Join-Path $bin 'jabswitch.exe'
+          $bridge = Join-Path $bin 'WindowsAccessBridge-64.dll'
+          if (!(Test-Path $enable) -or !(Test-Path $bridge)) { throw 'Temurin Java Access Bridge is absent' }
+          & $enable -enable
+          if ($LASTEXITCODE -ne 0) { throw 'Java Access Bridge could not be enabled' }
+          "UI_TEST_WINDOWS_JAB_DLL=$bridge" >> $env:GITHUB_ENV
       - name: Generate the loopback session bearer and start the UI observer
         id: start
         shell: bash

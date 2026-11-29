@@ -391,6 +391,7 @@ def verify_android_training(client, observed, viewport):
 def driver_control_census(client, label):
     snapshot = client.inspect(limit=300, format="full", force_refresh=True)["result"]
     return {
+        "driver_engine": snapshot.get("performance", {}).get("engine"),
         "driver_nodes": len(snapshot["nodes"]),
         "driver_truncated": bool(snapshot.get("truncated")),
         "driver_label_matches": sum(any(label in str(node.get(field, "")) for field in ("name", "text", "label"))
