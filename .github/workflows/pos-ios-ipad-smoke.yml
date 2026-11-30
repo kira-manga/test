@@ -8,6 +8,11 @@ on:
         required: true
         options: [both, iphone, ipad]
         default: both
+      hosted_image:
+        description: Standard macOS ARM64 simulator runner
+        type: choice
+        options: [macos-26, macos-15]
+        default: macos-26
       source_revision:
         description: Exact primary revision of this harness snapshot
         type: string
@@ -46,7 +51,7 @@ jobs:
       fail-fast: false
       matrix:
         family: ${{ fromJSON(inputs.family == 'both' && '["iphone","ipad"]' || format('["{0}"]', inputs.family)) }}
-    runs-on: macos-26
+    runs-on: ${{ inputs.hosted_image }}
     timeout-minutes: 25
     env:
       POS_IOS_FAMILY: ${{ matrix.family }}
@@ -69,6 +74,16 @@ jobs:
           run-id: ${{ inputs.input_run_id }}
           github-token: ${{ github.token }}
           path: simulator-input
+      - name: Select the installed alternate Xcode on macOS 15
+        if: inputs.hosted_image == 'macos-15'
+        shell: bash
+        run: |
+          set -euo pipefail
+          toolchain=/Applications/Xcode_26.3.app/Contents/Developer
+          test -d "$toolchain"
+          sudo xcode-select --switch "$toolchain"
+          xcodebuild -version
+          xcrun simctl list runtimes available
       - name: Install and launch the exact simulator package
         id: install
         env:
