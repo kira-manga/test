@@ -106,6 +106,11 @@ jobs:
               export POS_UI_REVISION=46b89828ea133d9d5f7f802f2fa5546bbe3c31a6
               ;;
             windows)
+              gh api repos/kira-manga/test/actions/artifacts/15389786601 | jq -e '
+                .expired == false and .workflow_run.id == 45051913690 and
+                .name == "pos-windows-fresh-service-test-msi-45051913690" and
+                .digest == "sha256:a8ae779a58f62d6dd4783de2309359d8d2a232798d8ba7384f37be764f2c5895"
+              ' >/dev/null
               gh run download 45051913690 --repo kira-manga/test --name pos-windows-fresh-service-test-msi-45051913690 --dir "$work/artifact"
               export POS_UI_REVISION=e450ac51708ac9a2684187867e82467109b733d4
               ;;
@@ -520,7 +525,7 @@ jobs:
           work="$RUNNER_TEMP/pos-ui"
           mkdir -p "$work/public"
           gh run download 44257616578 --repo kira-manga/test --name pos-windows-msi-44257616578-1 --dir "$work/artifact"
-          python scripts/pos/ui/prepare-artifact.py
+          POS_UI_WINDOWS_INPUT=service-source-msix python scripts/pos/ui/prepare-artifact.py
       - name: Observe actual external-location UI and service identity
         if: inputs.windows_sparse_service
         shell: pwsh

@@ -11,16 +11,17 @@ if target == "android":
     manifest = json.loads((work / "apk-pair.json").read_text())
     record = manifest["app"]
     rev = manifest["source_revision"]
-elif target == "windows":
+elif target == "windows" and os.environ.get("POS_UI_WINDOWS_INPUT") != "service-source-msix":
     # The same signed MSI was installed, verified and removed in the earlier
     # Windows-hosted control. Verify its actual artifact bytes again here.
     apk, = (work / "artifact").rglob("UkkeraPOS-Test-Service.msi")
-    record = {"sha256": "1c4a98ac5586cc026f54fb7596f598afcc9571180a0180a52295f994b575980e"}
+    record = {"sha256": "101acf2234cbcac38d601f1d0fe264db65ef1e65518da08e0b658d3b2c18eab2"}
     rev = "e450ac51708ac9a2684187867e82467109b733d4"
 else:
     manifest_path, = (work / "artifact").rglob("manifest.json")
     manifest = json.loads(manifest_path.read_text())
-    record, = [entry for entry in manifest["files"] if entry["path"].endswith(".dmg")]
+    ending = ".msix" if target == "windows" else ".dmg"
+    record, = [entry for entry in manifest["files"] if entry["path"].endswith(ending)]
     apk = manifest_path.parent / record["path"]
     rev = manifest["metadata"]["source_revision"]
 assert rev == os.environ["POS_UI_REVISION"]
