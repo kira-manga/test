@@ -169,9 +169,9 @@ public class IosLocalMasterBranchRuntime private constructor(
             }
             val registry = LocalBranchCommerceRegistry(
                 signatures = signatures,
-                returnPolicies = LocalCatalogReturnPolicySource(signatures),
-                salesRecording = UnavailableSalesRecordingCapacity,
-                salesRecordingV2 = UnavailableSalesPhysicalRecordingCapacityV2,
+                returnPolicy = LocalCatalogReturnPolicySource(signatures),
+                recordingCapacity = UnavailableSalesRecordingCapacity,
+                physicalRecordingCapacity = UnavailableSalesPhysicalRecordingCapacityV2,
                 purchasingPolicyTrust = purchasingPolicyTrust,
                 nativePublications = nativePublications,
             )

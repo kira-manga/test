@@ -356,11 +356,11 @@ public class IosEncryptedClientIntentJournal private constructor(
     }
 
     private fun manifestAad(): ByteArray =
-        "ukkera.ios.client-intents/v1|manifest|${owner.scope.storageKey()}|${owner.actorId.value}|${owner.deviceId.value}|${journalId.value}|${storageKey.keyId.value}"
+        "ukkera.ios.client-intents/v1|manifest|${owner.scope.canonicalKey()}|${owner.actorId.value}|${owner.deviceId.value}|${journalId.value}|${storageKey.keyId.value}"
             .encodeToByteArray()
 
     private fun archiveAad(operationId: OperationId): ByteArray =
-        "ukkera.ios.client-intents/v1|archive|${owner.scope.storageKey()}|${owner.actorId.value}|${owner.deviceId.value}|${journalId.value}|${storageKey.keyId.value}|${operationId.value}"
+        "ukkera.ios.client-intents/v1|archive|${owner.scope.canonicalKey()}|${owner.actorId.value}|${owner.deviceId.value}|${journalId.value}|${storageKey.keyId.value}|${operationId.value}"
             .encodeToByteArray()
 
     private fun archiveFilename(operationId: OperationId): String =
@@ -621,7 +621,7 @@ public class IosEncryptedClientCredentialJournal private constructor(
     }
 
     private fun credentialAad(): ByteArray =
-        "ukkera.ios.client-credentials/v1|manifest|${owner.scope.storageKey()}|${owner.deviceId.value}|${journalId.value}|${storageKey.keyId.value}"
+        "ukkera.ios.client-credentials/v1|manifest|${owner.scope.canonicalKey()}|${owner.deviceId.value}|${journalId.value}|${storageKey.keyId.value}"
             .encodeToByteArray()
 
     public companion object {
@@ -924,3 +924,6 @@ private fun decodeIosCredentials(
         throw failure
     }
 }
+
+private fun com.ukkera.pos.security.BranchScope.canonicalKey(): String =
+    "${organizationId.value}/${companyId.value}/${branchId.value}"
