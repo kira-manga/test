@@ -6,6 +6,7 @@ import com.ukkera.pos.security.NativeHistoryCellChunkV2
 import com.ukkera.pos.security.NativeHistoryDatabaseIdentityV2
 import com.ukkera.pos.security.NativeHistoryPhysicalReadProfileV2
 import com.ukkera.pos.security.NativeHistoryReadPassV2
+import com.ukkera.pos.security.NativeHistoryRowBatchItemV2
 import com.ukkera.pos.security.NativeHistoryRowKindV2
 import com.ukkera.pos.security.NativeHistorySqliteTypeV2
 import com.ukkera.pos.security.NativeHistoryTableV2
@@ -358,7 +359,31 @@ private suspend fun readCut(custody: SelfOwnedNativeHistoryCustody): AosfNativeC
     val read = custody.openOriginalReadOnly()
     // Retrieval only: every original per-chunk check and fingerprint below remains
     // independent of the production decoder and consumes these same ordered bytes.
+    val batchProfile = read.rowBatchProfile
+    val pendingRows = ArrayDeque<NativeHistoryRowBatchItemV2>()
     val pendingChunks = ArrayDeque<NativeHistoryCellChunkV2>()
+    suspend fun nextRowItem(): NativeHistoryRowBatchItemV2? {
+        if (pendingRows.isEmpty()) {
+            val batch = read.readRowBatch()
+            try {
+                check(batch.size <= batchProfile.rows) { "Closed native row batch is oversized" }
+                var chunks = 0
+                var bytes = 0L
+                for (row in batch) {
+                    chunks += row.chunks.size
+                    bytes += row.chunks.sumOf { it.byteCount.toLong() }
+                    check(chunks <= batchProfile.chunks && bytes <= batchProfile.bytes) {
+                        "Closed native row batch exceeded chunk or byte profile"
+                    }
+                }
+                pendingRows.addAll(batch)
+            } catch (failure: Throwable) {
+                batch.forEach { it.clear() }
+                throw failure
+            }
+        }
+        return pendingRows.removeFirstOrNull()
+    }
     suspend fun nextChunk(): NativeHistoryCellChunkV2 {
         if (pendingChunks.isEmpty()) {
             val batch = read.readCellBatch()
@@ -373,7 +398,12 @@ private suspend fun readCut(custody: SelfOwnedNativeHistoryCustody): AosfNativeC
     }
     var closeStarted = false
     try {
-        while (read.readSchemaPage() != null) {
+        while (true) {
+            val schemaBatch = read.readSchemaBatch()
+            check(schemaBatch.size <= NativeHistoryPhysicalReadProfileV2.SCHEMA_BATCH_PAGES) {
+                "Closed native schema batch is oversized"
+            }
+            if (schemaBatch.isEmpty()) break
             // Consume every actual schema page; no caller-selected table/column query.
         }
         val applicationTables = NativeHistoryPhysicalReadProfileV2.applicationTables
@@ -387,90 +417,98 @@ private suspend fun readCut(custody: SelfOwnedNativeHistoryCustody): AosfNativeC
         var branchTexts: Map<String, String>? = null
         var branchIntegers: Map<String, Long>? = null
         while (true) {
-            val metadata = read.nextRowMetadata() ?: break
-            val census = metadata.pass == NativeHistoryReadPassV2.CENSUS
-            if (census && metadata.kind == NativeHistoryRowKindV2.PASS_END) {
-                val completedTable = checkNotNull(metadata.table)
-                check(completeNativeCensus.add(completedTable)) { "Closed native table census repeated" }
-                if (completedTable.application) complete.add(completedTable)
-            }
-            val physical = census && metadata.kind == NativeHistoryRowKindV2.PHYSICAL
-            val table = if (physical) checkNotNull(metadata.table) else null
-            val columns = table?.let { NativeHistoryPhysicalReadProfileV2.columns(it) }
-            val captured = table != null && table in AOSF_CAPTURED_TEXT_TABLES
-            val rowTexts = if (captured) linkedMapOf<String, String>() else null
-            val rowIntegers = if (captured) linkedMapOf<String, Long>() else null
-            val rowDigest = MessageDigest.getInstance("SHA-256")
-            for ((index, cell) in metadata.cells.withIndex()) {
-                rowDigest.update("$index:${cell.name}:${cell.type.tag}:${cell.byteCount}:${cell.integerValue}"
-                    .encodeToByteArray())
-                val column = columns?.get(index)
-                var text: ByteArrayOutputStream? =
-                    if (column?.type == NativeHistorySqliteTypeV2.TEXT && rowTexts != null) ByteArrayOutputStream() else null
-                var offset = 0L
-                do {
-                    val chunk = nextChunk()
-                    try {
-                        val bytes = chunk.copyBytes()
+            val rowItem = nextRowItem() ?: break
+            try {
+                pendingChunks.addAll(rowItem.chunks)
+                val metadata = rowItem.metadata
+                val census = metadata.pass == NativeHistoryReadPassV2.CENSUS
+                if (census && metadata.kind == NativeHistoryRowKindV2.PASS_END) {
+                    val completedTable = checkNotNull(metadata.table)
+                    check(completeNativeCensus.add(completedTable)) { "Closed native table census repeated" }
+                    if (completedTable.application) complete.add(completedTable)
+                }
+                val physical = census && metadata.kind == NativeHistoryRowKindV2.PHYSICAL
+                val table = if (physical) checkNotNull(metadata.table) else null
+                val columns = table?.let { NativeHistoryPhysicalReadProfileV2.columns(it) }
+                val captured = table != null && table in AOSF_CAPTURED_TEXT_TABLES
+                val rowTexts = if (captured) linkedMapOf<String, String>() else null
+                val rowIntegers = if (captured) linkedMapOf<String, Long>() else null
+                val rowDigest = MessageDigest.getInstance("SHA-256")
+                for ((index, cell) in metadata.cells.withIndex()) {
+                    rowDigest.update("$index:${cell.name}:${cell.type.tag}:${cell.byteCount}:${cell.integerValue}"
+                        .encodeToByteArray())
+                    val column = columns?.get(index)
+                    var text: ByteArrayOutputStream? =
+                        if (column?.type == NativeHistorySqliteTypeV2.TEXT && rowTexts != null) ByteArrayOutputStream() else null
+                    var offset = 0L
+                    do {
+                        val chunk = nextChunk()
                         try {
-                            check(chunk.column == index && chunk.offset == offset &&
-                                chunk.totalBytes == cell.byteCount && chunk.integerValue == cell.integerValue &&
-                                offset + bytes.size <= cell.byteCount) {
-                                "Closed native cell metadata changed"
+                            val bytes = chunk.copyBytes()
+                            try {
+                                check(chunk.column == index && chunk.offset == offset &&
+                                    chunk.totalBytes == cell.byteCount && chunk.integerValue == cell.integerValue &&
+                                    offset + bytes.size <= cell.byteCount) {
+                                    "Closed native cell metadata changed"
+                                }
+                                rowDigest.update("chunk:$offset:${chunk.integerValue}:${bytes.size}".encodeToByteArray())
+                                rowDigest.update(bytes)
+                                text?.write(bytes)
+                                offset += bytes.size
+                                check(chunk.last == (offset == cell.byteCount)) { "Closed native cell chunk is incomplete" }
+                                if (chunk.last) break
+                                check(bytes.isNotEmpty()) { "Closed native cell made no progress" }
+                            } finally {
+                                bytes.fill(0)
                             }
-                            rowDigest.update("chunk:$offset:${chunk.integerValue}:${bytes.size}".encodeToByteArray())
-                            rowDigest.update(bytes)
-                            text?.write(bytes)
-                            offset += bytes.size
-                            check(chunk.last == (offset == cell.byteCount)) { "Closed native cell chunk is incomplete" }
-                            if (chunk.last) break
-                            check(bytes.isNotEmpty()) { "Closed native cell made no progress" }
                         } finally {
-                            bytes.fill(0)
+                            chunk.clear()
                         }
-                    } finally {
-                        chunk.clear()
+                    } while (true)
+                    check(offset == cell.byteCount)
+                    if (column != null && rowTexts != null && rowIntegers != null) {
+                        if (column.type == NativeHistorySqliteTypeV2.TEXT) {
+                            val textValue = text?.let {
+                                val bytes = it.toByteArray()
+                                try { bytes.decodeToString(throwOnInvalidSequence = true) } finally { bytes.fill(0) }
+                            }
+                            if (textValue != null) rowTexts[column.name] = textValue
+                        } else if (column.type == NativeHistorySqliteTypeV2.INTEGER) {
+                            rowIntegers[column.name] = checkNotNull(cell.integerValue)
+                        }
                     }
-                } while (true)
-                check(offset == cell.byteCount)
-                if (column != null && rowTexts != null && rowIntegers != null) {
-                    if (column.type == NativeHistorySqliteTypeV2.TEXT) {
-                        val textValue = text?.let {
-                            val bytes = it.toByteArray()
-                            try { bytes.decodeToString(throwOnInvalidSequence = true) } finally { bytes.fill(0) }
+                    text = null
+                }
+                check(pendingChunks.isEmpty()) { "Closed native batch crossed the announced row" }
+                if (table != null && table.application) {
+                    counts[table] = counts.getValue(table) + 1L
+                    hashes.getValue(table).add(rowDigest.digest().toHex())
+                    when (table) {
+                        NativeHistoryTableV2.AGGREGATE -> checkNotNull(rowTexts).let {
+                            aggregates += AosfAggregateFact(
+                                it.getValue("kind"), it.getValue("id"), it.getValue("schema"))
                         }
-                        if (textValue != null) rowTexts[column.name] = textValue
-                    } else if (column.type == NativeHistorySqliteTypeV2.INTEGER) {
-                        rowIntegers[column.name] = checkNotNull(cell.integerValue)
+                        NativeHistoryTableV2.OPERATION -> checkNotNull(rowTexts).let {
+                            operations += AosfOperationFact(
+                                it.getValue("operationId"), it.getValue("actorId"),
+                                it.getValue("command"))
+                        }
+                        NativeHistoryTableV2.AUDIT -> checkNotNull(rowTexts).let {
+                            audits += AosfAuditFact(
+                                it.getValue("kind"), it.getValue("operationId"),
+                                it.getValue("actorId"))
+                        }
+                        NativeHistoryTableV2.BRANCH -> {
+                            branchTexts = rowTexts
+                            branchIntegers = rowIntegers
+                        }
+                        else -> Unit
                     }
                 }
-                text = null
-            }
-            check(pendingChunks.isEmpty()) { "Closed native batch crossed the announced row" }
-            if (table != null && table.application) {
-                counts[table] = counts.getValue(table) + 1L
-                hashes.getValue(table).add(rowDigest.digest().toHex())
-                when (table) {
-                    NativeHistoryTableV2.AGGREGATE -> checkNotNull(rowTexts).let {
-                        aggregates += AosfAggregateFact(
-                            it.getValue("kind"), it.getValue("id"), it.getValue("schema"))
-                    }
-                    NativeHistoryTableV2.OPERATION -> checkNotNull(rowTexts).let {
-                        operations += AosfOperationFact(
-                            it.getValue("operationId"), it.getValue("actorId"),
-                            it.getValue("command"))
-                    }
-                    NativeHistoryTableV2.AUDIT -> checkNotNull(rowTexts).let {
-                        audits += AosfAuditFact(
-                            it.getValue("kind"), it.getValue("operationId"),
-                            it.getValue("actorId"))
-                    }
-                    NativeHistoryTableV2.BRANCH -> {
-                        branchTexts = rowTexts
-                        branchIntegers = rowIntegers
-                    }
-                    else -> Unit
-                }
+            } finally {
+                rowItem.clear()
+                pendingChunks.forEach { it.clear() }
+                pendingChunks.clear()
             }
         }
         check(completeNativeCensus == NativeHistoryTableV2.entries.toSet()) {
@@ -515,7 +553,10 @@ private suspend fun readCut(custody: SelfOwnedNativeHistoryCustody): AosfNativeC
         custody.completeOriginalReadDelivery(after)
         return cut
     } finally {
+        pendingRows.forEach { it.clear() }
+        pendingRows.clear()
         pendingChunks.forEach { it.clear() }
+        pendingChunks.clear()
         if (!closeStarted) {
             withContext(NonCancellable) { read.closeOriginalRead() }
         }

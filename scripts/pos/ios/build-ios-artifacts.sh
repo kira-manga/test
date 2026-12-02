@@ -127,7 +127,7 @@ fi
 export JAVA_HOME
 export PATH="$JAVA_HOME/bin:$PATH"
 if [[ -z "${GRADLE_OPTS:-}" ]]; then
-  export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"
+  export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 fi
 
 if [[ -z "$SOURCE_REVISION" ]]; then
@@ -289,7 +289,9 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
       --stacktrace \
       --no-daemon \
       --max-workers=2 \
-      -Pkotlin.compiler.execution.strategy=in-process
+      -Pkotlin.compiler.execution.strategy=in-process \
+      "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" \
+      "-Pkotlin.native.jvmArgs=-Xmx6g"
   ) 2>&1 | tee "$DIAG/kotlin-tests.log" || test_rc=$?
   for module in core/types core/security core/database adapters/app-gateway domain/pricing; do
     if [[ -d "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test" ]]; then
