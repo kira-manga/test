@@ -77,7 +77,7 @@ public class IosOriginalBootSession private constructor(
             val count = size.value.toInt()
             check(count in 2..buffer.size) { "Invalid kern.bootsessionuuid length: $count" }
             val trimmed = if (buffer[count - 1] == 0.toByte()) count - 1 else count
-            SelfOwnedIosBootSessionV1(buffer.decodeToString(0, trimmed).trim())
+            SelfOwnedIosBootSessionV1(buffer.decodeToString(0, trimmed).trim().lowercase())
         }
     }
 }

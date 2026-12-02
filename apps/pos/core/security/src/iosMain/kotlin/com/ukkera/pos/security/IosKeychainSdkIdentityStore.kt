@@ -37,6 +37,8 @@ import platform.CoreFoundation.kCFAllocatorDefault
 import platform.CoreFoundation.kCFBooleanFalse
 import platform.CoreFoundation.kCFBooleanTrue
 import platform.CoreFoundation.kCFStringEncodingUTF8
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.errSecItemNotFound
@@ -78,7 +80,14 @@ public class IosKeychainSdkIdentityStore(
     /** Reads the protected SDK identity blob from the Data Protection Keychain, or null if absent. */
     public fun readExistingIdentityBlob(): ByteArray? = memScoped {
         val owned = mutableListOf<CFTypeRef>()
-        val dict: CFMutableDictionaryRef = checkNotNull(CFDictionaryCreateMutable(kCFAllocatorDefault, 0, null, null))
+        val dict: CFMutableDictionaryRef = checkNotNull(
+            CFDictionaryCreateMutable(
+                kCFAllocatorDefault,
+                0,
+                kCFTypeDictionaryKeyCallBacks.ptr,
+                kCFTypeDictionaryValueCallBacks.ptr,
+            ),
+        )
         try {
             fun setStr(k: CFStringRef?, v: String) {
                 val cf = checkNotNull(CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8))
@@ -142,7 +151,14 @@ public class IosKeychainSdkIdentityStore(
     public fun createIdentityBlobExclusive(identityBytes: ByteArray) {
         require(identityBytes.size in 1..MAX_IDENTITY_BYTES)
         val owned = mutableListOf<CFTypeRef>()
-        val dict: CFMutableDictionaryRef = checkNotNull(CFDictionaryCreateMutable(kCFAllocatorDefault, 0, null, null))
+        val dict: CFMutableDictionaryRef = checkNotNull(
+            CFDictionaryCreateMutable(
+                kCFAllocatorDefault,
+                0,
+                kCFTypeDictionaryKeyCallBacks.ptr,
+                kCFTypeDictionaryValueCallBacks.ptr,
+            ),
+        )
         try {
             fun setStr(k: CFStringRef?, v: String) = memScoped {
                 val cf = checkNotNull(CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8))

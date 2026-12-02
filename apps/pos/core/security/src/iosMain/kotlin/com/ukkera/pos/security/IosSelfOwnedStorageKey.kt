@@ -41,6 +41,8 @@ import platform.CoreFoundation.kCFAllocatorDefault
 import platform.CoreFoundation.kCFBooleanFalse
 import platform.CoreFoundation.kCFBooleanTrue
 import platform.CoreFoundation.kCFStringEncodingUTF8
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.errSecSuccess
@@ -211,7 +213,14 @@ public class IosSelfOwnedStorageKey private constructor(
             secret: ByteArray,
         ) {
             val owned = mutableListOf<CFTypeRef>()
-            val dict: CFMutableDictionaryRef = checkNotNull(CFDictionaryCreateMutable(kCFAllocatorDefault, 0, null, null))
+            val dict: CFMutableDictionaryRef = checkNotNull(
+                CFDictionaryCreateMutable(
+                    kCFAllocatorDefault,
+                    0,
+                    kCFTypeDictionaryKeyCallBacks.ptr,
+                    kCFTypeDictionaryValueCallBacks.ptr,
+                ),
+            )
             try {
                 fun setStr(k: CFStringRef?, v: String) = memScoped {
                     val cf = checkNotNull(CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8))
@@ -243,7 +252,14 @@ public class IosSelfOwnedStorageKey private constructor(
             appIdGroup: String?,
         ): ByteArray = memScoped {
             val owned = mutableListOf<CFTypeRef>()
-            val dict: CFMutableDictionaryRef = checkNotNull(CFDictionaryCreateMutable(kCFAllocatorDefault, 0, null, null))
+            val dict: CFMutableDictionaryRef = checkNotNull(
+                CFDictionaryCreateMutable(
+                    kCFAllocatorDefault,
+                    0,
+                    kCFTypeDictionaryKeyCallBacks.ptr,
+                    kCFTypeDictionaryValueCallBacks.ptr,
+                ),
+            )
             try {
                 fun setStr(k: CFStringRef?, v: String) {
                     val cf = checkNotNull(CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8))

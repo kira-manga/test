@@ -40,6 +40,8 @@ import platform.CoreFoundation.kCFBooleanFalse
 import platform.CoreFoundation.kCFBooleanTrue
 import platform.CoreFoundation.kCFNumberSInt32Type
 import platform.CoreFoundation.kCFStringEncodingUTF8
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Security.SecAccessControlCreateWithFlags
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecKeyCopyExternalRepresentation
@@ -483,7 +485,14 @@ public class IosSelfOwnedSigningKey private constructor(
 
         private class CfDict : AutoCloseable {
             private val owned = mutableListOf<CFTypeRef>()
-            val dict: CFMutableDictionaryRef = checkNotNull(CFDictionaryCreateMutable(kCFAllocatorDefault, 0, null, null))
+            val dict: CFMutableDictionaryRef = checkNotNull(
+                CFDictionaryCreateMutable(
+                    kCFAllocatorDefault,
+                    0,
+                    kCFTypeDictionaryKeyCallBacks.ptr,
+                    kCFTypeDictionaryValueCallBacks.ptr,
+                ),
+            )
 
             fun own(ref: CFTypeRef) { owned += ref }
 

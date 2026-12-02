@@ -348,7 +348,8 @@ public object CatalogCsvImporter {
             if (existingKeyOwner != null && existingKeyOwner != skuId) {
                 fail(CatalogCsvRowIssueCode.DUPLICATE_SKU_KEY, mapping.skuKeyColumn, "SKU key '${skuKey.original}' already belongs to $existingKeyOwner")
             }
-            val batchKeyOwner = seenSkuKeys.putIfAbsent(skuKey.original, skuId)
+            val batchKeyOwner = seenSkuKeys[skuKey.original]
+            if (batchKeyOwner == null) seenSkuKeys[skuKey.original] = skuId
             if (batchKeyOwner != null && batchKeyOwner != skuId) {
                 fail(CatalogCsvRowIssueCode.DUPLICATE_SKU_KEY, mapping.skuKeyColumn, "SKU key '${skuKey.original}' duplicated in CSV batch")
             }
@@ -358,7 +359,8 @@ public object CatalogCsvImporter {
                 if (owner != null && owner != skuId) {
                     fail(CatalogCsvRowIssueCode.BARCODE_COLLISION, mapping.barcodeColumn, "Barcode '${parsedBarcode.original}' collides with existing SKU $owner")
                 }
-                val batchOwner = seenBarcodes.putIfAbsent(bKey, skuId)
+                val batchOwner = seenBarcodes[bKey]
+                if (batchOwner == null) seenBarcodes[bKey] = skuId
                 if (batchOwner != null && batchOwner != skuId) {
                     fail(CatalogCsvRowIssueCode.BARCODE_COLLISION, mapping.barcodeColumn, "Barcode '${parsedBarcode.original}' duplicated in CSV batch")
                 }
