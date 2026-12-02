@@ -8,6 +8,7 @@ import dev.whyoleg.cryptography.algorithms.HMAC
 import dev.whyoleg.cryptography.algorithms.SHA256
 import dev.whyoleg.cryptography.providers.cryptokit.CryptoKit
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.cstr
@@ -19,6 +20,9 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import platform.CoreFoundation.CFBooleanGetTypeID
 import platform.CoreFoundation.CFBooleanGetValue
+import platform.CoreFoundation.CFNumberGetTypeID
+import platform.CoreFoundation.CFNumberGetValue
+import platform.CoreFoundation.kCFNumberSInt32Type
 import platform.CoreFoundation.CFDataCreate
 import platform.CoreFoundation.CFDataGetBytePtr
 import platform.CoreFoundation.CFDataGetLength
@@ -297,7 +301,7 @@ public class IosSelfOwnedStorageKey private constructor(
                     ) { "iOS storage key accessibility class downgraded" }
                     val sync = CFDictionaryGetValue(map, kSecAttrSynchronizable)
                     if (sync != null) {
-                        check(CFGetTypeID(sync) == CFBooleanGetTypeID() && !CFBooleanGetValue(sync.reinterpret())) {
+                        check(isCfFalseKeychainAttr(sync)) {
                             "iOS storage key must not be synchronizable"
                         }
                     }
@@ -318,4 +322,17 @@ public class IosSelfOwnedStorageKey private constructor(
             }
         }
     }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun isCfFalseKeychainAttr(value: CFTypeRef): Boolean {
+    val typeId = CFGetTypeID(value)
+    if (typeId == CFBooleanGetTypeID()) return !CFBooleanGetValue(value.reinterpret())
+    if (typeId == CFNumberGetTypeID()) {
+        return memScoped {
+            val number = alloc<IntVar>()
+            CFNumberGetValue(value.reinterpret(), kCFNumberSInt32Type, number.ptr) && number.value == 0
+        }
+    }
+    return false
 }

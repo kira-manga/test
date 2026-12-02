@@ -263,9 +263,9 @@ public class IosSelfOwnedOriginalNamespace private constructor(
         boot.elapsedMillis()
         val currentUid = geteuid().toInt()
         check(currentUid == rootStamp.uid) { "iOS process uid changed" }
-        check(fstatChecked(rootFd) == rootStamp) { "iOS root directory stamp changed" }
+        check(sameDirectoryIdentity(fstatChecked(rootFd), rootStamp)) { "iOS root directory identity changed" }
         check(fstatChecked(lockFd) == lockStamp) { "iOS lock file stamp changed" }
-        check(fstatChecked(databaseFd) == databaseStamp) { "iOS database directory stamp changed" }
+        check(sameDirectoryIdentity(fstatChecked(databaseFd), databaseStamp)) { "iOS database directory identity changed" }
         check(canonicalPathOfFd(rootFd) == rootPath) { "iOS root directory path moved" }
         check(canonicalPathOfFd(databaseFd) == databaseDirectoryPathValue) { "iOS database directory path moved" }
         check(isBackupExcluded(rootPath) && isBackupExcluded(databaseDirectoryPathValue)) {
@@ -584,6 +584,13 @@ public class IosSelfOwnedOriginalNamespace private constructor(
                 size = st.st_size,
             )
         }
+
+        private fun sameDirectoryIdentity(current: PosixStamp, expected: PosixStamp): Boolean =
+            (current.mode and S_IFMT) == S_IFDIR &&
+                current.device == expected.device &&
+                current.inode == expected.inode &&
+                current.mode == expected.mode &&
+                current.uid == expected.uid
 
         private fun requireOwnedDirectory(st: PosixStamp, expectedUid: Int) {
             check((st.mode and S_IFMT) == S_IFDIR) { "iOS path is not a directory" }

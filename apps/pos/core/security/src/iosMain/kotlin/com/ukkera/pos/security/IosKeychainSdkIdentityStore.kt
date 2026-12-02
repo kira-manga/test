@@ -126,7 +126,7 @@ public class IosKeychainSdkIdentityStore(
                 ) { "iOS SDK identity Keychain accessibility downgraded" }
                 val sync = CFDictionaryGetValue(map, kSecAttrSynchronizable)
                 if (sync != null) {
-                    check(CFGetTypeID(sync) == CFBooleanGetTypeID() && !CFBooleanGetValue(sync.reinterpret())) {
+                    check(isCfFalseKeychainAttr(sync)) {
                         "iOS SDK identity must not be synchronizable"
                     }
                 }

@@ -47,6 +47,13 @@ class IosNativeCustodySupportingTest {
     private fun isMissingKeychainEntitlement(failure: Throwable): Boolean =
         failure.message?.contains("-34018") == true
 
+    private inline fun <T> withDiagnosticMessage(label: String, block: () -> T): T =
+        try {
+            block()
+        } catch (t: Throwable) {
+            throw AssertionError("$label failed: ${t::class.simpleName}: ${t.message}", t)
+        }
+
     @Test
     fun iosOriginalBootSessionIsMonotonicAndConsistent() {
         val boot = IosOriginalBootSession.observe()
@@ -58,7 +65,7 @@ class IosNativeCustodySupportingTest {
     }
 
     @Test
-    fun iosPrivateNamespaceCreateReopenAtomicReplaceAndFailClosedOnMissing() {
+    fun iosPrivateNamespaceCreateReopenAtomicReplaceAndFailClosedOnMissing() = withDiagnosticMessage("namespace") {
         val expected = syntheticAppIdentity()
         val base = freshContainerBase()
         val missingSlot = SelfOwnedIosCompositionNamespaceV1(
@@ -141,7 +148,7 @@ class IosNativeCustodySupportingTest {
     }
 
     @Test
-    fun iosKeychainStorageKeyAndDeviceProtectedLocalStorageSealOpenAndRejectTamper() = runBlocking {
+    fun iosKeychainStorageKeyAndDeviceProtectedLocalStorageSealOpenAndRejectTamper() = runBlocking { withDiagnosticMessage("storageKey") {
         val keyId = DomainId.random()
         val storageRef = ProtectedStorageKeyReference(keyId)
         val slot = trainingSlot1()
@@ -217,10 +224,10 @@ class IosNativeCustodySupportingTest {
         } finally {
             reopened.close()
         }
-    }
+    } }
 
     @Test
-    fun iosKeychainSigningKeySignsVerifiesAndSurvivesReopen() {
+    fun iosKeychainSigningKeySignsVerifiesAndSurvivesReopen() = withDiagnosticMessage("signingKey") {
         val binding = IosSelfOwnedSigningKeyBinding(
             composition = trainingSlot1(),
             rootId = DomainId.random(),
@@ -272,7 +279,7 @@ class IosNativeCustodySupportingTest {
     }
 
     @Test
-    fun iosKeychainSdkIdentityStoreCreatesReopensAndFailsClosedWhenMissing() {
+    fun iosKeychainSdkIdentityStoreCreatesReopensAndFailsClosedWhenMissing() = withDiagnosticMessage("sdkIdentity") {
         val slot = trainingSlot1()
         val allocationId = DomainId.random()
         val store = IosKeychainSdkIdentityStore(slot, allocationId, appIdGroup = null)

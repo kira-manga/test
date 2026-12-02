@@ -343,8 +343,9 @@ public class IosSelfOwnedSigningKey private constructor(
                     err.value = null
                     val created = SecKeyCreateRandomKey(attrs.dict, err.ptr)
                     if (created == null) {
+                        val code = err.value?.let { platform.CoreFoundation.CFErrorGetCode(it) }
                         err.value?.let { CFRelease(it) }
-                        error("iOS P-256 key generation failed for policy=$protection")
+                        error("iOS P-256 key generation failed for policy=$protection: status=$code")
                     }
                     created
                 }
@@ -381,7 +382,7 @@ public class IosSelfOwnedSigningKey private constructor(
                     val map = result.reinterpret<__CFDictionary>()
                     val sync = CFDictionaryGetValue(map, kSecAttrSynchronizable)
                     if (sync != null) {
-                        check(CFGetTypeID(sync) == CFBooleanGetTypeID() && !CFBooleanGetValue(sync.reinterpret())) {
+                        check(isCfFalseKeychainAttr(sync)) {
                             "iOS signing key must not be synchronizable"
                         }
                     }
