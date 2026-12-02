@@ -14,7 +14,7 @@ public class IosDeviceProtectedLocalStorage(
     private val expectedReference: ProtectedStorageKeyReference,
     private val storageKey: IosSelfOwnedStorageKey,
     private val requireCurrentLifetime: () -> Boolean,
-    override val protectionStatus: KeyProtectionStatus = KeyProtectionStatus.OS_ISOLATED,
+    override val protectionStatus: KeyProtectionStatus = KeyProtectionStatus.QUALIFIED_SUPERVISED_SERVICE_CONTEXT,
 ) : DeviceProtectedLocalStorage {
     init {
         require(expectedReference.keyId == storageKey.keyId) {
@@ -68,7 +68,7 @@ public class IosDeviceProtectedLocalStorage(
         sealed: SealedLocalRecord,
     ): LocalOpenResult {
         if (reference != expectedReference || sealed.keyReference != reference || sealed.binding != expected) {
-            return LocalOpenResult.Unavailable(ProtectedKeyFailure.AUTHENTICATION_FAILED)
+            return LocalOpenResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
         }
         if (!requireCurrentLifetime()) return LocalOpenResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
         val nonce = sealed.copyNonce()
@@ -89,7 +89,7 @@ public class IosDeviceProtectedLocalStorage(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            LocalOpenResult.Unavailable(ProtectedKeyFailure.AUTHENTICATION_FAILED)
+            LocalOpenResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
         } finally {
             nonce.fill(0)
             ciphertextAndTag.fill(0)

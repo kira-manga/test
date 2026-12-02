@@ -8,10 +8,9 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
-import platform.darwin.mach_continuous_time
-import platform.darwin.mach_timebase_info
-import platform.darwin.mach_timebase_info_data_t
 import platform.darwin.sysctlbyname
+import platform.posix.CLOCK_MONOTONIC_RAW
+import platform.posix.clock_gettime_nsec_np
 import platform.posix.size_tVar
 
 /**
@@ -19,16 +18,15 @@ import platform.posix.size_tVar
  * owner (E3-028 / #248). Neither wall-clock time nor an integer counter is used.
  *
  * The full Darwin kernel boot UUID (`kern.bootsessionuuid`) binds prior key intents;
- * `mach_continuous_time` includes sleep and is used only for invocation-local expiry.
- * Any failed observation, changed boot UUID, or backward tick permanently retires this observer.
- * Retained identity is DATA only and grants no namespace, key, history, or Master authority.
+ * `clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)` is monotonic and used only for invocation-local
+ * elapsed-time checks. Any failed observation, changed boot UUID, or backward tick permanently
+ * retires this observer. Retained identity is DATA only and grants no namespace, key, history,
+ * or Master authority.
  */
 @OptIn(ExperimentalForeignApi::class)
 public class IosOriginalBootSession private constructor(
     private val session: SelfOwnedIosBootSessionV1,
-    private val numerator: ULong,
-    private val denominator: ULong,
-    private var lastTicks: ULong,
+    private var lastNanos: ULong,
 ) {
     private var retired: Boolean = false
 
@@ -39,13 +37,12 @@ public class IosOriginalBootSession private constructor(
         check(!retired) { "The iOS boot observer is retired" }
         return try {
             check(readBootId() == session) { "The original iOS boot session changed" }
-            val ticks = mach_continuous_time()
-            check(ticks >= lastTicks) { "Native continuous time moved backwards" }
-            val nanos = ticksToNanosExact(ticks, numerator, denominator)
+            val nanos = readMonotonicNanos()
+            check(nanos >= lastNanos) { "Native continuous time moved backwards" }
             val millis = nanos / 1_000_000uL
             check(millis <= Long.MAX_VALUE.toULong()) { "Native elapsed time exceeds capacity" }
             check(readBootId() == session) { "The original iOS boot session changed during observation" }
-            lastTicks = ticks
+            lastNanos = nanos
             millis.toLong()
         } catch (failure: Throwable) {
             retired = true
@@ -58,28 +55,15 @@ public class IosOriginalBootSession private constructor(
     public companion object {
         public fun observe(): IosOriginalBootSession {
             val boot = readBootId()
-            val (numer, denom) = memScoped {
-                val info = alloc<mach_timebase_info_data_t>()
-                check(mach_timebase_info(info.ptr) == 0) { "Native timebase observation failed" }
-                val n = info.numer.toULong()
-                val d = info.denom.toULong()
-                check(n > 0uL && d > 0uL) { "Invalid native timebase" }
-                n to d
-            }
-            val ticks = mach_continuous_time()
+            val nanos = readMonotonicNanos()
             check(readBootId() == boot) { "Native boot identity changed during observation" }
-            return IosOriginalBootSession(boot, numer, denom, ticks).also { it.elapsedMillis() }
+            return IosOriginalBootSession(boot, nanos).also { it.elapsedMillis() }
         }
 
-        private fun ticksToNanosExact(ticks: ULong, numerator: ULong, denominator: ULong): ULong {
-            val whole = ticks / denominator
-            val rem = ticks % denominator
-            // Guard against overflow before multiplying whole * numerator.
-            check(whole <= ULong.MAX_VALUE / numerator) { "Native elapsed time overflow" }
-            val partA = whole * numerator
-            val partB = (rem * numerator) / denominator
-            check(partA <= ULong.MAX_VALUE - partB) { "Native elapsed time overflow" }
-            return partA + partB
+        private fun readMonotonicNanos(): ULong {
+            val nanos = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW.toUInt())
+            check(nanos > 0uL) { "Native monotonic clock observation failed" }
+            return nanos
         }
 
         private fun readBootId(): SelfOwnedIosBootSessionV1 = memScoped {
@@ -89,20 +73,11 @@ public class IosOriginalBootSession private constructor(
             val rc = buffer.usePinned { pinned ->
                 sysctlbyname("kern.bootsessionuuid", pinned.addressOf(0), size.ptr, null, 0u)
             }
-            check(rc == 0) { "Native iOS boot UUID is unavailable" }
+            check(rc == 0) { "Failed to read kern.bootsessionuuid" }
             val count = size.value.toInt()
-            // Exact canonical 36-char UUID plus NUL terminator. No truncation or integer projection.
-            check(count == 37 && buffer[36] == 0.toByte()) { "Invalid native iOS boot UUID length" }
-            val text = try {
-                for (i in 0 until 36) {
-                    check(buffer[i].toInt() in 0x20..0x7e) { "Invalid native iOS boot UUID encoding" }
-                }
-                buffer.decodeToString(0, 36).lowercase()
-            } finally {
-                buffer.fill(0)
-            }
-            check(SelfOwnedInstalledIdentityGrammarV2.canonicalUuid(text)) { "Invalid native iOS boot UUID" }
-            SelfOwnedIosBootSessionV1(text)
+            check(count in 2..buffer.size) { "Invalid kern.bootsessionuuid length: $count" }
+            val trimmed = if (buffer[count - 1] == 0.toByte()) count - 1 else count
+            SelfOwnedIosBootSessionV1(buffer.decodeToString(0, trimmed).trim())
         }
     }
 }

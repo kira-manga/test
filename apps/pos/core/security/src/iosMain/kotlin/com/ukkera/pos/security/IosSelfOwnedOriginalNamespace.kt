@@ -18,10 +18,9 @@ import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
+import platform.Foundation.NSURLVolumeIdentifierKey
+import platform.Foundation.NSURLVolumeIsLocalKey
 import platform.Foundation.NSUserDomainMask
-import platform.darwin.MNT_LOCAL
-import platform.darwin.fstatfs
-import platform.darwin.statfs
 import platform.posix.EEXIST
 import platform.posix.EINTR
 import platform.posix.ENOENT
@@ -487,7 +486,9 @@ public class IosSelfOwnedOriginalNamespace private constructor(
             check(url.setResourceValue(NSNumber(bool = true), forKey = NSURLIsExcludedFromBackupKey, error = err.ptr)) {
                 "Failed to set NSURLIsExcludedFromBackupKey: ${err.value?.localizedDescription}"
             }
-            val attrs = mapOf<Any?, Any>(NSFileProtectionKey to NSFileProtectionCompleteUntilFirstUserAuthentication)
+            val protectionKey = checkNotNull(NSFileProtectionKey)
+            val protectionValue = checkNotNull(NSFileProtectionCompleteUntilFirstUserAuthentication)
+            val attrs = mapOf<Any?, Any>(protectionKey to protectionValue)
             // Best-effort on simulator where Data Protection class attributes may be ignored by host macOS FS.
             NSFileManager.defaultManager.setAttributes(attrs, ofItemAtPath = path, error = null)
         }
@@ -614,12 +615,22 @@ public class IosSelfOwnedOriginalNamespace private constructor(
         }
 
         private fun observeLocalVolumeId(fd: Int): String = memScoped {
-            val fs = alloc<statfs>()
-            check(fstatfs(fd, fs.ptr) == 0) { "iOS fstatfs failed: errno=$errno" }
-            check((fs.f_flags.toInt() and MNT_LOCAL) != 0) { "iOS custody volume must be local (non-network)" }
-            val id0 = fs.f_fsid.`val`[0].toUInt().toString(16).padStart(8, '0')
-            val id1 = fs.f_fsid.`val`[1].toUInt().toString(16).padStart(8, '0')
-            "apfs-local-$id0-$id1"
+            val canonical = canonicalPathOfFd(fd)
+            val url = NSURL.fileURLWithPath(canonical)
+            val isLocalVar = alloc<ObjCObjectVar<Any?>>()
+            val err = alloc<ObjCObjectVar<NSError?>>()
+            check(url.getResourceValue(isLocalVar.ptr, forKey = NSURLVolumeIsLocalKey, error = err.ptr)) {
+                "iOS volume locality check failed: ${err.value?.localizedDescription}"
+            }
+            check((isLocalVar.value as? NSNumber)?.boolValue == true) {
+                "iOS custody volume must be local (non-network)"
+            }
+            val volumeIdVar = alloc<ObjCObjectVar<Any?>>()
+            val volumeId = if (url.getResourceValue(volumeIdVar.ptr, forKey = NSURLVolumeIdentifierKey, error = err.ptr)) {
+                volumeIdVar.value?.toString()?.take(64)
+            } else null
+            val st = fstatChecked(fd)
+            "apfs-local-${st.device}-${volumeId ?: "dev"}"
         }
     }
 

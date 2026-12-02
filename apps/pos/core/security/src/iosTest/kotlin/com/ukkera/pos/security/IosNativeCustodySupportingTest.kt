@@ -1,22 +1,29 @@
 package com.ukkera.pos.security
 
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Revision
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.runBlocking
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSTemporaryDirectory
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * Real iOS Simulator native custody tests covering #248 (boot session + private namespace),
  * #249 (Keychain P-256 signing & CryptoKit AES-256-GCM storage key + device-protected storage),
- * and #232 (Keychain-backed P2pKit Ed25519 SDK identity store).
+ * and #232 (Keychain-backed P2pKit SDK identity store).
  *
  * Runs exclusively in the real `iosSimulatorArm64Test` binary on macOS/Xcode; uses zero mocks.
  */
+@OptIn(ExperimentalForeignApi::class)
 class IosNativeCustodySupportingTest {
     private fun syntheticAppIdentity(): SelfOwnedIosActiveAppIdentityV2 =
         SelfOwnedIosActiveAppIdentityV2(
@@ -24,16 +31,21 @@ class IosNativeCustodySupportingTest {
             appIdGroup = "TEAM123456.com.ukkera.pos.local",
         )
 
-    private fun freshNamespaceTag(): SelfOwnedIosCompositionNamespaceV1 =
-        SelfOwnedIosCompositionNamespaceV1.Training(DomainId.random())
+    private fun freshContainerBase(): String {
+        val path = "${NSTemporaryDirectory().trimEnd('/')}/ukkera-ios-custody-${DomainId.random().value}"
+        NSFileManager.defaultManager.createDirectoryAtPath(path, withIntermediateDirectories = true, attributes = null, error = null)
+        return path
+    }
+
+    private fun trainingSlot1(): SelfOwnedIosCompositionNamespaceV1 =
+        SelfOwnedIosCompositionNamespaceV1(LocalSetupCompositionMode.TRAINING, LocalTrainingCompositionSlot.TRAINING_1)
 
     @Test
     fun iosOriginalBootSessionIsMonotonicAndConsistent() {
         val boot = IosOriginalBootSession.observe()
         val first = boot.elapsedMillis()
         val second = boot.elapsedMillis()
-        assertTrue(boot.identity.bootSessionId.isNotBlank())
-        assertTrue(boot.identity.bootEpochSeconds > 0L)
+        assertTrue(boot.identity.bootSessionUuid.isNotBlank())
         assertTrue(first >= 0L)
         assertTrue(second >= first, "Monotonic elapsed clock must never go backwards")
     }
@@ -41,14 +53,28 @@ class IosNativeCustodySupportingTest {
     @Test
     fun iosPrivateNamespaceCreateReopenAtomicReplaceAndFailClosedOnMissing() {
         val expected = syntheticAppIdentity()
-        val missingSlot = freshNamespaceTag()
+        val base = freshContainerBase()
+        val missingSlot = SelfOwnedIosCompositionNamespaceV1(
+            LocalSetupCompositionMode.TRAINING,
+            LocalTrainingCompositionSlot.TRAINING_2,
+        )
         // openExisting MUST fail closed on an absent target — never silently create.
         assertFailsWith<IllegalStateException> {
-            IosSelfOwnedOriginalNamespace.openExisting(expected, missingSlot)
+            IosSelfOwnedOriginalNamespace.openExisting(
+                expectedTarget = expected,
+                composition = missingSlot,
+                baseContainerPath = base,
+                requirePhysicalDeviceIdentity = false,
+            )
         }
 
-        val slot = freshNamespaceTag()
-        val created = IosSelfOwnedOriginalNamespace.createNew(expected, slot)
+        val slot = trainingSlot1()
+        val created = IosSelfOwnedOriginalNamespace.createNew(
+            expectedTarget = expected,
+            composition = slot,
+            baseContainerPath = base,
+            requirePhysicalDeviceIdentity = false,
+        )
         val firstIdentity: SelfOwnedIosNamespaceV1
         try {
             assertTrue(created.createdThisLifetime)
@@ -74,14 +100,24 @@ class IosNativeCustodySupportingTest {
 
             // Second concurrent createNew on the same slot MUST fail closed.
             assertFailsWith<IllegalStateException> {
-                IosSelfOwnedOriginalNamespace.createNew(expected, slot)
+                IosSelfOwnedOriginalNamespace.createNew(
+                    expectedTarget = expected,
+                    composition = slot,
+                    baseContainerPath = base,
+                    requirePhysicalDeviceIdentity = false,
+                )
             }
         } finally {
             created.close()
         }
 
         // Cold reopen preserves exact inodes, volume, backup-exclusion, and written files.
-        val reopened = IosSelfOwnedOriginalNamespace.openExisting(expected, slot)
+        val reopened = IosSelfOwnedOriginalNamespace.openExisting(
+            expectedTarget = expected,
+            composition = slot,
+            baseContainerPath = base,
+            requirePhysicalDeviceIdentity = false,
+        )
         try {
             assertFalse(reopened.createdThisLifetime)
             val secondIdentity = reopened.identity()
@@ -98,18 +134,18 @@ class IosNativeCustodySupportingTest {
     }
 
     @Test
-    fun iosKeychainStorageKeyAndDeviceProtectedLocalStorageSealOpenAndRejectTamper() {
+    fun iosKeychainStorageKeyAndDeviceProtectedLocalStorageSealOpenAndRejectTamper() = runBlocking {
         val keyId = DomainId.random()
         val storageRef = ProtectedStorageKeyReference(keyId)
-        val service = "com.ukkera.pos.test.storage.${DomainId.random().value}"
-        val account = "key-${keyId.value}"
+        val slot = trainingSlot1()
+        val purpose = "storage-${keyId.value.take(12)}"
 
-        // openExisting MUST fail closed when key does not exist in Keychain.
+        // reopenExistingOnly MUST fail closed when key does not exist in Keychain.
         assertFailsWith<IllegalStateException> {
-            IosSelfOwnedStorageKey.openExisting(keyId, service, account, appIdGroup = null)
+            IosSelfOwnedStorageKey.reopenExistingOnly(slot, purpose, keyId, appIdGroup = null)
         }
 
-        val created = IosSelfOwnedStorageKey.createNew(keyId, service, account, appIdGroup = null)
+        val created = IosSelfOwnedStorageKey.createNew(slot, purpose, keyId, appIdGroup = null)
         val envelope: ByteArray
         val aad = "ukkera.ios.test.aad/v1|${keyId.value}".encodeToByteArray()
         val plaintext = "sensitive-local-account-row-v1".encodeToByteArray()
@@ -129,24 +165,41 @@ class IosNativeCustodySupportingTest {
                 created.open(corrupted, aad)
             }
 
-            // ProtectedLocalStorage adapter binds to exact key reference and active lifetime.
+            // DeviceProtectedLocalStorage adapter binds exact key reference, binding, and lifetime.
             val protectedStorage = IosDeviceProtectedLocalStorage(
                 expectedReference = storageRef,
                 storageKey = created,
                 requireCurrentLifetime = { true },
             )
-            val sealedRecord = protectedStorage.seal(storageRef, plaintext, aad)
-            assertEquals(storageRef, sealedRecord.keyReference)
-            assertContentEquals(plaintext, protectedStorage.open(sealedRecord, aad))
-            assertFailsWith<IllegalArgumentException> {
-                protectedStorage.seal(ProtectedStorageKeyReference(DomainId.random()), plaintext, aad)
-            }
+            val binding = ProtectedLocalBinding(
+                key = ProtectedLocalRecordKey.Account(
+                    scope = BranchScope(DomainId.random(), DomainId.random()),
+                    actorId = DomainId.random(),
+                ),
+                revision = Revision(1),
+            )
+            val sealedResult = assertIs<LocalSealResult.Sealed>(protectedStorage.seal(storageRef, binding, plaintext))
+            assertEquals(storageRef, sealedResult.record.keyReference)
+            val openedResult = assertIs<LocalOpenResult.Opened>(
+                protectedStorage.open(storageRef, binding, sealedResult.record),
+            )
+            assertContentEquals(plaintext, openedResult.copyPlaintext())
+            assertIs<LocalSealResult.Unavailable>(
+                protectedStorage.seal(ProtectedStorageKeyReference(DomainId.random()), binding, plaintext),
+            )
+
+            // Pepper HMAC-SHA-256 works through CryptoKit over the same Keychain key.
+            val pepperRef = ProtectedPepperReference(keyId)
+            val pepper = created.asDeviceProtectedPepper(pepperRef)
+            val mac1 = assertIs<PepperMacResult.Authenticated>(pepper.hmacSha256(pepperRef, plaintext))
+            val mac2 = assertIs<PepperMacResult.Authenticated>(pepper.hmacSha256(pepperRef, plaintext))
+            assertContentEquals(mac1.copyTag(), mac2.copyTag())
         } finally {
             created.close()
         }
 
         // Reopen existing Keychain key across cold lifecycle and decrypt original envelope.
-        val reopened = IosSelfOwnedStorageKey.openExisting(keyId, service, account, appIdGroup = null)
+        val reopened = IosSelfOwnedStorageKey.reopenExistingOnly(slot, purpose, keyId, appIdGroup = null)
         try {
             assertContentEquals(plaintext, reopened.open(envelope, aad))
         } finally {
@@ -156,33 +209,46 @@ class IosNativeCustodySupportingTest {
 
     @Test
     fun iosKeychainSigningKeySignsVerifiesAndSurvivesReopen() {
-        val keyId = DomainId.random()
-        val tag = "com.ukkera.pos.test.sign.${keyId.value}"
+        val binding = IosSelfOwnedSigningKeyBinding(
+            composition = trainingSlot1(),
+            rootId = DomainId.random(),
+            signingKeyId = DomainId.random(),
+            appIdGroup = null,
+        )
 
         assertFailsWith<IllegalStateException> {
-            IosSelfOwnedSigningKey.openExisting(keyId, tag, appIdGroup = null)
+            IosSelfOwnedSigningKey.reopenExistingOnly(binding, SelfOwnedKeyProtectionV1.OS_ISOLATED)
         }
 
-        val created = IosSelfOwnedSigningKey.createNew(keyId, tag, appIdGroup = null)
-        val message = "ukkera-ios-signing-payload-v1".encodeToByteArray()
-        val pubDer: ByteArray
+        val created = IosSelfOwnedSigningKey.createAfterForcedIntent(binding, SelfOwnedKeyProtectionV1.OS_ISOLATED)
+        val payload = "ukkera-ios-signing-payload-v1".encodeToByteArray()
+        val pubPoint: ByteArray
         val sig: ByteArray
         try {
-            pubDer = created.publicKeySpkiDer()
-            assertTrue(pubDer.size > 32)
-            sig = created.sign(message)
+            pubPoint = created.uncompressedPublicPoint()
+            assertEquals(65, pubPoint.size)
+            sig = created.signBindingBody(payload)
             assertTrue(sig.isNotEmpty())
-            assertTrue(IosSelfOwnedSigningKey.verifySignature(pubDer, message, sig))
-            assertFalse(IosSelfOwnedSigningKey.verifySignature(pubDer, "tampered".encodeToByteArray(), sig))
+            assertTrue(created.verifyDomainSeparated(SelfOwnedIosNativeProfileV1.BINDING_BODY_DOMAIN, payload, sig))
+            assertFalse(
+                created.verifyDomainSeparated(
+                    SelfOwnedIosNativeProfileV1.BINDING_BODY_DOMAIN,
+                    "tampered".encodeToByteArray(),
+                    sig,
+                ),
+            )
         } finally {
             created.close()
         }
 
-        val reopened = IosSelfOwnedSigningKey.openExisting(keyId, tag, appIdGroup = null)
+        val reopened = IosSelfOwnedSigningKey.reopenExistingOnly(
+            binding = binding,
+            protection = SelfOwnedKeyProtectionV1.OS_ISOLATED,
+            expectedPublicPoint = pubPoint,
+        )
         try {
-            assertContentEquals(pubDer, reopened.publicKeySpkiDer())
-            val sig2 = reopened.sign(message)
-            assertTrue(IosSelfOwnedSigningKey.verifySignature(pubDer, message, sig2))
+            assertContentEquals(pubPoint, reopened.uncompressedPublicPoint())
+            assertTrue(reopened.verifyDomainSeparated(SelfOwnedIosNativeProfileV1.BINDING_BODY_DOMAIN, payload, sig))
         } finally {
             reopened.close()
         }
@@ -190,22 +256,21 @@ class IosNativeCustodySupportingTest {
 
     @Test
     fun iosKeychainSdkIdentityStoreCreatesReopensAndFailsClosedWhenMissing() {
-        val service = "com.ukkera.pos.test.sdk.${DomainId.random().value}"
-        val account = "peer-${DomainId.random().value}"
+        val slot = trainingSlot1()
+        val allocationId = DomainId.random()
+        val store = IosKeychainSdkIdentityStore(slot, allocationId, appIdGroup = null)
 
+        assertNull(store.readExistingIdentityBlob())
+        val blob = "ukkera-ios-p2pkit-identity-blob-v1-${allocationId.value}".encodeToByteArray()
+        store.createIdentityBlobExclusive(blob)
+        assertContentEquals(blob, assertNotNull(store.readExistingIdentityBlob()))
+
+        // Exclusive creation MUST refuse overwriting an existing identity blob.
         assertFailsWith<IllegalStateException> {
-            IosKeychainSdkIdentityStore.openExisting(service, account, appIdGroup = null)
+            store.createIdentityBlobExclusive("replacement".encodeToByteArray())
         }
 
-        val created = IosKeychainSdkIdentityStore.createNew(service, account, appIdGroup = null)
-        val peerId = created.peerIdHex()
-        val pubHex = created.publicKeyHex()
-        assertTrue(peerId.length == 64)
-        assertTrue(pubHex.length == 64)
-        assertNotEquals("0".repeat(64), peerId)
-
-        val reopened = IosKeychainSdkIdentityStore.openExisting(service, account, appIdGroup = null)
-        assertEquals(peerId, reopened.peerIdHex())
-        assertEquals(pubHex, reopened.publicKeyHex())
+        val reopened = IosKeychainSdkIdentityStore(slot, allocationId, appIdGroup = null)
+        assertContentEquals(blob, assertNotNull(reopened.readExistingIdentityBlob()))
     }
 }

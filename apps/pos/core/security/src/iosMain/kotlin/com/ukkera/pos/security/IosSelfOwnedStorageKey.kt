@@ -4,6 +4,8 @@ import cnames.structs.__CFDictionary
 import com.ukkera.pos.types.DomainId
 import dev.whyoleg.cryptography.CryptographyProvider
 import dev.whyoleg.cryptography.algorithms.AES
+import dev.whyoleg.cryptography.algorithms.HMAC
+import dev.whyoleg.cryptography.algorithms.SHA256
 import dev.whyoleg.cryptography.providers.cryptokit.CryptoKit
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -111,9 +113,40 @@ public class IosSelfOwnedStorageKey private constructor(
     }
 
     /** Exposes a bounded [DeviceProtectedPepper] adapter over this Keychain-resident secret. */
-    public fun asDeviceProtectedPepper(): DeviceProtectedPepper = DeviceProtectedPepper {
-        check(!closed) { "iOS pepper custody is closed" }
-        loadKeyBytes(service, account, appIdGroup)
+    public fun asDeviceProtectedPepper(
+        expectedReference: ProtectedPepperReference = ProtectedPepperReference(keyId),
+    ): DeviceProtectedPepper = object : DeviceProtectedPepper {
+        override val protectionStatus: KeyProtectionStatus = KeyProtectionStatus.QUALIFIED_SUPERVISED_SERVICE_CONTEXT
+
+        override suspend fun hmacSha256(
+            reference: ProtectedPepperReference,
+            message: ByteArray,
+        ): PepperMacResult {
+            if (closed || reference != expectedReference) {
+                return PepperMacResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
+            }
+            val rawKey = try {
+                loadKeyBytes(service, account, appIdGroup)
+            } catch (_: Throwable) {
+                return PepperMacResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
+            }
+            return try {
+                val tag = CryptographyProvider.CryptoKit.get(HMAC)
+                    .keyDecoder(SHA256)
+                    .decodeFromByteArrayBlocking(HMAC.Key.Format.RAW, rawKey)
+                    .signatureGenerator()
+                    .generateSignatureBlocking(message)
+                try {
+                    PepperMacResult.Authenticated(tag)
+                } finally {
+                    tag.fill(0)
+                }
+            } catch (_: Throwable) {
+                PepperMacResult.Unavailable(ProtectedKeyFailure.PROVIDER_FAILURE)
+            } finally {
+                rawKey.fill(0)
+            }
+        }
     }
 
     override fun close() {

@@ -81,7 +81,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             requireCurrentLifetime = { !closed && runCatching { namespace.assertContinuity() }.isSuccess },
         )
         val passwords = IosLocalPasswordHasher(
-            pepper = pepperKey.asDeviceProtectedPepper(),
+            pepper = pepperKey.asDeviceProtectedPepper(pepperReference),
             entropy = IosLocalAuthenticationEntropy,
         )
         val dependencies = LocalMasterSecurityDependencies(
