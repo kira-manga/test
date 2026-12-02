@@ -1,3 +1,4 @@
+import java.io.File
 import org.gradle.jvm.tasks.Jar
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -77,6 +78,22 @@ tasks.named<KotlinCompile>("compileAndroidHostTest") {
         friendPaths.from(ownerTasks.named<KotlinCompile>("compileAndroidMain").flatMap { it.destinationDirectory })
         friendPaths.from(ownerTasks.named("bundleAndroidMainClassesToCompileJar").map { it.outputs.files })
     }
+}
+
+// The same shared commonTest fixtures also compile against iOS simulator main klibs.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile>("compileTestKotlinIosSimulatorArm64") {
+    val friendKlibs = listOf(project.path, ":ui:app", ":core:database", ":core:security").map { path ->
+        val compileMain = project(path).tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile>(
+            "compileKotlinIosSimulatorArm64",
+        )
+        dependsOn(compileMain)
+        compileMain.flatMap { it.outputFile }
+    }
+    compilerOptions.freeCompilerArgs.addAll(
+        providers.provider {
+            listOf("-friend-modules", friendKlibs.joinToString(File.pathSeparator) { it.get().absolutePath })
+        },
+    )
 }
 
 tasks.withType<Test>().configureEach { maxHeapSize = "256m" }

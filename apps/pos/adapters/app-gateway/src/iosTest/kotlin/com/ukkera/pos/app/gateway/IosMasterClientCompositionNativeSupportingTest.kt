@@ -31,6 +31,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /**
  * Real iOS Simulator native composition tests covering:
@@ -97,7 +98,7 @@ class IosMasterClientCompositionNativeSupportingTest {
                     IosEncryptedClientIntentJournal.createNew(intentOwner, ns1, key1, intentJournalId)
                 }
                 val initialPending = intent1.pending()
-                assertTrue(initialPending is JournalRead.Available && initialPending.value.isEmpty())
+                assertTrue(initialPending is JournalRead.Value && initialPending.value.isEmpty())
             } finally {
                 intent1.close()
                 cred1.close()
@@ -115,7 +116,7 @@ class IosMasterClientCompositionNativeSupportingTest {
             val intent2 = IosEncryptedClientIntentJournal.openExisting(intentOwner, ns2, key2, intentJournalId)
             try {
                 val reopenedPending = intent2.pending()
-                assertTrue(reopenedPending is JournalRead.Available && reopenedPending.value.isEmpty())
+                assertTrue(reopenedPending is JournalRead.Value && reopenedPending.value.isEmpty())
             } finally {
                 intent2.close()
                 cred2.close()
@@ -235,7 +236,7 @@ class IosMasterClientCompositionNativeSupportingTest {
                 peers = { id -> if (id == peer.connectionId) peer else null },
                 environment = { LocalAuthenticationObservation(issuerContextId, MonotonicMoment(bootId, boot.elapsedMillis())) },
                 runtimeVerifier = UnqualifiedMasterRuntime,
-                clock = { UtcInstant(1_760_000_000_000L) },
+                clock = { UtcInstant(Instant.fromEpochMilliseconds(1_760_000_000_000L)) },
                 retirement = { _ -> },
                 compositionMode = LocalSetupCompositionMode.TRAINING,
             )
