@@ -1,17 +1,26 @@
 package com.ukkera.pos.database
 
+import com.ukkera.pos.security.NativeHistoryCheckpointCommitmentV3
+
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.recovery.RecoveryResourceSelector
 import com.ukkera.pos.security.NativeHistoryOriginalIntentV2
 import com.ukkera.pos.security.NativeHistoryOriginalResourceV2
+import com.ukkera.pos.security.NativeHistoryRecordedHeadV2
 import com.ukkera.pos.security.NativeHistoryResourceKindV2
+import com.ukkera.pos.security.OriginalNativeHistorySnapshot
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.SelfOwnedNativeHistoryWireV2
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 
+/** A root and the exact installed state encoding and verification profile it commits to. */
+internal data class RuntimeHistoryStateCheckpoint(val root: PayloadDigest, val rootBytes: Int, val profile: PayloadDigest) {
+    init { historyCapacityV2(rootBytes in 1..RuntimeHistoryProfileV2.MAX_CHUNK_BYTES) }
+}
+
 /**
- * V2 header DATA. Complete A/D7/attempt references are checked against the original native cut.
+ * Header DATA. Complete A/D7/attempt references are checked against the original native cut.
  * Header DATA. Original request/actor/operation/resources reside in the bounded original
  * intent capsule, never a regenerated current command. The payload is ordered: packed mutable
  * row images, exact intent capsule, captured dependencies, captured decision facts. The last
@@ -50,9 +59,12 @@ internal data class RuntimeHistoryEventHeaderV2(
     val dependencyDigest: PayloadDigest,
     val factBytes: Int,
     val factDigest: PayloadDigest,
+    val checkpoint: RuntimeHistoryStateCheckpoint? = null,
+    val bodyDigest: PayloadDigest? = null,
 ) {
     init { requireShape() }
     fun requireShape() {
+        historyShapeV2(checkpoint != null || bodyDigest == null)
         historyScopeV2(scope); historyParentV2(parentKind, parentSequence, sequence)
         historyShapeV2(installationAttemptSequence > 0)
         historyShapeV2(commandEpoch >= 0 && commandSequence >= 0 && changeCount >= 0 && chunkCount > 0 && imageBytes >= 0 &&
@@ -73,15 +85,29 @@ internal data class RuntimeHistoryEventHeaderV2(
 
 internal object RuntimeHistoryCodecV2 {
     private const val HEADER = "ukkera.runtime-history/event-header/v2"
+    private const val CHECKPOINT_HEADER = "ukkera.runtime-history/event-header/v3"
+    private const val CHECKPOINT_FORMAT = 3
+    internal const val BODY_DIGEST_BYTES = 32
     private const val MUTATION = "ukkera.runtime-history/mutation/v2"
     private const val CHUNK = "ukkera.runtime-history/chunk/v2"
     private const val MAX_MUTATION_BYTES = 2_048
 
     fun encodeHeader(header: RuntimeHistoryEventHeaderV2): ByteArray {
+        historyShapeV2((header.checkpoint == null) == (header.bodyDigest == null))
+        return encodeHeader(header, includeBodyDigest = true)
+    }
+
+    fun encodeHeaderCommitment(header: RuntimeHistoryEventHeaderV2): ByteArray =
+        encodeHeader(header, includeBodyDigest = false)
+
+    private fun encodeHeader(header: RuntimeHistoryEventHeaderV2, includeBodyDigest: Boolean): ByteArray {
         header.requireShape()
         val out = HistoryBinaryWriterV2(RuntimeHistoryProfileV2.MAX_HEADER_BYTES)
+        val checkpoint = header.checkpoint
         return try {
-            out.text(HEADER, 64); out.int(RuntimeHistoryProfileV2.FORMAT); out.text(RuntimeHistoryProfileV2.PROFILE, 64)
+            out.text(if (checkpoint == null) HEADER else CHECKPOINT_HEADER, 64)
+            out.int(if (checkpoint == null) RuntimeHistoryProfileV2.FORMAT else CHECKPOINT_FORMAT)
+            out.text(RuntimeHistoryProfileV2.PROFILE, 64)
             out.text(header.scope, 110); out.id(header.storageId); out.digest(header.bindingDigest)
             out.digest(header.originalAllocationDigest); out.digest(header.definitionDigest)
             out.id(header.installationAttemptId); out.long(header.installationAttemptSequence); out.digest(header.installationGenesisDigest)
@@ -92,6 +118,10 @@ internal object RuntimeHistoryCodecV2 {
             out.int(header.changeCount); out.int(header.chunkCount); out.long(header.imageBytes)
             out.int(header.intentBytes); out.digest(header.intentDigest)
             out.int(header.dependencyBytes); out.digest(header.dependencyDigest); out.int(header.factBytes); out.digest(header.factDigest)
+            if (checkpoint != null) {
+                out.digest(checkpoint.root); out.int(checkpoint.rootBytes); out.digest(checkpoint.profile)
+                if (includeBodyDigest) out.digest(checkNotNull(header.bodyDigest))
+            }
             out.finish()
         } finally { out.clear() }
     }
@@ -99,14 +129,61 @@ internal object RuntimeHistoryCodecV2 {
     fun decodeHeader(bytes: ByteArray): RuntimeHistoryEventHeaderV2 {
         val input = HistoryBinaryReaderV2(bytes, RuntimeHistoryProfileV2.MAX_HEADER_BYTES)
         return try {
-            historyShapeV2(input.text(64) == HEADER && input.int() == RuntimeHistoryProfileV2.FORMAT && input.text(64) == RuntimeHistoryProfileV2.PROFILE)
+            val domain = input.text(64)
+            historyShapeV2(domain == HEADER || domain == CHECKPOINT_HEADER)
+            val hasCheckpoint = domain == CHECKPOINT_HEADER
+            val format = if (hasCheckpoint) CHECKPOINT_FORMAT else RuntimeHistoryProfileV2.FORMAT
+            historyShapeV2(input.int() == format && input.text(64) == RuntimeHistoryProfileV2.PROFILE)
             val header = RuntimeHistoryEventHeaderV2(input.text(110), input.id(), input.digest(), input.digest(), input.digest(), input.id(), input.long(), input.digest(),
                 input.long(), input.int(), input.long(), input.digest(), input.id(), input.id(), RuntimeWritePurposeV2.fromTag(input.int()),
                 input.long(), input.long(), input.digest(), input.digest(), input.digest(), input.int(), input.int(), input.long(),
-                input.int(), input.digest(), input.int(), input.digest(), input.int(), input.digest())
+                input.int(), input.digest(), input.int(), input.digest(), input.int(), input.digest(),
+                if (hasCheckpoint) RuntimeHistoryStateCheckpoint(input.digest(), input.int(), input.digest()) else null,
+                if (hasCheckpoint) input.digest() else null)
             input.end(); header
         } finally { input.clear() }
     }
+
+    /** Validate a checkpoint witness against the caller's settled native head. Admission
+     * still requires the native lifetime, schema, and installed checkpoint profile checks. */
+    fun authenticateCheckpoint(row: RuntimeHistoryEventRowV2,
+        settled: NativeHistoryRecordedHeadV2): RuntimeHistoryStateCheckpoint = authenticateCheckpoint(row, settled, row.checkedHeader())
+
+    fun authenticateCheckpoint(row: RuntimeHistoryEventRowV2,
+        original: OriginalNativeHistorySnapshot): RuntimeHistoryStateCheckpoint {
+        val record = original.record
+        val coordinates = record.allocation.coordinates
+        val attempt = checkNotNull(record.attempt).facts
+        val header = row.checkedHeader()
+        historyShapeV2(record.pending == null && header.scope == coordinates.scope.storageKey() &&
+            header.storageId == coordinates.storageInstanceId && header.bindingDigest == record.allocation.originalNativeBindingDigest &&
+            header.originalAllocationDigest == record.allocation.digest && header.definitionDigest == record.definition?.definitionDigest &&
+            header.installationAttemptId == attempt.issuedAttemptId && header.installationAttemptSequence == attempt.attemptSequence &&
+            header.assignmentId == coordinates.assignmentId)
+        return authenticateCheckpoint(row, checkNotNull(record.parent), header)
+    }
+
+    private fun authenticateCheckpoint(row: RuntimeHistoryEventRowV2, settled: NativeHistoryRecordedHeadV2,
+        header: RuntimeHistoryEventHeaderV2): RuntimeHistoryStateCheckpoint {
+        authenticateCheckpointEvent(row, settled.historyDigest, header)
+        historyShapeV2(settled == NativeHistoryRecordedHeadV2(header.sequence, settled.historyDigest,
+            header.installationGenesisDigest, header.commandEpoch, header.commandSequence, header.commandDigest,
+            header.roleCommitment, header.recoveryCommitment))
+        return checkNotNull(header.checkpoint)
+    }
+
+    fun authenticateCheckpointEvent(row: RuntimeHistoryEventRowV2, expectedDigest: PayloadDigest,
+        header: RuntimeHistoryEventHeaderV2) {
+        historyShapeV2(header.checkpoint != null && header.bodyDigest != null)
+        val core = encodeHeaderCommitment(header)
+        val digest = try { checkpointEventDigest(sha256(core), checkNotNull(header.bodyDigest), header, row.encodedBytes) }
+        finally { core.fill(0) }
+        historyShapeV2(digest.value == row.eventDigest && digest == expectedDigest)
+    }
+
+    internal fun checkpointEventDigest(headerDigest: PayloadDigest, bodyDigest: PayloadDigest,
+        header: RuntimeHistoryEventHeaderV2, encodedBytes: Long): PayloadDigest =
+        NativeHistoryCheckpointCommitmentV3.eventDigest(headerDigest, bodyDigest, encodedBytes, header.changeCount, header.chunkCount)
 
     fun encodeMutation(row: RuntimeHistoryRowVersionRowV2): ByteArray {
         row.requireShape() // Recheck Room ByteArrays at each consumption, not only construction.
@@ -207,17 +284,24 @@ internal object RuntimeHistoryCodecV2 {
 }
 
 /** Data-only hash result. Its public-to-module constructor/finish is not full-history proof. */
-internal data class RuntimeHistoryEventCommitmentV2(val sequence: Long, val digest: PayloadDigest, val encodedBytes: Long)
+internal data class RuntimeHistoryEventCommitmentV2(
+    val sequence: Long,
+    val digest: PayloadDigest,
+    val encodedBytes: Long,
+    val bodyDigest: PayloadDigest? = null,
+)
 
 /**
- * Streaming V2 commitment; NEVER assembles a whole event. At most one <=64KiB payload chunk
+ * Streaming commitment. At most one <=64KiB payload chunk
  * (plus bounded framing copies) is hashed at a time. Event bytes are charged as 4+header.size,
  * each 4+mutationRecord.size, and each 4+chunkRecord.size. Thus metadata is not a free bypass
  * around the 2GiB Long ceiling. Prefix chain = H(domain, previous, record kind/index/digest);
- * finish binds total bytes/counts. This is NOT SHA256(concatenated multi-gigabyte event).
+ * Finish binds total bytes/counts. Checkpoint events bind the header and body separately,
+ * so its header can be authenticated against the native event digest without reading chunks.
  * It does not establish native authenticity, full SQL census, plaintext validity or admission.
  */
 internal class RuntimeHistoryEventStreamV2(private val header: RuntimeHistoryEventHeaderV2) {
+    private val checkpointHeaderDigest: PayloadDigest?
     private var state: PayloadDigest
     private var encodedBytes: Long
     private var changes = 0
@@ -225,9 +309,15 @@ internal class RuntimeHistoryEventStreamV2(private val header: RuntimeHistoryEve
     private var imageBytes = 0L
     private var finished = false
     init {
-        val initialHeader = RuntimeHistoryCodecV2.encodeHeader(header)
-        try { state = sha256(initialHeader); encodedBytes = 4L + initialHeader.size }
-        finally { initialHeader.fill(0) }
+        val core = RuntimeHistoryCodecV2.encodeHeaderCommitment(header)
+        try {
+            val digest = sha256(core)
+            val witnessBytes = if (header.checkpoint == null) 0 else RuntimeHistoryCodecV2.BODY_DIGEST_BYTES
+            historyCapacityV2(witnessBytes <= RuntimeHistoryProfileV2.MAX_HEADER_BYTES - core.size)
+            checkpointHeaderDigest = if (header.checkpoint == null) null else digest
+            state = if (checkpointHeaderDigest == null) digest else checkpointBodyStart
+            encodedBytes = 4L + core.size + witnessBytes
+        } finally { core.fill(0) }
     }
 
     fun appendMutation(row: RuntimeHistoryRowVersionRowV2) {
@@ -262,27 +352,39 @@ internal class RuntimeHistoryEventStreamV2(private val header: RuntimeHistoryEve
 
     fun finish(): RuntimeHistoryEventCommitmentV2 {
         historyShapeV2(!finished && changes == header.changeCount && chunks == header.chunkCount && imageBytes == header.imageBytes)
+        val body = if (checkpointHeaderDigest == null) null else state
+        header.bodyDigest?.let { historyShapeV2(it == body) }
+        val digest = if (body == null) legacyDigest() else RuntimeHistoryCodecV2.checkpointEventDigest(
+            checkNotNull(checkpointHeaderDigest), body, header, encodedBytes)
+        finished = true
+        return RuntimeHistoryEventCommitmentV2(header.sequence, digest, encodedBytes, body)
+    }
+
+    private fun legacyDigest(): PayloadDigest {
         val out = HistoryBinaryWriterV2(256)
         try {
             out.text("ukkera.runtime-history/event-finish/v2", 64); out.digest(state)
             out.long(encodedBytes); out.int(changes); out.int(chunks)
             val bytes = out.finish()
-            val result = try { RuntimeHistoryEventCommitmentV2(header.sequence, sha256(bytes), encodedBytes) } finally { bytes.fill(0) }
-            finished = true
-            return result
+            return try { sha256(bytes) } finally { bytes.fill(0) }
         } finally { out.clear() }
     }
 
     private fun chain(kind: Int, ordinal: Int, digest: PayloadDigest): PayloadDigest {
         val out = HistoryBinaryWriterV2(256)
         try {
-            out.text("ukkera.runtime-history/event-link/v2", 64); out.digest(state); out.int(kind); out.int(ordinal); out.digest(digest)
+            val domain = if (checkpointHeaderDigest == null) "ukkera.runtime-history/event-link/v2"
+                else "ukkera.runtime-history/event-link/v3"
+            out.text(domain, 64); out.digest(state); out.int(kind); out.int(ordinal); out.digest(digest)
             val bytes = out.finish()
             return try { sha256(bytes) } finally { bytes.fill(0) }
         } finally { out.clear() }
     }
     fun clear() { finished = true } // No payload buffers survive an append or initialization.
 
+    private companion object {
+        val checkpointBodyStart = sha256("ukkera.runtime-history/event-body/v3".encodeToByteArray())
+    }
 }
 
 /** Fixed big-endian integers and explicit length/presence framing, no varints/JSON/coercion. */

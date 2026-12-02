@@ -75,6 +75,8 @@ public object LocalStockStoreProfile {
     public const val INSPECTION: String = "local.stock.inspection"
     public const val COUNT_DOCUMENT: String = "local.stock.count"
     public const val TRANSFER_DOCUMENT: String = "local.stock.transfer"
+    public const val INTER_BRANCH_ROUTE_DOCUMENT: String = "local.stock.inter-branch-route"
+    public const val INTER_BRANCH_TRANSFER_DOCUMENT: String = "local.stock.inter-branch-transfer"
     public const val SOURCE_CLAIM: String = "local.stock.source"
     public const val ITEM_CLAIM: String = "local.stock.item-id"
     public const val RESERVATION_CLAIM: String = "local.stock.reservation-id"

@@ -32,6 +32,10 @@ public data class LocalSetupPairingDocumentView(public val kind: LocalSetupPairi
 
 public enum class LocalSetupFreshDevicePairingRole { FRESH_TARGET, ORIGINAL_MASTER }
 
+/** Explicit requested workflow DATA only; current native source and fresh head consent are mandatory. */
+public data class LocalSetupDeviceReadmissionSelection(public val retiredDeviceId: DomainId,
+    public val mode: com.ukkera.pos.security.LocalDeviceReadmissionModeV1)
+
 /** Durable application request identity only; every selected original still needs native review. */
 public data class LocalSetupFreshDeviceMasterOriginalView(public val originalRequestId: DomainId,
     public val originalActionId: DomainId?, public val deviceId: DomainId, public val keyId: DomainId)
@@ -106,6 +110,7 @@ public data class LocalSetupFreshDevicePairingView(
     public val masterTransfer: LocalDevicePairingMasterTransfer? = null,
     /** Native verified-readback identity only, not a session or business grant. */
     public val verifiedMaster: LocalMasterSdkOriginal? = null,
+    public val readmission: LocalSetupDeviceReadmissionSelection? = null,
 ) {
     override fun toString(): String = "LocalSetupFreshDevicePairingView([REDACTED])"
 }

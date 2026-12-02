@@ -5,6 +5,7 @@ import com.ukkera.pos.database.RuntimeRetailCustomerReceiptEventClassifier
 import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.database.semanticDigest
 import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
@@ -13,6 +14,13 @@ import com.ukkera.pos.types.Revision
  * Returns a literal sale ID only. Core owns complete membership, original writer provenance
  * and native settlement; the source readers still close paid-sale identity and chronology. */
 internal object LocalRetailCustomerReceiptEventClassifier : RuntimeRetailCustomerReceiptEventClassifier {
+    override val checkpointProfile: PayloadDigest =
+        sha256("ukkera.runtime-history/retail-customer-receipt-classifier/v1".encodeToByteArray())
+
+    override fun candidateSaleId(scope: BranchScope, row: StoredAggregate): DomainId =
+        retailCustomerReceiptEventMembershipValue(row.key, row.revision, row.schema,
+            row.payload, row.digest, scope).after.source.saleId
+
     override fun saleId(scope: BranchScope, row: StoredAggregate, original: RetainedCommandEvidence): DomainId {
         val event = retailCustomerReceiptEventMembershipValue(row.key, row.revision, row.schema,
             row.payload, row.digest, scope)

@@ -109,9 +109,10 @@ internal class RoomCurrentLocalAuthorizationBinding internal constructor(
     internal fun belongsTo(owner: RoomCurrentLocalAuthorizationSource, selected: AuthenticatedPrincipal): Boolean =
         source === owner && principal === selected
 
-    internal suspend fun current(): AuthorizationSnapshot = try {
+    internal suspend fun current(initialFacts: RoomLocalAuthorizationFacts? = null): AuthorizationSnapshot = try {
         begin(Phase.CURRENT)
-        val facts = reader.facts(principal) ?: deny()
+        if (initialFacts != null && original != null) unavailable()
+        val facts = initialFacts ?: reader.facts(principal) ?: deny()
         ensurePhase(Phase.CURRENT)
         val observed = source.observeCurrent(coroutineContext)
         ensurePhase(Phase.CURRENT)

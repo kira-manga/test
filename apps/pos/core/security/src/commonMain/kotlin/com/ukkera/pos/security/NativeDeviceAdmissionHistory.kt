@@ -12,7 +12,7 @@ public class NativeDeviceAdmissionHistorySource internal constructor(
 ) {
     public val originalActionId: DomainId = record.pairing.body.originalActionId
     public val requested: LocalDevicePairingDefinition = record.pairing.body.requested()
-    public val evidence: LocalDeviceAdmissionEffectEvidence = checkNotNull(record.evidence())
+    public val evidence: NativeDeviceAdmissionEffectProof = checkNotNull(record.evidence())
     public val preparationParent: NativeHistoryRecordedHeadV2 = record.pairing.body.origin.preparationParent
     public val preparationAnchorDigest: PayloadDigest = record.pairing.body.origin.preparationAnchorDigest
     public val child: NativeHistoryRecordedHeadV2 = checkNotNull(record.effect).child
@@ -33,11 +33,18 @@ public class NativeDeviceAdmissionHistorySource internal constructor(
 
     init {
         require(record.phase == NativeDeviceAdmissionPhaseV1.CONSUMED && requested.sdkIdentity != null &&
-            requested.admission.revision == Revision(0) && evidence.request == requested.request &&
+            evidence.request == requested.request &&
             evidence.definitionDigest == requested.definitionDigest && evidence.authorityDigest == authorityDigest &&
             evidence.admissionDigests.map { it.first } == requested.retainedAdmissions.map { it.deviceId } &&
             originalCohostDeviceId in evidence.admissionDigests.map { it.first } &&
             actualImages.first().plaintextDigest == digest(requested.copyCanonicalServiceAdmission()))
+        when (evidence) {
+            is LocalDeviceAdmissionEffectEvidence -> require(requested.readmission == null && requested.admission.revision == Revision(0))
+            is LocalDeviceReadmissionEffectEvidenceV1 -> {
+                val a = requireNotNull(requested.readmission).copyWireBytes(); val b = evidence.readmission.copyWireBytes()
+                try { require(a.contentEquals(b)) } finally { a.fill(0); b.fill(0) }
+            }
+        }
     }
 
     /** Only this source's ordinary native EVENTS node observes the original event. */
@@ -50,13 +57,19 @@ public class NativeDeviceAdmissionHistorySource internal constructor(
         require(eventObserved && row.table == NativeHistoryTableV2.ROW_VERSION && after.size < actualImages.size)
         val cells = namedCells(row); val index = after.size; val expected = actualImages[index]
         val table = NativeHistoryTableV2.entries.single { it.protectedTable == expected.table }
-        require(cells.number("sequence") == child.historySequence && cells.number("ordinal") == index.toLong() &&
-            cells.number("tableTag") == table.tag.toLong() && cells.number("version") == 1L &&
-            cells.number("mutationKind") == 1L && cells.number("afterKind") == (if (table.immutable) 2L else 1L) &&
-            cells["previousSequence"] == NativeHistoryPhysicalCellV2.Null &&
-            cells["previousOrdinal"] == NativeHistoryPhysicalCellV2.Null &&
-            cells["previousVersion"] == NativeHistoryPhysicalCellV2.Null &&
-            cells["beforeRowId"] == NativeHistoryPhysicalCellV2.Null && cells["beforeDigest"] == NativeHistoryPhysicalCellV2.Null)
+        require(expected.revision.value < Long.MAX_VALUE &&
+            cells.number("sequence") == child.historySequence && cells.number("ordinal") == index.toLong() &&
+            cells.number("tableTag") == table.tag.toLong() && cells.number("version") == expected.revision.value + 1L &&
+            cells.number("mutationKind") == (if (expected.mutation == LocalDeviceReadmissionMutationV1.INSERT) 1L else 2L) &&
+            cells.number("afterKind") == (if (table.immutable) 2L else 1L))
+        if (expected.mutation == LocalDeviceReadmissionMutationV1.INSERT) require(
+            cells["previousSequence"] == NativeHistoryPhysicalCellV2.Null && cells["previousOrdinal"] == NativeHistoryPhysicalCellV2.Null &&
+            cells["previousVersion"] == NativeHistoryPhysicalCellV2.Null && cells["beforeRowId"] == NativeHistoryPhysicalCellV2.Null &&
+            cells["beforeDigest"] == NativeHistoryPhysicalCellV2.Null)
+        else require(table == NativeHistoryTableV2.ADMISSION && expected.beforeDigest != null &&
+            cells.number("previousSequence") < child.historySequence && cells.number("previousSequence") >= 1L &&
+            cells.number("previousOrdinal") >= 0L && cells.number("previousVersion") == expected.revision.value &&
+            cells["beforeRowId"] is NativeHistoryPhysicalCellV2.Integer && cells["beforeDigest"] is NativeHistoryPhysicalCellV2.Text)
         val key = cells.blob("key"); val expectedKey = expected.nativeDeviceAdmissionHistoryKey(requested.request.scope)
         try { require(key.contentEquals(expectedKey)) } finally { key.fill(0); expectedKey.fill(0) }
         after += OriginalAfter(cells.number("afterRowId"), PayloadDigest(cells.text("afterDigest")), NativeHistoryPhysicalRowWireV2.rowDigest(row))
@@ -105,16 +118,20 @@ public class NativeDeviceAdmissionHistorySource internal constructor(
 /** Exact owner/session/ledger selection; incomplete or uncertain originals stay retained. */
 internal class NativeDeviceAdmissionHistorySelection(
     val nativeOwner: Any, val original: OriginalNativeHistorySnapshot, val ledgerDigest: PayloadDigest?,
+    val ledgerGeneration: Long?,
     records: List<NativeDeviceAdmissionRecordV1>, retainedRecords: List<NativeDeviceAdmissionRecordV1>,
 ) {
     val retainedRecords = retainedRecords.toList()
     val identity = Any()
     val sources = records.map { NativeDeviceAdmissionHistorySource(identity, it) }
     init {
-        require(this.retainedRecords.size <= LocalDevicePairingProfileV1.MAXIMUM_ACTIONS &&
+        require((ledgerGeneration == null) == this.retainedRecords.isEmpty() &&
+            (ledgerDigest == null) == this.retainedRecords.isEmpty() &&
+            this.retainedRecords.size <= LocalDevicePairingProfileV1.MAXIMUM_ACTIONS &&
             sources.size <= LocalDevicePairingProfileV1.MAXIMUM_ACTIONS &&
             sources.map { it.child.historySequence }.distinct().size == sources.size &&
-            sources.map { it.requested.admission.deviceId }.distinct().size == sources.size &&
+            sources.filter { it.requested.readmission == null }.let { initial ->
+                initial.map { it.requested.admission.deviceId }.distinct().size == initial.size } &&
             sources == sources.sortedBy { it.child.historySequence } &&
             records == this.retainedRecords.filter { it.phase == NativeDeviceAdmissionPhaseV1.CONSUMED }.sortedBy { checkNotNull(it.effect).child.historySequence })
     }
@@ -122,11 +139,11 @@ internal class NativeDeviceAdmissionHistorySelection(
     override fun toString(): String = "NativeDeviceAdmissionHistorySelection([REDACTED])"
 }
 
-internal fun LocalDeviceAdmissionProtectedImage.matchesDeviceAdmissionHistoryBinding(binding: ProtectedLocalBinding,
+internal fun NativeDeviceAdmissionEffectImage.matchesDeviceAdmissionHistoryBinding(binding: ProtectedLocalBinding,
     scope: BranchScope): Boolean = binding.key.scope == scope && binding.key.table == table && binding.key.recordId == recordId &&
-    binding.revision == Revision(0) && ((binding.key as? ProtectedLocalRecordKey.Throttle)?.dimensionKey ?: "") == dimension
+    binding.revision == revision && ((binding.key as? ProtectedLocalRecordKey.Throttle)?.dimensionKey ?: "") == dimension
 
-internal fun LocalDeviceAdmissionProtectedImage.nativeDeviceAdmissionHistoryKey(scope: BranchScope): ByteArray {
+internal fun NativeDeviceAdmissionEffectImage.nativeDeviceAdmissionHistoryKey(scope: BranchScope): ByteArray {
     val table = NativeHistoryTableV2.entries.single { it.protectedTable == this.table }
     val parts = listOf("${scope.organizationId.value}/${scope.companyId.value}/${scope.branchId.value}", recordId.value) +
         if (dimension.isEmpty()) emptyList() else listOf(dimension)

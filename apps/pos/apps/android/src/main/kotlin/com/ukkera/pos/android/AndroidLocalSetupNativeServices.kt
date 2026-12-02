@@ -334,6 +334,8 @@ internal class AndroidLocalSetupNativeServices(
 
         override suspend fun original(): LocalSetupFreshDeviceTargetResult<LocalDevicePairingTargetReference> =
             run { it.original() }
+        override suspend fun recoverApprovedReference(originalPairingActionId: DomainId):
+            LocalSetupFreshDeviceTargetResult<LocalDevicePairingTargetReference> = run { it.recoverApprovedReference(originalPairingActionId) }
         override suspend fun descriptor(): LocalSetupFreshDeviceTargetResult<LocalDevicePairingTargetDescriptor> =
             run { it.descriptor() }
         override suspend fun acquireSdkIdentity(appId: AppId, deviceName: String):
@@ -343,6 +345,10 @@ internal class AndroidLocalSetupNativeServices(
             run { it.recoverSdkIdentity() }
         override suspend fun respond(challenge: LocalDevicePairingChallenge): LocalSetupFreshDeviceTargetResult<LocalDevicePairingPossession> =
             run { it.respond(challenge) }
+        override suspend fun respondReadmission(challenge: LocalDevicePairingChallenge): LocalSetupFreshDeviceTargetResult<LocalDevicePairingPossession> =
+            run { it.respondReadmission(challenge) }
+        override suspend fun recoverChallenge(originalPairingActionId: DomainId): LocalSetupFreshDeviceTargetResult<LocalDevicePairingChallenge> =
+            run { it.recoverChallenge(originalPairingActionId) }
         override suspend fun recoverPossession(originalPairingActionId: DomainId): LocalSetupFreshDeviceTargetResult<LocalDevicePairingPossession> =
             run { it.recoverPossession(originalPairingActionId) }
         override suspend fun importApprovedMaster(transfer: LocalDevicePairingMasterTransfer):
@@ -906,6 +912,12 @@ internal class AndroidLocalSetupNativeServices(
             nextPolicy: ActivatedLocalPolicy): LocalProvisioningStatus = value.lookupEmployeePolicy(approval, nextPolicy)
         override suspend fun retainedDevicePairings(): LocalCompanyAuthorityResult<List<LocalDevicePairingReference>> =
             value.retainedDevicePairings()
+        override suspend fun prepareDeviceReadmissionData(requestId: DomainId, retiredDeviceId: DomainId,
+            identity: LocalDevicePairingSdkIdentityV2, mode: com.ukkera.pos.security.LocalDeviceReadmissionModeV1):
+            LocalCompanyAuthorityResult<com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1> =
+            value.prepareDeviceReadmissionData(requestId, retiredDeviceId, identity, mode)
+        override suspend fun prepareDeviceReadmission(requested: com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1):
+            LocalCompanyAuthorityResult<LocalDevicePairingAction> = value.prepareDeviceReadmission(requested)
         override suspend fun prepareSdkBoundDevicePairing(requestId: DomainId, sdkIdentity: LocalDevicePairingSdkIdentityV2):
             LocalCompanyAuthorityResult<LocalDevicePairingAction> = value.prepareSdkBoundDevicePairing(requestId, sdkIdentity)
         override suspend fun proveDevicePairingTarget(action: LocalDevicePairingAction,

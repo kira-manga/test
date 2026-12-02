@@ -211,7 +211,7 @@ private fun androidAcquirePhysicalNative(context: Context, spec: PhysicalNativeF
                 if (cleaned) cleaned = processOwner?.release() ?: true
                 cleaned
             }
-            if (!complete) result = PhysicalNativeOpenV1.Held
+            if (!complete) result = PhysicalNativeOpenV1.Uncertain
             // Interrupted preflight and foreign/torn bytes are retained, never unlinked.
         }
     }
@@ -372,10 +372,13 @@ private class AndroidPhysicalSpoolFile(
     override fun <T> access(block: () -> T): PhysicalSpoolAccess<T> {
         if (closed.get() || retired.get()) return PhysicalSpoolAccess.Held
         if (!mutex.tryLock()) return PhysicalSpoolAccess.Busy
+        // Full custody at the outermost access boundaries (and around every force); nested accesses
+        // and the IO chunks inside one access keep the in-process owner/lock/descriptor checks.
+        val outermost = mutex.holdCount == 1
         return try {
-            current()
+            if (outermost) current() else held()
             val value = block()
-            current()
+            if (outermost) current() else held()
             PhysicalSpoolAccess.Value(value)
         } catch (failure: Exception) {
             if (failure is AndroidNativeFiles.ClosureUncertainException ||
@@ -408,19 +411,33 @@ private class AndroidPhysicalSpoolFile(
 
     override fun read(offset: Int, size: Int): ByteArray {
         layout.range(offset, size)
-        current()
+        return readRange(offset, size)
+    }
+
+    override fun readCatalogueEntries(firstSlot: Int, count: Int): ByteArray {
+        val offset = layout.catalogueEntryOffset(firstSlot, count)
+        return readRange(offset, count * LocalPhysicalJournalFormatV1.CELL_BYTES)
+    }
+
+    override fun readJournalCapacity(region: PhysicalJournalCapacityRegion): ByteArray {
+        check(layout == PhysicalNativeLayoutV1.JOURNAL)
+        return readRange(region.first.offset, region.byteLength)
+    }
+
+    private fun readRange(offset: Int, size: Int): ByteArray {
+        io()
         check(!initializing)
         val bytes = ByteArray(size)
         var transferred = false
         try {
             var count = 0
             while (count < size) {
-                current()
+                held()
                 val read = Os.pread(descriptor, bytes, count, size - count, offset.toLong() + count)
                 check(read in 1..(size - count))
                 count += read
             }
-            current()
+            io()
             transferred = true
             return bytes
         } finally { if (!transferred) bytes.fill(0) }
@@ -428,16 +445,16 @@ private class AndroidPhysicalSpoolFile(
 
     override fun overwrite(offset: Int, bytes: ByteArray) {
         layout.range(offset, bytes.size, writable = true)
-        current()
+        io()
         check(!initializing)
         var count = 0
         while (count < bytes.size) {
-            current()
+            held()
             val written = Os.pwrite(descriptor, bytes, count, bytes.size - count, offset.toLong() + count)
             check(written in 1..(bytes.size - count))
             count += written
         }
-        current()
+        io()
     }
 
     override fun force() {
@@ -448,16 +465,25 @@ private class AndroidPhysicalSpoolFile(
         current()
     }
 
-    private fun current() {
+    /** IO inside an access already proven by [current] at its outermost boundary needs only [held]. */
+    private fun io() = if (mutex.isHeldByCurrentThread) held() else current()
+
+    /** In-process ownership: owner registration, process identity, open descriptors and the exclusive lock. */
+    private fun held() {
         processOwner.requireCurrent()
         check(!closed.get() && !retired.get() && !Thread.currentThread().isInterrupted &&
             Process.myPid() == processId && Process.myUid() == processUid)
         check(application.applicationContext === application && !application.isDeviceProtectedStorage &&
             application.applicationInfo.uid == processUid && userManager.isUserUnlocked)
-        namespace.requireCurrent(application, processUid)
-        check(native.directoryIdentity == namespace.identity)
         check(descriptor.valid() && directoryDescriptor.valid() && stream.fd === descriptor && stream.channel.isOpen && fileLock.isValid &&
             !fileLock.isShared && fileLock.position() == 0L && fileLock.size() == Long.MAX_VALUE)
+    }
+
+    /** Full custody: [held] plus the named namespace, directory/file identity, owner, size and leaf census. */
+    private fun current() {
+        held()
+        namespace.requireCurrent(application, processUid)
+        check(native.directoryIdentity == namespace.identity)
         val flags = AndroidNativeFiles.statusFlags(descriptor)
         check((flags and OsConstants.O_ACCMODE) == OsConstants.O_RDWR && (flags and OsConstants.O_APPEND) == 0)
         check(AndroidNativeFiles.closeOnExec(descriptor))

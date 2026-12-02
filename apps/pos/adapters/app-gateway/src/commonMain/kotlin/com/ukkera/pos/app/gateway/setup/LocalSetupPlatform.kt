@@ -102,10 +102,21 @@ public interface LocalSetupFreshDeviceTarget {
     /** Exact fixed profile of this native target; null is a non-live fail-closed no-claim. */
     public val compositionProfile: LocalCompositionSdkProfileV1? get() = null
     public suspend fun original(): LocalSetupFreshDeviceTargetResult<LocalDevicePairingTargetReference>
+    /** Exact previously imported original; never substitutes the latest response for a
+     * credential/intent journal's original pairing identity. */
+    public suspend fun recoverApprovedReference(originalPairingActionId: DomainId):
+        LocalSetupFreshDeviceTargetResult<LocalDevicePairingTargetReference> =
+        LocalSetupFreshDeviceTargetResult.Unavailable(SelfOwnedInstallationFailureV1.UNAVAILABLE)
     public suspend fun descriptor(): LocalSetupFreshDeviceTargetResult<LocalDevicePairingTargetDescriptor>
     public suspend fun acquireSdkIdentity(appId: AppId, deviceName: String): LocalSetupFreshDeviceTargetResult<LocalDevicePairingSdkIdentityV2>
     public suspend fun recoverSdkIdentity(): LocalSetupFreshDeviceTargetResult<LocalDevicePairingSdkIdentityV2>
     public suspend fun respond(challenge: LocalDevicePairingChallenge): LocalSetupFreshDeviceTargetResult<LocalDevicePairingPossession>
+    public suspend fun respondReadmission(challenge: LocalDevicePairingChallenge):
+        LocalSetupFreshDeviceTargetResult<LocalDevicePairingPossession> =
+        LocalSetupFreshDeviceTargetResult.Unavailable(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+    public suspend fun recoverChallenge(originalPairingActionId: DomainId):
+        LocalSetupFreshDeviceTargetResult<LocalDevicePairingChallenge> =
+        LocalSetupFreshDeviceTargetResult.Unavailable(SelfOwnedInstallationFailureV1.UNAVAILABLE)
     public suspend fun recoverPossession(originalPairingActionId: DomainId): LocalSetupFreshDeviceTargetResult<LocalDevicePairingPossession>
     public suspend fun importApprovedMaster(transfer: LocalDevicePairingMasterTransfer):
         LocalSetupFreshDeviceTargetResult<LocalDevicePairingApprovedMaster> =
@@ -270,6 +281,13 @@ public interface LocalSetupClient {
 
     /** Actual retained native originals only. Defaults stay unavailable, never a generic fallback. */
     public suspend fun prepareSdkBoundDevicePairing(requestId: DomainId, identity: LocalDevicePairingSdkIdentityV2):
+        LocalCompanyAuthorityResult<LocalDevicePairingAction> =
+        LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+    public suspend fun prepareDeviceReadmissionData(requestId: DomainId, retiredDeviceId: DomainId,
+        identity: LocalDevicePairingSdkIdentityV2, mode: com.ukkera.pos.security.LocalDeviceReadmissionModeV1):
+        LocalCompanyAuthorityResult<com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1> =
+        LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+    public suspend fun prepareDeviceReadmission(requested: com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1):
         LocalCompanyAuthorityResult<LocalDevicePairingAction> =
         LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
     public suspend fun proveDevicePairingTarget(action: LocalDevicePairingAction, possession: LocalDevicePairingPossession):

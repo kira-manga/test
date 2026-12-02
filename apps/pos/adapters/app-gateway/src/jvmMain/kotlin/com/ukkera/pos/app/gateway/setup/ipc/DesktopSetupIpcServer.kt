@@ -183,6 +183,8 @@ public class DesktopSetupIpcServer(
             "openEmployeePoliciesFor" -> s.openEmployeePolicies(requireNotNull(c.policyTarget).value())
             "prepareEmployeePolicy" -> s.prepareEmployeePolicy(id(), LocalSetupPolicyTransferV1.decodePolicy(requireNotNull(c.payload)))
             "approveEmployeePolicy" -> s.approveEmployeePolicy(id(), secret(0))
+            "beginDeviceReadmission" -> s.beginDeviceReadmission(id(),
+                com.ukkera.pos.security.LocalDeviceReadmissionModeV1.valueOf(requireNotNull(c.kind)))
             "approveDeviceAdmission" -> s.approveDeviceAdmission(id(), secret(0))
             "exportFreshDeviceDocument" -> s.exportFreshDeviceDocument(id(), LocalSetupPairingDocumentKind.valueOf(requireNotNull(c.kind)))
             "startLanHost" -> s.startLanHost(requireNotNull(c.lan).value())

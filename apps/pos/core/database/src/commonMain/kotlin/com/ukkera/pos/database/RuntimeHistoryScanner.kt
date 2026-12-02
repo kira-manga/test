@@ -53,7 +53,8 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
     private val earlierTarget: RuntimeHistoryColdReplayTarget? = null,
     private val coldScanMemory: RuntimeHistoryColdScanMemory? = null,
     private val receiptMembershipBuilder: RuntimeRetailCustomerReceiptMembershipBuilder? = null,
-    private val receiptMembershipMemory: RuntimeHistoryColdMemory? = null) {
+    private val receiptMembershipMemory: RuntimeHistoryColdMemory? = null,
+    private val readmissionSource: NativeDeviceReadmissionHistoryReadV1? = null) {
     private val original = session.original
     private val native = original.record
     private val allocation = native.allocation
@@ -74,10 +75,14 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         requireNotNull(native.pending).child.installationGenesisDigest
     }
     private val dao = RuntimeHistoryDao(session)
+    private val coldProfile = if (coldScanMemory != null && earlierTarget == null && retainedOriginalReadProfileEnabled())
+        RuntimeHistoryColdProfile() else null
     private var coldTranscript: RuntimeHistoryColdTranscript? = null
     private var cold = coldReplay
     private var earlierOriginal: RuntimeHistoricalCommand? = null
     private val receiptEventClassifier = producer?.retailCustomerReceiptEventClassifier
+    private val sourceAnchors = if (earlierTarget == null && readmissionSource == null && !pendingOriginalRecovery)
+        RuntimeHistorySourceAnchors() else null
     private var immutableReceiptEvents = 0L
     private var receiptMembershipFinished = false
     private val holds = linkedSetOf<RuntimeHistoryReadHold>()
@@ -168,6 +173,16 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
     private var employeeAuthenticationImages = 0L
     private var employeeSessionRevocationImages = 0L
     private var employeeAdministrationCancellationImages = 0L
+    private val heldAccounts = linkedMapOf<DomainId, ProtectedLocalAccount>()
+    private val heldConfigurationsByLogin = linkedMapOf<String, LocalAuthConfiguration>()
+    private val heldPolicies = linkedMapOf<DomainId, ActivatedLocalPolicy>()
+    private val heldAdmissions = linkedMapOf<DomainId, LocalDeviceAdmission>()
+    private val heldThrottles = linkedMapOf<ThrottleKey, PersistentThrottleState>()
+    private val heldAccessIssuances = linkedMapOf<DomainId, LocalAccessIssuance>()
+    private val heldPurchasingAggregates = linkedMapOf<AggregateKey, StoredAggregate>()
+    private val heldPurchasingClaims = linkedMapOf<ClaimKey, DomainId>()
+    private val heldPurchasingProducers = linkedMapOf<OperationId, RetainedCommandEvidence>()
+    private var heldSnapshotOverflow = false
     private var employeeCreationCancellationImages = 0L
     private var originalBusinessEvents = 0L
     private var originalBusinessMutations = 0L
@@ -245,9 +260,16 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
     private var employeeReturnStockDispositionRejectionEvents = 0L
     private var employeeReturnCaseQualificationRejectionMutations = 0L
     private var employeeReturnStockDispositionRejectionMutations = 0L
+    private val receiptCheckpointCrosswalk = if (!pendingOriginalRecovery && earlierTarget == null &&
+        readmissionSource == null && native.pending == null && native.issuerAcknowledgement != null &&
+        native.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
+        receiptEventClassifier != null && stockCodec != null) {
+        RuntimeRetailCustomerReceiptCheckpointCrosswalk.forMainScan(session, receiptEventClassifier)
+    } else null
     private var business = if (!pendingOriginalRecovery && producer != null && stockCodec != null)
         RuntimeBusinessHistoryJoin(session, producer, stockCodec, coldReplay?.index, coldReplay,
-            receiptMembershipBuilder, receiptMembershipMemory.takeIf { coldReplay == null }) else null
+            receiptMembershipBuilder, receiptMembershipMemory.takeIf { coldReplay == null },
+            receiptCheckpointCrosswalk) else null
     private var authenticationReplay: RuntimeOriginalAuthenticationReplay? = null
     // ROLE_TRANSITION events transfer their full event reservation to coldScanMemory before
     // decoding; these immutable evidence copies share that cumulative retained allowance.
@@ -264,6 +286,9 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
     private var lineageCount = 0L
     private var tipCount = 0L
     private var lineage: LineageScan? = null
+    private class LineageHeader(val encoded: PayloadDigest, val event: PayloadDigest,
+        val value: RuntimeHistoryEventHeaderV2)
+    private val lineageHeaders = linkedMapOf<Long, LineageHeader>()
     private var command: CommandScan? = null
     private var commandCount = 0L
     private var commandAuditCount = 0L
@@ -295,6 +320,9 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
     private var matchedCurrentSessionCount = 0L
     private var matchedAccessArchiveCount = 0L
 
+    private class ScannedCensus(val table: RuntimeHistoryTableV2, val first: Long, val end: Long,
+        val rows: Long, val bytes: Long, val receiptEvents: Long, val foodCensusHeld: Boolean)
+
     private suspend fun scan(): RuntimeHistoryReadSelection {
         historyShapeV2(earlierTarget == null && cold == null)
         historyShapeV2(!session.hasChronologicalProtectedSeedTraversal || session.hasChronologicalAccountImageTraversal)
@@ -312,21 +340,41 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         // The native controller alone advertises this DATA protocol. Capture completes
         // before replay; neither a partial recording nor an allocation failure can fall
         // back to a different source. Older controllers keep their exact guarded path.
-        // Preserve the already-supported guarded small-history route. Only a history
-        // exceeding its cumulative command bound selects the new complete cold route;
-        // unsupported cold producers still fail closed, never retry through a prefix.
-        val transcript = coldScanMemory?.let {
-            RuntimeHistoryColdTranscript.capture(session, it.memory).also { captured -> coldTranscript = captured }
+        // Both cumulative limits select between the complete traversals. A limit
+        // observation only selects the storage strategy, never a shorter scan.
+        var firstAfterCensus = 1L
+        var censusSizeBeforeTable = 0L
+        val censusCuts = mutableListOf<ScannedCensus>()
+        val captured = coldScanMemory?.let {
+            // The main scanner validates the exact current census as its bytes are
+            // captured. The replay still retains those bytes for earlier originals.
+            RuntimeHistoryColdTranscript.captureIndexed(session, it.memory, receiptEventClassifier, coldProfile) { item, position ->
+                consume(item)
+                if (item.metadata.kind == NativeHistoryRowKindV2.PASS_END) {
+                    val table = checkNotNull(item.metadata.table)
+                    censusCuts += ScannedCensus(table, firstAfterCensus, position, count(table),
+                        censusBytes - censusSizeBeforeTable, censusReceiptEvents,
+                        RuntimeHistoryReadHold.FOOD_CURRENT_TYPED_CENSUS_WRITER_CLOSURE_UNJOINED in holds)
+                    firstAfterCensus = position + 1
+                    censusSizeBeforeTable = censusBytes
+                }
+            }
         }
-        if (transcript != null) {
-            val index = RuntimeHistoryColdIndex.build(transcript)
-            val replay = RuntimeHistoryColdReplay(transcript, index, checkNotNull(producer), checkNotNull(stockCodec))
+        captured?.let { (transcript, index) ->
+            coldTranscript = transcript
+            historyShapeV2(censusCuts.size == RuntimeHistoryTableV2.entries.size && expectedPlaintext == null &&
+                rootAt == censusCuts.size)
+            val replay = RuntimeHistoryColdReplay(transcript, index, checkNotNull(producer), checkNotNull(stockCodec), readmissionSource)
+            for (cut in censusCuts) replay.recordCensus(cut.table, cut.first, cut.end, cut.rows, cut.bytes,
+                cut.receiptEvents, cut.foodCensusHeld)
             business?.clear()
             cold = replay
             business = RuntimeBusinessHistoryJoin(session, checkNotNull(producer), checkNotNull(stockCodec), index, replay,
-                receiptMembershipBuilder)
+                receiptMembershipBuilder, receiptCheckpointCrosswalk = receiptCheckpointCrosswalk)
         }
-        val replay = transcript?.openCursor()
+        val replay = captured?.first?.openCursor(firstAfterCensus)
+        if (replay != null) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.COLD_HISTORY_REPLAY_ENTERED)
+        coldProfile?.reset()
         try {
             while (true) {
                 currentCoroutineContext().ensureActive()
@@ -358,8 +406,40 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             historyShapeV2(receiptMembershipBuilder.count == immutableReceiptEvents)
             receiptMembershipBuilder.finish().also { receiptMembershipFinished = true }
         } else null
+        val receiptCrosswalk = if (holds.isEmpty() && receiptEventClassifier != null && receiptCheckpointCrosswalk != null) {
+            receiptCheckpointCrosswalk.requireClassifier(receiptEventClassifier)
+            if (count(RuntimeHistoryTableV2.AGGREGATE) == 0L) {
+                historyShapeV2(censusReceiptEvents == 0L && receiptCheckpointCrosswalk.observedCount == 0L)
+            } else checkNotNull(business).requireRetailCustomerReceiptCrosswalkClosed(
+                receiptEventClassifier, receiptCheckpointCrosswalk)
+            historyShapeV2(receiptCheckpointCrosswalk.observedCount == immutableReceiptEvents)
+            receiptCheckpointCrosswalk.finishAuditedSummary()
+        } else null
         currentCoroutineContext().ensureActive()
-        return RuntimeHistoryReadSelection(receipt, firstChild, holds.toSet(), original.recordDigest, receiptMembership)
+        val heldFiniteSource = if (holds == setOf(RuntimeHistoryReadHold.FINITE_PURCHASE_APPROVAL_FINAL_DECISION_UNAVAILABLE) &&
+            !heldSnapshotOverflow && cold == null && readmissionSource == null && !pendingOriginalRecovery &&
+            native.issuerAcknowledgement != null && native.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN
+        ) {
+            RuntimeHistoryHeldSourceSnapshot(
+                scope = scope,
+                coordinates = coordinates,
+                originalRecordDigest = original.recordDigest,
+                accounts = heldAccounts.toMap(),
+                configurationsByLogin = heldConfigurationsByLogin.toMap(),
+                policies = heldPolicies.toMap(),
+                admissions = heldAdmissions.toMap(),
+                throttles = heldThrottles.toMap(),
+                accessIssuances = heldAccessIssuances.toMap(),
+                purchasingAggregates = heldPurchasingAggregates.toMap(),
+                purchasingClaims = heldPurchasingClaims.toMap(),
+                purchasingProducers = heldPurchasingProducers.toMap(),
+                committedOperationIds = checkNotNull(business).operationIds(),
+            )
+        } else null
+        return RuntimeHistoryReadSelection(receipt, firstChild, holds.toSet(), original.recordDigest, receiptMembership,
+            sourceAnchors.takeIf { holds.isEmpty() }, receiptCrosswalk,
+            count(RuntimeHistoryTableV2.ACCOUNT), count(RuntimeHistoryTableV2.ADMISSION),
+            native.pending?.child?.takeIf { it.historySequence == head?.sequence }, heldFiniteSource)
     }
 
     private suspend fun consume(item: RuntimeHistoryReadItem) {
@@ -403,6 +483,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             }
             if (expected.pass == NativeHistoryReadPassV2.CENSUS) {
                 captureOriginalAuthenticationCensus(value, item.bytes)
+                captureHeldSourceCensusPlaintext(value)
                 employees.census(expected.binding, item.bytes, value)
                 deviceAdmissions.census(expected.binding, item.bytes, value)
             }
@@ -503,7 +584,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         when (item) {
             is RuntimeHistoryReadItem.Row -> {
                 charge(item.encodedBytes)
-                validateRow(item.row)
+                validateRow(item.row, metadata.pass)
                 if (item.row.table.protectedTable != null) expectedPlaintext = expectedPlaintext(item.row, metadata.pass)
                 when (metadata.pass) {
                     NativeHistoryReadPassV2.CENSUS -> consumeCensus(item)
@@ -606,6 +687,17 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             }
         }
     }
+    private fun captureHeldSourceCensusPlaintext(value: Any) {
+        if (earlierTarget != null || pendingOriginalRecovery || heldSnapshotOverflow) return
+        when (value) {
+            is ProtectedLocalAccount -> if (heldAccounts.size < 1024) heldAccounts[value.state.actorId] = value else heldSnapshotOverflow = true
+            is LocalAuthConfiguration -> if (heldConfigurationsByLogin.size < 1024) heldConfigurationsByLogin[value.loginKey] = value else heldSnapshotOverflow = true
+            is ActivatedLocalPolicy -> if (heldPolicies.size < 1024) heldPolicies[value.actorId] = value else heldSnapshotOverflow = true
+            is LocalDeviceAdmission -> if (heldAdmissions.size < 1024) heldAdmissions[value.deviceId] = value else heldSnapshotOverflow = true
+            is PersistentThrottleState -> if (heldThrottles.size < 2048) heldThrottles[value.key] = value else heldSnapshotOverflow = true
+            is LocalAccessIssuance -> if (heldAccessIssuances.size < 2048) heldAccessIssuances[value.sessionId] = value else heldSnapshotOverflow = true
+        }
+    }
     private fun holdUnjoinedAuthorization() {
         if (RuntimeHistoryReadHold.NON_INSTALLATION_CAPTURED_AUTHORIZATION_FACTS_UNJOINED !in holds &&
             localMasterRpcReadTraceEnabled()) {
@@ -636,37 +728,53 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             (target == null || (header.purpose == RuntimeWritePurposeV2.COMMAND_APPLY && target.header == header) ||
                 priorPaymentRejection))
         val operationId = evidence?.operationId ?: checkNotNull(nativeOriginal).producer.operationId
-        join.prepareColdCommand(operationId)
-        val capture = join.coldCapture(operationId)
-        historyShapeV2(capture.header == header && capture.employee === evidence &&
-            (capture.foodPaymentRejection != null) == paymentRejection &&
-            (nativeOriginal == null || capture.nativeOriginal?.let { copied ->
-                copied.scope == nativeOriginal.scope && copied.producer == nativeOriginal.producer &&
-                    copied.canonicalRequirement == nativeOriginal.canonicalRequirement && copied.certificate == nativeOriginal.certificate &&
-                    copied.provenance == nativeOriginal.provenance && copied.nativeRecordDigest == nativeOriginal.nativeRecordDigest &&
-                    copied.capturedChanges == nativeOriginal.capturedChanges
-            } == true))
-        val joined = replay.index.withIndependentCommand(header.sequence) { journal, operation ->
-            if (target == null) join.join(journal, operation)
-            else if (priorPaymentRejection) {
-                // Fully join every closed prior refusal, but never lend it as the
-                // successful target or mark the main chronological index again.
-                historyShapeV2(earlierOriginal == null)
-                val refusal = join.joinForColdLoan(journal, operation) ?: return@withIndependentCommand false
-                withContext(NonCancellable) {
-                    join.closeColdLoan(refusal)
-                    capture.employeeFoodPaymentRejection?.let { proof ->
-                        employees.retireJoinedFoodPaymentRejection(proof, capture.header, capture.eventDigest, checkNotNull(evidence))
+        val (capture, outcome) = join.withPreparedColdCommand(operationId) { capture ->
+            historyShapeV2(capture.header == header && capture.employee === evidence &&
+                (capture.foodPaymentRejection != null) == paymentRejection &&
+                (nativeOriginal == null || capture.nativeOriginal?.let { copied ->
+                    copied.scope == nativeOriginal.scope && copied.producer == nativeOriginal.producer &&
+                        copied.canonicalRequirement == nativeOriginal.canonicalRequirement && copied.certificate == nativeOriginal.certificate &&
+                        copied.provenance == nativeOriginal.provenance && copied.nativeRecordDigest == nativeOriginal.nativeRecordDigest &&
+                        copied.capturedChanges == nativeOriginal.capturedChanges
+                } == true))
+            val outcome = replay.index.withIndependentCommand(header.sequence) { journal, operation ->
+                if (target == null) join.joinWithOutcome(journal, operation)
+                else if (priorPaymentRejection) {
+                    // Fully join every closed prior refusal, but never lend it as the
+                    // successful target or mark the main chronological index again.
+                    historyShapeV2(earlierOriginal == null)
+                    val refusal = join.joinForColdLoan(journal, operation)
+                        ?: return@withIndependentCommand RuntimeBusinessHistoryJoinOutcome.UNSUPPORTED
+                    withContext(NonCancellable) {
+                        join.closeColdLoan(refusal)
+                        capture.employeeFoodPaymentRejection?.let { proof ->
+                            employees.retireJoinedFoodPaymentRejection(proof, capture.header, capture.eventDigest, checkNotNull(evidence))
+                        }
+                        join.retireColdCommand(operationId)
                     }
-                    join.retireColdCommand(operationId)
+                    RuntimeBusinessHistoryJoinOutcome.JOINED
+                } else {
+                    historyShapeV2(earlierOriginal == null)
+                    if (join.joinForColdLoan(journal, operation)?.also { earlierOriginal = it } != null)
+                        RuntimeBusinessHistoryJoinOutcome.JOINED
+                    else RuntimeBusinessHistoryJoinOutcome.UNSUPPORTED
                 }
-                true
-            } else {
-                historyShapeV2(earlierOriginal == null)
-                join.joinForColdLoan(journal, operation)?.also { earlierOriginal = it } != null
             }
+            capture to outcome
         }
-        if (!joined) { holdUnjoinedAuthorization(); return }
+        when (outcome) {
+            RuntimeBusinessHistoryJoinOutcome.UNSUPPORTED -> { holdUnjoinedAuthorization(); return }
+            RuntimeBusinessHistoryJoinOutcome.UNQUALIFIED_FINITE_APPROVAL_ABSENT -> {
+                historyShapeV2(target == null)
+                holds += RuntimeHistoryReadHold.FINITE_PURCHASE_APPROVAL_FINAL_DECISION_UNAVAILABLE
+                capture.employeeHistory?.let { proof ->
+                    employees.retireJoinedCommand(proof, capture.header, capture.eventDigest, checkNotNull(evidence))
+                }
+                join.retireUnqualifiedFiniteApprovalColdCommand(operationId)
+                return
+            }
+            RuntimeBusinessHistoryJoinOutcome.JOINED -> Unit
+        }
         if (target == null) {
             capture.employeeHistory?.let { proof ->
                 employees.retireJoinedCommand(proof, capture.header, capture.eventDigest, checkNotNull(evidence))
@@ -674,7 +782,9 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             capture.employeeFoodPaymentRejection?.let { proof ->
                 employees.retireJoinedFoodPaymentRejection(proof, capture.header, capture.eventDigest, checkNotNull(evidence))
             }
-            join.retireColdCommand(operationId)
+            val retained = join.retainCompletedRetailOriginal(operationId, checkNotNull(stockCodec))
+            if (retained == null) join.retireColdCommand(operationId)
+            else replay.retainCompletedRetailOriginal(retained)
         }
     }
 
@@ -682,15 +792,34 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
      * requested ordinary or closed native-original event. A native target uses the
      * actual independently replayed Start; its DATA never issues an employee proof.
      * This is a computation scope, never full scan/native closure. */
-    private suspend fun replayEarlierOrdinary(): RuntimeHistoryColdOriginalLoan {
+    private suspend fun replayEarlierOrdinary(): RuntimeHistoryColdReplayLoan {
         val replay = checkNotNull(cold)
         val target = checkNotNull(earlierTarget)
         var rows: RuntimeHistoryColdTranscript.Cursor? = null
         var failure: Throwable? = null
         var transferred = false
         try {
-            val cursor = replay.transcript.openCursor(afterLast = target.afterLast).also { rows = it }
+            var cursor = replay.transcript.openCursor(afterLast = target.afterLast).also { rows = it }
             while (true) {
+                val (pass, table) = expectedRoots[rootAt]
+                val observed = if (pass == NativeHistoryReadPassV2.CENSUS)
+                    replay.census(checkNotNull(table)) else null
+                if (observed != null) {
+                    val currentTable = checkNotNull(table)
+                    historyShapeV2(cursor.nextPosition == observed.first && censusRowId == null &&
+                        expectedPlaintext == null && count(currentTable) == 0L)
+                    charge(observed.encodedBytes)
+                    censusBytes = historyAddV2(censusBytes, observed.encodedBytes, RuntimeHistoryProfileV2.MAX_DATASET_BYTES)
+                    census[currentTable.ordinal] = observed.rows
+                    if (currentTable == RuntimeHistoryTableV2.AGGREGATE) {
+                        historyShapeV2(censusReceiptEvents == 0L)
+                        censusReceiptEvents = observed.receiptEvents
+                    }
+                    cursor.close()
+                    cursor = replay.transcript.openCursor(observed.passEnd, target.afterLast).also { rows = it }
+                }
+                // The actual boundary, complete employee/device census and
+                // chronological target evidence still use the normal interpreter.
                 val item = cursor.next() ?: break
                 consume(item)
             }
@@ -704,30 +833,68 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 command.capture.employee === target.evidence && command.capture.joined)
             historyShapeV2((command.capture.nativeOriginal == null) == (target.nativeOriginal == null))
             cursor.close(); rows = null
-            return object : RuntimeHistoryColdOriginalLoan {
+            checkNotNull(coldScanMemory).retireTraversal()
+            historyShapeV2(coldTranscript == null && receiptMembershipBuilder == null)
+            val capture = command.capture
+            val foundingOriginal = capture.producer.originalActorId == coordinates.firstActorId &&
+                capture.employeeHistory == null && capture.nativeEmployeeStart == null &&
+                capture.approvalHistory == null && capture.foundingAdditionalSupervisorReview == null &&
+                (target.evidence?.authorization?.deviceId == coordinates.deviceId || target.nativeOriginal != null)
+            if (foundingOriginal) {
+                // This fully joined cohost original has no retained employee
+                // proof registered with the prefix reducers. Settle that exact
+                // prefix and release its scanner state before lending the command.
+                settleEarlierAuthorization(target)
+                clearMemory()
+            }
+            return object : RuntimeHistoryColdReplayLoan {
                 override val session: SelfOwnedNativeHistoryReadSession get() = this@RuntimeHistoryScanner.session
                 override val capture: RuntimeBusinessHistoryJoin.CommandCapture get() = command.capture
                 override val original: RetainedOriginalV2 get() = command.original
                 private var closed = false
 
-                override suspend fun close(): Unit = withContext(NonCancellable) {
-                    if (closed) return@withContext
+                override suspend fun settleEarlierLoans() {
+                    historyShapeV2(!closed)
+                    join.settleColdLoanDependencies(command)
+                }
+
+                override fun retireSettled() {
+                    historyShapeV2(!closed)
+                    join.deactivateSettledColdLoan(command)
                     closed = true
                     var closeFailure: Throwable? = null
                     try {
-                        join.closeColdLoan(command)
                         capture.employeeHistory?.let { proof ->
                             employees.retireJoinedCommand(proof, capture.header, capture.eventDigest, checkNotNull(target.evidence))
                         }
-                        if (target.nativeOriginal == null) employees.requireEarlierOrdinaryCommandSettled()
-                        else employees.requireEarlierNativeOriginalPrefixSettled(target.header, target.eventDigest, target.nativeOriginal)
+                        if (!foundingOriginal) settleEarlierAuthorization(target)
                         join.retireColdCommand(capture.producer.operationId)
                     } catch (caught: Throwable) { closeFailure = caught; throw caught }
                     finally {
-                        try { clear() } catch (cleanup: Throwable) {
+                        try {
+                            // This fork owns no transcript or receipt builder and every
+                            // earlier loan has closed. Only its local proof and DATA remain.
+                            try { join.clear() } finally { clearMemory() }
+                        } catch (cleanup: Throwable) {
                             if (closeFailure == null) throw cleanup
                             if (closeFailure !== cleanup) closeFailure.addSuppressed(cleanup)
                         } finally { target.close() }
+                    }
+                }
+
+                override suspend fun close(): Unit = withContext(NonCancellable) {
+                    if (closed) return@withContext
+                    try {
+                        settleEarlierLoans()
+                        retireSettled()
+                    } catch (failure: Throwable) {
+                        if (!closed) {
+                            closed = true
+                            try { clear() } catch (cleanup: Throwable) {
+                                if (cleanup !== failure) failure.addSuppressed(cleanup)
+                            } finally { target.close() }
+                        }
+                        throw failure
                     }
                 }
             }.also { transferred = true }
@@ -743,6 +910,11 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             }
             if (!transferred && failure != null) throw checkNotNull(failure)
         }
+    }
+
+    private fun settleEarlierAuthorization(target: RuntimeHistoryColdReplayTarget) {
+        if (target.nativeOriginal == null) employees.requireEarlierOrdinaryCommandSettled()
+        else employees.requireEarlierNativeOriginalPrefixSettled(target.header, target.eventDigest, target.nativeOriginal)
     }
 
     /** Project only actors with actual ACCOUNT mutations in a successfully joined event.
@@ -762,24 +934,30 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
     private fun requirePass(pass: NativeHistoryReadPassV2) {
         val root = expectedRoots[rootAt].first
         val allowed = when (root) {
-            NativeHistoryReadPassV2.CENSUS -> setOf(root)
-            NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENTS -> setOf(root, NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENT_MUTATIONS,
-                NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENT_IMAGE, NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENT_CHUNKS)
-            NativeHistoryReadPassV2.EVENTS -> setOf(root, NativeHistoryReadPassV2.EVENT_MUTATIONS, NativeHistoryReadPassV2.EVENT_CHUNKS)
-            NativeHistoryReadPassV2.LINEAGE -> setOf(root, NativeHistoryReadPassV2.LINEAGE_EVENT, NativeHistoryReadPassV2.LINEAGE_IMAGE,
-                NativeHistoryReadPassV2.LINEAGE_TIP, NativeHistoryReadPassV2.LINEAGE_CURRENT, NativeHistoryReadPassV2.LINEAGE_EVENT_CHUNKS)
-            NativeHistoryReadPassV2.COMMANDS -> setOf(root, NativeHistoryReadPassV2.COMMAND_OPERATION, NativeHistoryReadPassV2.COMMAND_AUDIT,
-                NativeHistoryReadPassV2.COMMAND_OUTBOX, NativeHistoryReadPassV2.COMMAND_FRAGMENT)
-            NativeHistoryReadPassV2.STOCK_AGGREGATES -> setOf(root, NativeHistoryReadPassV2.STOCK_PROJECTION)
-            NativeHistoryReadPassV2.STOCK_REVERSE -> setOf(root, NativeHistoryReadPassV2.STOCK_REVERSE_AGGREGATE)
-            NativeHistoryReadPassV2.ACCOUNT_RELATIONS -> setOf(root, NativeHistoryReadPassV2.ACCOUNT_POLICY, NativeHistoryReadPassV2.ACCOUNT_CONFIGURATION, NativeHistoryReadPassV2.ACCOUNT_THROTTLES)
-            NativeHistoryReadPassV2.ACCESS_RELATIONS -> setOf(root, NativeHistoryReadPassV2.ACCESS_REFRESH, NativeHistoryReadPassV2.ACCESS_ARCHIVE,
-                NativeHistoryReadPassV2.ACCESS_ACCOUNTS, NativeHistoryReadPassV2.ACCESS_ADMISSIONS, NativeHistoryReadPassV2.ACCESS_CONFIGURATIONS)
-            NativeHistoryReadPassV2.ARCHIVE_RELATIONS -> setOf(root, NativeHistoryReadPassV2.ARCHIVE_ACCESS)
-            NativeHistoryReadPassV2.APPROVAL_RELATIONS -> setOf(root, NativeHistoryReadPassV2.APPROVAL_OPERATIONS)
-            else -> emptySet()
+            NativeHistoryReadPassV2.CENSUS -> pass == root
+            NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENTS -> pass == root ||
+                pass == NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENT_MUTATIONS ||
+                pass == NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENT_IMAGE || pass == NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENT_CHUNKS
+            NativeHistoryReadPassV2.EVENTS -> pass == root || pass == NativeHistoryReadPassV2.EVENT_MUTATIONS ||
+                pass == NativeHistoryReadPassV2.EVENT_CHUNKS
+            NativeHistoryReadPassV2.LINEAGE -> pass == root || pass == NativeHistoryReadPassV2.LINEAGE_EVENT ||
+                pass == NativeHistoryReadPassV2.LINEAGE_IMAGE || pass == NativeHistoryReadPassV2.LINEAGE_TIP ||
+                pass == NativeHistoryReadPassV2.LINEAGE_CURRENT || pass == NativeHistoryReadPassV2.LINEAGE_EVENT_CHUNKS
+            NativeHistoryReadPassV2.COMMANDS -> pass == root || pass == NativeHistoryReadPassV2.COMMAND_OPERATION ||
+                pass == NativeHistoryReadPassV2.COMMAND_AUDIT || pass == NativeHistoryReadPassV2.COMMAND_OUTBOX ||
+                pass == NativeHistoryReadPassV2.COMMAND_FRAGMENT
+            NativeHistoryReadPassV2.STOCK_AGGREGATES -> pass == root || pass == NativeHistoryReadPassV2.STOCK_PROJECTION
+            NativeHistoryReadPassV2.STOCK_REVERSE -> pass == root || pass == NativeHistoryReadPassV2.STOCK_REVERSE_AGGREGATE
+            NativeHistoryReadPassV2.ACCOUNT_RELATIONS -> pass == root || pass == NativeHistoryReadPassV2.ACCOUNT_POLICY ||
+                pass == NativeHistoryReadPassV2.ACCOUNT_CONFIGURATION || pass == NativeHistoryReadPassV2.ACCOUNT_THROTTLES
+            NativeHistoryReadPassV2.ACCESS_RELATIONS -> pass == root || pass == NativeHistoryReadPassV2.ACCESS_REFRESH ||
+                pass == NativeHistoryReadPassV2.ACCESS_ARCHIVE || pass == NativeHistoryReadPassV2.ACCESS_ACCOUNTS ||
+                pass == NativeHistoryReadPassV2.ACCESS_ADMISSIONS || pass == NativeHistoryReadPassV2.ACCESS_CONFIGURATIONS
+            NativeHistoryReadPassV2.ARCHIVE_RELATIONS -> pass == root || pass == NativeHistoryReadPassV2.ARCHIVE_ACCESS
+            NativeHistoryReadPassV2.APPROVAL_RELATIONS -> pass == root || pass == NativeHistoryReadPassV2.APPROVAL_OPERATIONS
+            else -> false
         }
-        historyShapeV2(pass in allowed)
+        historyShapeV2(allowed)
     }
 
     private fun consumeCensus(item: RuntimeHistoryReadItem.Row) {
@@ -791,9 +969,36 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         when (row.table) {
             RuntimeHistoryTableV2.BRANCH -> { historyShapeV2(currentBranch == null); currentBranch = row.branch() }
             RuntimeHistoryTableV2.HEAD -> { historyShapeV2(head == null); head = row.head() }
-            RuntimeHistoryTableV2.AGGREGATE -> if (row.text("kind") == RuntimeRetailCustomerReceiptMembershipProfile.EVENT_KIND)
-                censusReceiptEvents = addCount(censusReceiptEvents)
-            RuntimeHistoryTableV2.WRITE_FRAME, RuntimeHistoryTableV2.CAPTURE -> historyShapeV2(false)
+            RuntimeHistoryTableV2.AGGREGATE -> {
+                val kind = row.text("kind")
+                if (kind == RuntimeRetailCustomerReceiptMembershipProfile.EVENT_KIND)
+                    censusReceiptEvents = addCount(censusReceiptEvents)
+                if (earlierTarget == null && !pendingOriginalRecovery && !heldSnapshotOverflow &&
+                    kind in HELD_PURCHASING_AGGREGATE_KINDS
+                ) {
+                    if (heldPurchasingAggregates.size < 1024) {
+                        val key = AggregateKey(kind, DomainId(row.text("id")))
+                        val payloadBytes = row.bytes("payload")
+                        val stored = try {
+                            StoredAggregate(key, Revision(row.number("revision")), row.text("schema"),
+                                StoredBytes(payloadBytes), PayloadDigest(row.text("payloadHash")))
+                        } finally { payloadBytes.fill(0) }
+                        heldPurchasingAggregates[key] = stored
+                    } else heldSnapshotOverflow = true
+                }
+            }
+            RuntimeHistoryTableV2.CLAIM -> {
+                if (earlierTarget == null && !pendingOriginalRecovery && !heldSnapshotOverflow) {
+                    val claim = row.claim()
+                    if (claim.namespace in HELD_PURCHASING_CLAIM_NAMESPACES) {
+                        if (heldPurchasingClaims.size < 4096) {
+                            heldPurchasingClaims[ClaimKey(claim.namespace, claim.key)] = DomainId(claim.ownerId)
+                        } else heldSnapshotOverflow = true
+                    }
+                }
+            }
+            RuntimeHistoryTableV2.WRITE_FRAME -> requireReadmissionSourceFrame(row)
+            RuntimeHistoryTableV2.CAPTURE -> historyShapeV2(false)
             else -> Unit
         }
     }
@@ -881,7 +1086,8 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             if (header.purpose == RuntimeWritePurposeV2.PROVISIONING && header.changeCount in 2..3)
                 employeePolicyActivationMutations += value.copy(key = value.key.copyOf())
             if (deviceAdmissions.hasSource(header.sequence)) {
-                historyShapeV2(header.purpose == RuntimeWritePurposeV2.PROVISIONING && header.changeCount in 3..4098)
+                historyShapeV2(header.purpose == RuntimeWritePurposeV2.PROVISIONING && header.changeCount in 2..4098 &&
+                    header.changeCount == deviceAdmissions.sourceChangeCount(header.sequence))
                 deviceAdmissionMutations += value.copy(key = value.key.copyOf())
             }
             if (header.purpose == RuntimeWritePurposeV2.APPROVAL_ISSUE && header.changeCount == 4)
@@ -985,8 +1191,10 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 } else null
             val disposableBusinessEvent = coldOrdinary != null && coldOrdinary.actionApprovalId == null || coldPaymentRejection != null ||
                 coldNativeOriginal?.let { RuntimeBusinessHistoryJoin.supportsColdNativeOriginal(it) } == true
-            if (coldScanMemory != null && !disposableBusinessEvent) {
-                // Security reducers and coordinator snapshots may outlive EventScan.
+            if (coldScanMemory != null && header.sequence != 1L && !disposableBusinessEvent) {
+                // C1's auth state uses the separately charged seed and census
+                // values. EventScan clears its transient capsule after C1.
+                // Other security reducers and coordinator snapshots may retain event DATA.
                 // Transfer their already reserved allowance before any reducer runs.
                 coldScanMemory.retainEventReservation(workspaceBytes)
                 retainedByScanner = true
@@ -1004,7 +1212,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             val masterLifecycle = if (RuntimeMasterLifecycleEvidenceCodec.hasProfile(capsule.facts))
                 RuntimeMasterLifecycleEvidenceCodec.decode(capsule.facts) else null
             historyShapeV2(masterLifecycle == null || header.purpose == RuntimeWritePurposeV2.ROLE_TRANSITION)
-            native.finalDeadlineDecisions.singleOrNull { it.child.historySequence == header.sequence }?.let { decision ->
+            native.finalDeadlineDecisionAt(header.sequence)?.let { decision ->
                 val child = NativeHistoryRecordedHeadV2(header.sequence, commitment.digest, header.installationGenesisDigest,
                     header.commandEpoch, header.commandSequence, header.commandDigest, header.roleCommitment, header.recoveryCommitment)
                 historyShapeV2(header.sequence > 1 && header.purpose == RuntimeWritePurposeV2.COMMAND_APPLY &&
@@ -1016,7 +1224,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                     decision.finalWall < decision.declaration.mustCommitBefore)
                 matchedFinalDeadlineDecisions = addCount(matchedFinalDeadlineDecisions)
             }
-            val protectedDecision = native.protectedFinalDecisions.singleOrNull { it.child.historySequence == header.sequence }
+            val protectedDecision = native.protectedFinalDecisionAt(header.sequence)
             protectedDecision?.let { decision ->
                 val child = NativeHistoryRecordedHeadV2(header.sequence, commitment.digest, header.installationGenesisDigest,
                     header.commandEpoch, header.commandSequence, header.commandDigest, header.roleCommitment, header.recoveryCommitment)
@@ -1476,7 +1684,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                         val floorConfiguration = RuntimeHistoricalFloorConfigurationRejectionProfile.fromCommand(key)
                         // Explicit configuration/pricing subtypes share only the closed
                         // five-mutation capture and original employee proof machinery.
-                        val configuration = RuntimeHistoricalConfigurationRejectionProfile.fromCommand(key)
+                        val configuration = RuntimeHistoricalConfigurationRejectionSelector.fromCommand(key)
                         val returnRightsActivation = RuntimeHistoricalReturnRightsActivationRejectionProfile.fromCommand(key)
                         val retailCustomerReceipt = RuntimeHistoricalRetailCustomerReceiptRejectionProfile.fromCommand(key)
                         val foodCheck = RuntimeHistoricalFoodCheckRejectionProfile.fromCommand(key)
@@ -1905,6 +2113,11 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                     else employees.captureRecipientPolicyAfter(join,header,actor)
                 }
             }
+            if (sourceAnchors != null && header.commandEpoch == native.parent?.commandEpoch &&
+                (header.purpose == RuntimeWritePurposeV2.COMMAND_APPLY || header.purpose == RuntimeWritePurposeV2.COMMAND_REJECT)) {
+                sourceAnchors.remember(NativeHistoryRecordedHeadV2(header.sequence, commitment.digest, header.installationGenesisDigest,
+                    header.commandEpoch, header.commandSequence, header.commandDigest, header.roleCommitment, header.recoveryCommitment))
+            }
             previousEvent = header; previousEventDigest = commitment.digest; eventCount = addCount(eventCount)
         }
         fun clear() {
@@ -2183,15 +2396,15 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
     /** V2 remains a declaration until the admission join proves the earlier consumed
      * native origin, current operator, complete accounts and exact native final/effects. */
     private fun boundAdditionalDeviceRevocation(header: RuntimeHistoryEventHeaderV2, capsule: RuntimeHistoryCapsule,
-        intent: NativeHistoryOriginalIntentV2): RuntimeDeviceRevocationEvidenceV2? {
-        if (!RuntimeDeviceRevocationEvidenceCodecV2.hasProfile(capsule.facts)) return null
-        val evidence = RuntimeDeviceRevocationEvidenceCodecV2.decode(capsule.facts)
+        intent: NativeHistoryOriginalIntentV2): RuntimeAdditionalDeviceRevocationEvidence? {
+        if (!RuntimeAdditionalDeviceRevocationCodec.hasProfile(capsule.facts)) return null
+        val evidence = RuntimeAdditionalDeviceRevocationCodec.decode(capsule.facts)
         historyShapeV2(header.sequence > 1 && header.purpose == evidence.purpose && header.changeCount == evidence.images.size &&
             evidence.authorization.scope == scope && evidence.authorization.deviceId == coordinates.deviceId &&
             evidence.command.targetId != coordinates.deviceId && intent.purposeTag == evidence.purpose.tag &&
             intent.originalRequestId == evidence.command.requestId && intent.originalActorId == evidence.authorization.actorId &&
             intent.originalOperationId == null && intent.resources.isEmpty() && intent.originalRequestDigest == evidence.semanticDigest)
-        val dependencies = RuntimeDeviceRevocationEvidenceCodecV2.dependencies(evidence)
+        val dependencies = RuntimeAdditionalDeviceRevocationCodec.dependencies(evidence)
         try { historyShapeV2(dependencies.contentEquals(capsule.dependencies)) } finally { dependencies.fill(0) }
         return evidence
     }
@@ -2298,7 +2511,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         var administrationCancellationImage: RuntimeAuthenticationImageV1? = null
         var employeeCreationCancellationImage: RuntimeAuthenticationImageV1? = null
         var enrolledEmployeeCreationCancellationImage = false
-        var deviceRevocationImage: RuntimeDeviceRevocationImageV1? = null
+        var deviceRevocationImage: RuntimeAdditionalDeviceRevocationImage? = null
         var employeeDeviceRevocationImage = false
         var employeeAuthenticationImage = false
         var employeeSessionRevocationImage = false
@@ -2368,8 +2581,9 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         try {
             val active = requireNotNull(lineage)
             historyShapeV2(++active.eventRows == 1 && row.sequence == active.row.sequence)
-            active.eventHeader = RuntimeHistoryCodecV2.decodeHeader(row.header).also(::requireHeaderOriginal)
-            active.eventDigest = PayloadDigest(row.eventDigest)
+            val eventDigest = PayloadDigest(row.eventDigest)
+            active.eventHeader = lineageEventHeader(row, eventDigest)
+            active.eventDigest = eventDigest
             employees.lineageSourceEvent(active.row, row, checkNotNull(active.eventHeader))
             deviceAdmissions.lineageSourceEvent(active.row, row, checkNotNull(active.eventHeader), active.previousAdmissionDigest,
                 active.previousAccountDigest)
@@ -2401,6 +2615,32 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 active.capsule = RuntimeHistoryCapsule(checkNotNull(active.eventHeader), capsuleOnly = true)
             }
         } finally { row.header.fill(0) }
+    }
+
+    private fun lineageEventHeader(row: RuntimeHistoryEventRowV2, eventDigest: PayloadDigest): RuntimeHistoryEventHeaderV2 {
+        val memory = if (cold != null) coldScanMemory?.memory else null
+        if (memory == null) return RuntimeHistoryCodecV2.decodeHeader(row.header).also(::requireHeaderOriginal)
+        val digest = sha256(row.header)
+        val cached = lineageHeaders.remove(row.sequence)
+        if (cached != null) {
+            // Its independently observed header must still be the same actual
+            // native row. Each lineage row applies its own authorization and
+            // predecessor checks with this decoded header.
+            lineageHeaders[row.sequence] = cached
+            historyShapeV2(cached.encoded == digest && cached.event == eventDigest)
+            return cached.value.also(::requireHeaderOriginal)
+        }
+        val decoded = RuntimeHistoryCodecV2.decodeHeader(row.header).also(::requireHeaderOriginal)
+        if (lineageHeaders.size == MAX_LINEAGE_HEADERS) {
+            lineageHeaders.remove(lineageHeaders.keys.first())
+            memory.release(LINEAGE_HEADER_BYTES)
+        }
+        if (LINEAGE_HEADER_BYTES <= RuntimeHistoryColdMemory.MAX_BYTES - memory.retainedBytes) {
+            memory.reserve(LINEAGE_HEADER_BYTES)
+            try { lineageHeaders[row.sequence] = LineageHeader(digest, eventDigest, decoded) }
+            catch (failure: Throwable) { memory.release(LINEAGE_HEADER_BYTES); throw failure }
+        }
+        return decoded
     }
     private fun consumeLineageImage(row: RuntimeHistoryRowViewV2) {
         val active = requireNotNull(lineage); val version = active.row
@@ -2467,7 +2707,13 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         liveTips[row.table.ordinal] = addCount(liveTips[row.table.ordinal])
     }
 
-    private fun validateRow(row: RuntimeHistoryRowViewV2) {
+    private fun requireReadmissionSourceFrame(row: RuntimeHistoryRowViewV2) {
+        val source = readmissionSource ?: malformed()
+        historyShapeV2(source.session === session && source.session.original === original && !pendingOriginalRecovery)
+        requireReadmissionSourceFrameV1(row, source.frameId, checkNotNull(original.record.parent), original.recordDigest)
+    }
+
+    private fun validateRow(row: RuntimeHistoryRowViewV2, pass: NativeHistoryReadPassV2) {
         if (row.table.application) historyShapeV2(row.text("scope") == scopeKey)
         when (row.table) {
             RuntimeHistoryTableV2.BRANCH -> {
@@ -2498,7 +2744,9 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 AggregateKey(row.text("kind"), DomainId(row.text("id"))); requireProtocolName(row.text("schema"))
                 val bytes = row.bytes("payload")
                 try { historyShapeV2(sha256(bytes).value == row.text("payloadHash")) } finally { bytes.fill(0) }
-                if (row.text("kind") in StockRelationalKindsV2.all)
+                // Full startup must join the current stock census. An earlier-original
+                // replay ends before those passes and joins its own selected producer.
+                if (earlierTarget == null && row.text("kind") in StockRelationalKindsV2.all)
                     holds += RuntimeHistoryReadHold.STOCK_CANONICAL_CODEC_AND_ORIGINAL_PRODUCER_UNJOINED
                 if (row.text("kind") in RuntimeHistoricalFoodCurrentState.KINDS)
                     holds += RuntimeHistoryReadHold.FOOD_CURRENT_TYPED_CENSUS_WRITER_CLOSURE_UNJOINED
@@ -2531,18 +2779,36 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 historyShapeV2(it.scope == scopeKey && it.storageId == coordinates.storageInstanceId.value &&
                     it.bindingDigest == allocation.originalNativeBindingDigest.value && it.installationGenesisDigest == originalGenesis.value)
             }
-            RuntimeHistoryTableV2.EVENT -> { val value = row.event()
-                try { requireHeaderOriginal(RuntimeHistoryCodecV2.decodeHeader(value.header)) } finally { value.header.fill(0) } }
+            RuntimeHistoryTableV2.EVENT -> {
+                // These exact consumers decode the row header and check its
+                // original scope, installation and native identity themselves.
+                if (pass != NativeHistoryReadPassV2.LINEAGE_EVENT && pass != NativeHistoryReadPassV2.EVENTS &&
+                    pass != NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENTS) {
+                    val value = row.event()
+                    try { requireHeaderOriginal(RuntimeHistoryCodecV2.decodeHeader(value.header)) }
+                    finally { value.header.fill(0) }
+                }
+            }
             RuntimeHistoryTableV2.ROW_VERSION -> { val value = row.version(); value.key.fill(0) }
             RuntimeHistoryTableV2.ROW_TIP -> { val value = row.tip(); value.key.fill(0) }
             RuntimeHistoryTableV2.CHUNK -> { val value = row.chunk()
                 try { historyShapeV2(RuntimeHistoryCodecV2.chunkDigest(value.sequence, value.ordinal, value.bytes).value == value.digest) }
                 finally { value.bytes.fill(0) } }
-            RuntimeHistoryTableV2.WRITE_FRAME, RuntimeHistoryTableV2.CAPTURE -> historyShapeV2(false)
+            RuntimeHistoryTableV2.STATE_NODE -> {
+                val bytes = row.bytes("bytes")
+                try { historyShapeV2(sha256(bytes).value == row.text("digest")) }
+                finally { bytes.fill(0) }
+            }
+            RuntimeHistoryTableV2.ORDINARY_COMMIT_WITNESS ->
+                historyShapeV2(row.number("singleton") == 1L &&
+                    row.number("sequence") in 1L..checkNotNull(head).sequence)
+            RuntimeHistoryTableV2.WRITE_FRAME -> requireReadmissionSourceFrame(row)
+            RuntimeHistoryTableV2.CAPTURE -> historyShapeV2(false)
             else -> {
                 if (row.table in STOCK_TABLES) {
                     validateStockSelectors(row)
-                    holds += RuntimeHistoryReadHold.STOCK_CANONICAL_CODEC_AND_ORIGINAL_PRODUCER_UNJOINED
+                    if (earlierTarget == null)
+                        holds += RuntimeHistoryReadHold.STOCK_CANONICAL_CODEC_AND_ORIGINAL_PRODUCER_UNJOINED
                 } else historyShapeV2(row.table.protectedTable != null)
             }
         }
@@ -2818,7 +3084,22 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                     requireNotNull(normalized)) == root.identity.producer.semanticDigest)
             }
             val joinedBusiness = business
-            if (cold == null && joinedBusiness?.enabled == true && !joinedBusiness.join(journal, op)) holdUnjoinedAuthorization()
+            if (cold == null && joinedBusiness?.enabled == true) {
+                when (joinedBusiness.joinWithOutcome(journal, op)) {
+                    RuntimeBusinessHistoryJoinOutcome.JOINED -> Unit
+                    RuntimeBusinessHistoryJoinOutcome.UNQUALIFIED_FINITE_APPROVAL_ABSENT ->
+                        holds += RuntimeHistoryReadHold.FINITE_PURCHASE_APPROVAL_FINAL_DECISION_UNAVAILABLE
+                    RuntimeBusinessHistoryJoinOutcome.UNSUPPORTED -> holdUnjoinedAuthorization()
+                }
+            }
+            val retainedLegacy = legacy
+            if (earlierTarget == null && !pendingOriginalRecovery && !heldSnapshotOverflow &&
+                retainedLegacy != null && retainedLegacy.command in HELD_PURCHASING_PRODUCER_COMMANDS
+            ) {
+                if (heldPurchasingProducers.size < 512) {
+                    heldPurchasingProducers[retainedLegacy.operationId] = retainedLegacy
+                } else heldSnapshotOverflow = true
+            }
             previousCommandEpoch = journal.epoch; previousCommandSequence = journal.sequence; previousCommandHash = journal.hash
             commandCount = addCount(commandCount)
         }
@@ -3097,6 +3378,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 else -> historyShapeV2(false)
             }
             rootAt++
+            if (cold != null) coldProfile?.completed(RuntimeHistoryColdPhase.REPLAY, pass, table)
             return
         }
         historyShapeV2(metadata.kind == NativeHistoryRowKindV2.GROUP_END)
@@ -3118,7 +3400,13 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             NativeHistoryReadPassV2.EVENT_CHUNKS -> {
                 historyShapeV2(table == RuntimeHistoryTableV2.CHUNK)
                 val active = requireNotNull(event)
-                try { active.finish() } finally { active.clear(); event = null }
+                try { active.finish() } finally {
+                    active.clear()
+                    event = null
+                    // Reducer snapshots have separate retained reservations. The
+                    // protected-image traversal allowance belongs to this event.
+                    coldScanMemory?.retireTraversal()
+                }
             }
             NativeHistoryReadPassV2.LINEAGE_EVENT -> {
                 val active = requireNotNull(lineage)
@@ -3359,12 +3647,20 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         historyShapeV2(matchedFinalDeadlineDecisions == native.finalDeadlineDecisions.size.toLong())
         historyShapeV2(matchedProtectedFinalDecisions == native.protectedFinalDecisions.size.toLong() &&
             protectedFinalRequestKeys.size.toLong() == matchedProtectedFinalDecisions)
-        historyShapeV2(accountRelations == null && accessRelations == null && archiveRelations == null && approvalRelations == null &&
-            stockAggregate == null && stockIndex == null && count(RuntimeHistoryTableV2.BRANCH) == 1L && count(RuntimeHistoryTableV2.HEAD) == 1L)
+        // Keep each closure at its own source location in the native refusal log.
+        historyShapeV2(accountRelations == null)
+        historyShapeV2(accessRelations == null)
+        historyShapeV2(archiveRelations == null)
+        historyShapeV2(approvalRelations == null)
+        historyShapeV2(stockAggregate == null)
+        historyShapeV2(stockIndex == null)
+        historyShapeV2(count(RuntimeHistoryTableV2.BRANCH) == 1L)
+        historyShapeV2(count(RuntimeHistoryTableV2.HEAD) == 1L)
         historyShapeV2(eventCount > 0 && eventCount == count(RuntimeHistoryTableV2.EVENT) &&
             eventMutationCount == count(RuntimeHistoryTableV2.ROW_VERSION) && lineageCount == eventMutationCount &&
             eventChunkCount == count(RuntimeHistoryTableV2.CHUNK) && tipCount == count(RuntimeHistoryTableV2.ROW_TIP) &&
-            count(RuntimeHistoryTableV2.WRITE_FRAME) == 0L && count(RuntimeHistoryTableV2.CAPTURE) == 0L)
+            count(RuntimeHistoryTableV2.WRITE_FRAME) == (if (readmissionSource == null) 0L else 1L) &&
+            count(RuntimeHistoryTableV2.CAPTURE) == 0L)
         for (table in RuntimeHistoryTableV2.entries.filter { it.application }) historyShapeV2(liveTips[table.ordinal] == count(table))
         historyShapeV2(commandCount == count(RuntimeHistoryTableV2.JOURNAL) && commandCount == count(RuntimeHistoryTableV2.OPERATION) &&
             commandAuditCount == count(RuntimeHistoryTableV2.AUDIT) && commandOutboxCount == count(RuntimeHistoryTableV2.OUTBOX) &&
@@ -3730,12 +4026,20 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         try { clearMemory() } catch (caught: Throwable) {
             if (failure == null) failure = caught else if (failure !== caught) failure.addSuppressed(caught)
         }
-        try { coldTranscript?.close() } catch (caught: Throwable) {
+        try {
+            coldTranscript?.let { transcript ->
+                try { cold?.closeOriginalLoans() }
+                finally { transcript.close() }
+            }
+        } catch (caught: Throwable) {
             if (failure == null) failure = caught else if (failure !== caught) failure.addSuppressed(caught)
         } finally { coldTranscript = null }
         failure?.let { throw it }
     }
+    private var memoryCleared = false
+
     private fun clearMemory() {
+        if (memoryCleared) return
         originalReceiptBytes?.fill(0); originalReceiptBytes = null; originalReceipt = null
         event?.clear(); event = null
         lineage?.clear(); lineage = null
@@ -3749,6 +4053,9 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         censusOriginalAccount = null; censusOriginalPolicy = null; censusOriginalAdmission = null; censusOriginalConfiguration = null
         censusOriginalAccountDigest = null
         censusOriginalAccountThrottle = null; censusOriginalDeviceThrottle = null
+        heldAccounts.clear(); heldConfigurationsByLogin.clear(); heldPolicies.clear()
+        heldAdmissions.clear(); heldThrottles.clear(); heldAccessIssuances.clear()
+        heldPurchasingAggregates.clear(); heldPurchasingClaims.clear(); heldPurchasingProducers.clear(); heldSnapshotOverflow = false
         command?.clear(); command = null
         expectedPlaintext = null; currentBranch = null; c1Branch = null; head = null
         previousEvent = null; previousEventDigest = null; firstEventDigest = null
@@ -3756,7 +4063,10 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         observedFirstChild = null
         stockAggregate = null; stockIndex = null
         accountRelations = null; accessRelations = null; archiveRelations = null; approvalRelations = null
+        coldScanMemory?.memory?.release(lineageHeaders.size * LINEAGE_HEADER_BYTES)
+        lineageHeaders.clear()
         coldScanMemory?.close()
+        memoryCleared = true
         // Original codecs also retain immutable Strings/StoredBytes/records. Dropping these
         // does not claim erasure of those representations. Explicitly owned mutable buffers
         // have disposal paths; native separately owns its retained resources and copies.
@@ -3764,6 +4074,8 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
     private fun malformed(): Nothing = throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
 
     companion object {
+        private const val MAX_LINEAGE_HEADERS = 256
+        private const val LINEAGE_HEADER_BYTES = 4096L
         private val CLOSED_REJECTION_CHANGE_COUNTS = setOf(RuntimeHistoricalSupervisorReviewProfile.CAPTURED_CHANGES,
             RuntimeHistoricalPurchasingPolicyRejectionProfile.CAPTURED_CHANGES,
             RuntimeHistoricalOpeningSupplierObligationRejectionProfile.CAPTURED_CHANGES,
@@ -3784,11 +4096,12 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             RuntimeHistoryTableV2.CONFIGURATION, RuntimeHistoryTableV2.ADMISSION, RuntimeHistoryTableV2.THROTTLE, RuntimeHistoryTableV2.AUTH_EVENT)
         internal suspend fun replayEarlierOrdinary(replay: RuntimeHistoryColdReplay,
             producer: RuntimeHistoryBusinessProducer, stockCodec: StockCanonicalProjectionV2,
-            target: RuntimeHistoryColdReplayTarget): RuntimeHistoryColdOriginalLoan {
+            target: RuntimeHistoryColdReplayTarget): RuntimeHistoryColdReplayLoan {
             val budget = RuntimeHistoryColdScanMemory.open(replay.session, replay.transcript.records.memory)
             val scanner = try {
                 RuntimeHistoryScanner(replay.session, producer = producer, stockCodec = stockCodec,
-                    coldReplay = replay, earlierTarget = target, coldScanMemory = budget)
+                    coldReplay = replay, earlierTarget = target, coldScanMemory = budget,
+                    readmissionSource = replay.readmissionSource)
             } catch (failure: Throwable) {
                 try { budget.close() } catch (cleanup: Throwable) {
                     if (cleanup !== failure) failure.addSuppressed(cleanup)
@@ -3800,9 +4113,24 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         suspend fun scanOriginal(session: SelfOwnedNativeHistoryReadSession,
             producer: RuntimeHistoryBusinessProducer? = null, stockCodec: StockCanonicalProjectionV2? = null,
             receiptMembershipFactory: (suspend (RuntimeHistoryColdMemory) -> RuntimeRetailCustomerReceiptMembershipBuilder)? = null):
-            RuntimeHistoryReadSelection {
+            RuntimeHistoryReadSelection = scanSession(session, producer, stockCodec, receiptMembershipFactory, null)
+
+        /** Separate actual-current-source grammar. Startup/pending entrypoints still
+         * require zero frame/capture rows. This one validates exactly the registered
+         * live zero-write frame, whose actual native borrow must close before settlement. */
+        suspend fun scanReadmissionSource(source: NativeDeviceReadmissionHistoryReadV1,
+            producer: RuntimeHistoryBusinessProducer?, stockCodec: StockCanonicalProjectionV2?): RuntimeHistoryReadSelection =
+            scanSession(source.session, producer, stockCodec, null, source)
+
+        private suspend fun scanSession(session: SelfOwnedNativeHistoryReadSession,
+            producer: RuntimeHistoryBusinessProducer?, stockCodec: StockCanonicalProjectionV2?,
+            receiptMembershipFactory: (suspend (RuntimeHistoryColdMemory) -> RuntimeRetailCustomerReceiptMembershipBuilder)?,
+            readmissionSource: NativeDeviceReadmissionHistoryReadV1?): RuntimeHistoryReadSelection {
+            historyShapeV2(readmissionSource == null || readmissionSource.session === session && receiptMembershipFactory == null)
             val useCold = producer != null && stockCodec != null && session.hasDataWorkspace &&
-                (session.original.record.parent?.commandSequence ?: 0L) > RuntimeHistoryColdMemory.MAX_COMMANDS
+                ((session.original.record.parent?.commandSequence ?: 0L) > RuntimeBusinessHistoryJoin.MAX_COMMANDS ||
+                    session.exceedsCommandCaptureLimits(
+                        RuntimeBusinessHistoryJoin.MAX_COMMANDS, RuntimeBusinessHistoryJoin.MAX_VERSIONS))
             historyShapeV2(receiptMembershipFactory == null || producer?.retailCustomerReceiptEventClassifier != null && stockCodec != null)
             val memory = if (useCold || receiptMembershipFactory != null) RuntimeHistoryColdMemory() else null
             val budget = if (useCold) RuntimeHistoryColdScanMemory.open(session, checkNotNull(memory)) else null
@@ -3815,7 +4143,8 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             }
             val scanner = try {
                 RuntimeHistoryScanner(session, producer = producer, stockCodec = stockCodec, coldScanMemory = budget,
-                    receiptMembershipBuilder = membership, receiptMembershipMemory = memory)
+                    receiptMembershipBuilder = membership, receiptMembershipMemory = memory,
+                    readmissionSource = readmissionSource)
             } catch (failure: Throwable) {
                 withContext(NonCancellable) {
                     try { membership?.abort() } catch (cleanup: Throwable) {
@@ -3872,7 +4201,13 @@ internal class RuntimeHistoryReadSelection(
     val firstChild: LocalInstallationCompletedChildFactsV2,
     holds: Set<RuntimeHistoryReadHold>,
     val recordDigest: PayloadDigest,
-    val retailCustomerReceiptMembership: RuntimeRetailCustomerReceiptMembershipSeed? = null,
+    val retailCustomerReceiptMembership: RuntimeRetailCustomerReceiptMembershipSeed?,
+    val sourceAnchors: RuntimeHistorySourceAnchors?,
+    val retailCustomerReceiptCrosswalk: RuntimeRetailCustomerReceiptAuditedSummary?,
+    val accountCount: Long,
+    val admissionCount: Long,
+    val observedPendingChild: NativeHistoryRecordedHeadV2?,
+    val heldFinitePurchaseApprovalSource: RuntimeHistoryHeldSourceSnapshot? = null,
 ) {
     private val unresolved = holds.toSet()
     val holds: Set<RuntimeHistoryReadHold> get() = unresolved.toSet()

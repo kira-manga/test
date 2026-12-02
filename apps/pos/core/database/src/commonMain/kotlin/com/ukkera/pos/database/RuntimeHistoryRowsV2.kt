@@ -74,7 +74,8 @@ internal data class RuntimeHistoryEventRowV2(
     val header: ByteArray,
 ) {
     init { requireShape() }
-    fun requireShape() {
+    fun requireShape() { checkedHeader() }
+    fun checkedHeader(): RuntimeHistoryEventHeaderV2 {
         historyParentV2(parentKind, parentSequence, sequence); historyIdV2(transactionId)
         historyDigestV2(parentDigest); historyDigestV2(eventDigest)
         historyShapeV2(changeCount >= 0 && chunkCount > 0 && payloadBytes > 0 && encodedBytes > 0 && header.isNotEmpty())
@@ -87,6 +88,7 @@ internal data class RuntimeHistoryEventRowV2(
             decoded.parentSequence == parentSequence && decoded.parentDigest.value == parentDigest && decoded.changeCount == changeCount &&
             decoded.chunkCount == chunkCount && decoded.payloadBytes() == payloadBytes)
         historyShapeV2(encodedBytes >= header.size.toLong() + 4 + payloadBytes)
+        return decoded
     }
     override fun toString(): String = "RuntimeHistoryEventRowV2([REDACTED])"
 }
@@ -168,6 +170,26 @@ internal data class RuntimeHistoryChunkRowV2(val sequence: Long, val ordinal: In
         historyCapacityV2(ordinal < RuntimeHistoryProfileV2.MAX_EVENT_CHUNKS && bytes.size <= RuntimeHistoryProfileV2.MAX_CHUNK_BYTES)
     }
     override fun toString(): String = "RuntimeHistoryChunkRowV2([REDACTED])"
+}
+
+/** Same-transaction state nodes are authenticated by the settled checkpoint root. */
+@Entity(tableName = "runtime_history_state_node_v1")
+internal data class RuntimeHistoryStateNodeRow(
+    @PrimaryKey val location: ByteArray,
+    val digest: String,
+    val bytes: ByteArray,
+) {
+    override fun toString(): String = "RuntimeHistoryStateNodeRow([REDACTED])"
+}
+
+/** Fixed slot for the last driver-submitted ordinary recovery witness. */
+@Entity(tableName = "runtime_history_ordinary_commit_witness_v1")
+internal data class RuntimeHistoryOrdinaryCommitWitnessRow(
+    @PrimaryKey val singleton: Int,
+    val sequence: Long,
+    val bytes: ByteArray,
+) {
+    override fun toString(): String = "RuntimeHistoryOrdinaryCommitWitnessRow([REDACTED])"
 }
 
 /** Derived index only; scanner must cross-check the immutable stream and actual current row. */

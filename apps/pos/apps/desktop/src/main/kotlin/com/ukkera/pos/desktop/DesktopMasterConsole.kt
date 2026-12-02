@@ -33,6 +33,9 @@ import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
+import com.ukkera.pos.security.LocalMasterSdkProfileV1
+import com.ukkera.pos.security.LocalTrainingCompositionSlot
+import com.ukkera.pos.security.LocalTrainingSdkProfileV1
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -43,7 +46,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 internal fun DesktopMasterConsole(composition: DesktopClientComposition, language: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit, window: java.awt.Window,
+    onLanguageChange: (AppLanguage) -> Unit, window: java.awt.Window, slot: LocalTrainingCompositionSlot?,
     onRuntime: (UkkeraRuntime?) -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var attempt by remember { mutableIntStateOf(0) }
@@ -54,7 +57,10 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
         employee = false
         unavailable = false
         controller = withContext(Dispatchers.IO) {
-            runCatching { DesktopRemoteSetupController.connect(openMasterConsole(), composition.pairingDocuments, scope) }.getOrNull()
+            runCatching {
+                val profile = slot?.let(::LocalTrainingSdkProfileV1) ?: LocalMasterSdkProfileV1
+                DesktopRemoteSetupController.connectMaster(openMasterConsole(slot), composition.pairingDocuments, scope, profile)
+            }.getOrNull()
         }
         unavailable = controller == null
     }
@@ -128,8 +134,8 @@ private fun MacServiceAgentActions(language: AppLanguage, onBeforeChange: () -> 
     }
 }
 
-private fun openMasterConsole(): DesktopSetupIpcConnection = when {
-    Platform.isWindows() -> DesktopSetupWindowsPipe.connect(DesktopWindowsPackageIdentity.TEST.target().packageFamilyName)
-    Platform.isMac() -> DesktopSetupUnixIpc.connect(DesktopMasterServiceHost.macConsoleDirectory())
+private fun openMasterConsole(slot: LocalTrainingCompositionSlot?): DesktopSetupIpcConnection = when {
+    Platform.isWindows() -> DesktopSetupWindowsPipe.connect(DesktopWindowsPackageIdentity.TEST.target().packageFamilyName, slot)
+    Platform.isMac() -> DesktopSetupUnixIpc.connect(DesktopMasterServiceHost.macConsoleDirectory(slot))
     else -> error("No desktop Master service on this platform")
 }

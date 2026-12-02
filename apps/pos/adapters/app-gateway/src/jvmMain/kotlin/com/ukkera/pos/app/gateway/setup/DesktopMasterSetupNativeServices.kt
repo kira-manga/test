@@ -404,6 +404,12 @@ public class DesktopMasterSetupNativeServices(
             nextPolicy: ActivatedLocalPolicy): LocalProvisioningStatus = value.lookupEmployeePolicy(approval, nextPolicy)
         override suspend fun retainedDevicePairings(): LocalCompanyAuthorityResult<List<LocalDevicePairingReference>> =
             value.retainedDevicePairings()
+        override suspend fun prepareDeviceReadmissionData(requestId: DomainId, retiredDeviceId: DomainId,
+            identity: LocalDevicePairingSdkIdentityV2, mode: com.ukkera.pos.security.LocalDeviceReadmissionModeV1):
+            LocalCompanyAuthorityResult<com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1> =
+            value.prepareDeviceReadmissionData(requestId, retiredDeviceId, identity, mode)
+        override suspend fun prepareDeviceReadmission(requested: com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1):
+            LocalCompanyAuthorityResult<LocalDevicePairingAction> = value.prepareDeviceReadmission(requested)
         override suspend fun prepareSdkBoundDevicePairing(requestId: DomainId, sdkIdentity: LocalDevicePairingSdkIdentityV2):
             LocalCompanyAuthorityResult<LocalDevicePairingAction> = value.prepareSdkBoundDevicePairing(requestId, sdkIdentity)
         override suspend fun proveDevicePairingTarget(action: LocalDevicePairingAction,

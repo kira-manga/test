@@ -6,6 +6,8 @@ import com.ukkera.pos.types.DomainId
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /** Isolated READ bridge on the ACTUAL original Room owner/DAO/native protection key.
  * No second security store/source/authority, admission effect, password session or endpoint.
@@ -15,8 +17,11 @@ internal class RoomSelfOwnedDevicePairings(
     private val owner: RoomRuntimeHistoryOwner,
     private val custody: SelfOwnedNativeHistoryCustody,
     val native: LocalCompanyDevicePairings,
+    private val historyProducer: RuntimeHistoryBusinessProducer?,
+    private val stockProjection: StockCanonicalProjectionV2?,
 ) {
     private val actualSecurity = custody.runtimeSecurity
+    private var readmissionHistorySource: NativeDeviceReadmissionHistoryReadV1? = null
     init {
         check(owner.database.runtimeHistoryOwner === owner && native.belongsTo(custody) &&
             actualSecurity.storageKey.keyId == owner.originalRecord.record.allocation.coordinates.storageKeyId)
@@ -34,16 +39,17 @@ internal class RoomSelfOwnedDevicePairings(
         check(owner.operational && target.admission.scope == owner.originalScope)
         val master = if (sdkIdentity == null) null else {
             val record = owner.originalRecord.record
-            check(record.recordFormat == SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT)
+            check(record.recordFormat >= SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT)
             checkNotNull(record.masterSdkOriginal)
         }
-        val requested = readProtected { transaction ->
+        val requested = readProtected { transaction, _ ->
             val serviceAdmission = ProtectedLocalSecurityCodec.encodeAdmission(target.admission)
             try {
                 val census = qualifyAbsent(transaction, requestId, target, sdkIdentity)
                 captureDefinition(requestId, target, serviceAdmission, census, sdkIdentity, master)
             } finally { serviceAdmission.fill(0) }
         }
+        qualifyInitialCensusHistoryIfNeeded(requested)
         // This is the ACTUAL post-no-child/outer/task-drain settled original, not a caller cut.
         val original = owner.originalRecord
         check(owner.operational && original.record.pending == null)
@@ -79,7 +85,7 @@ internal class RoomSelfOwnedDevicePairings(
         // Terminal DATA records only the old original's no-signature fate. Do not require
         // an unchanged historical census/request-absence cut or cancel a current row.
         // A later fresh preparation independently performs its actual current census.
-        readProtected { transaction ->
+        readProtected { transaction, _ ->
             transaction.ensureAuthorizationHealthy(); transaction.requireAdministrationWriteCount(0)
         }
         check(owner.operational && owner.originalRecord.record.pending == null)
@@ -89,7 +95,14 @@ internal class RoomSelfOwnedDevicePairings(
     private suspend fun qualifyRetained(requested: LocalDevicePairingDefinition) {
         currentCoroutineContext().ensureActive()
         check(owner.operational && requested.request.scope == owner.originalScope)
-        readProtected { transaction ->
+        if (requested.readmission != null) {
+            // Re-establish actual complete current-source qualification before target
+            // proof and fresh head consent. Native independently recaptures the exact
+            // keeper origin/census and checks this cut before/after actual root signing.
+            qualifyReadmissionHistorySource(historyProducer, stockProjection)
+            return
+        }
+        readProtected { transaction, _ ->
             val census = qualifyAbsent(transaction, requested.request.requestId, requested.target, requested.sdkIdentity)
             val service = ProtectedLocalSecurityCodec.encodeAdmission(requested.admission)
             val retainedService = requested.copyCanonicalServiceAdmission()
@@ -102,6 +115,7 @@ internal class RoomSelfOwnedDevicePairings(
                 finally { fresh.fill(0); retained.fill(0) }
             } finally { service.fill(0); retainedService.fill(0) }
         }
+        qualifyInitialCensusHistoryIfNeeded(requested)
     }
 
     private suspend fun qualifyAbsent(transaction: RoomLocalSecurityTransaction, requestId: DomainId,
@@ -134,7 +148,120 @@ internal class RoomSelfOwnedDevicePairings(
 
     /** Same production transaction/codec boundary, with no store or accepting source creation.
      * Every entrance/finalization/close is joined to the registered original history frame. */
-    private suspend fun <T> readProtected(block: suspend (RoomLocalSecurityTransaction) -> T): T {
+    /** Actual native selection and actual Room codec census must agree on the same loan.
+     * This returns DATA after normal outer settlement, not a readmission permit or proof
+     * of historical origin/withdrawal. The separate native approval must establish those. */
+    internal suspend fun readAdmissionDataForReadmission(): NativeDeviceAdmissionReadV1 = readProtected { transaction, frame ->
+        val expected = transaction.readAdmissions(owner.originalScope).sortedBy { it.deviceId.value }
+        val actual = custody.readDeviceAdmissionsForReadmission(frame)
+        val rows = actual.admissions
+        if (rows.size != expected.size) transaction.refuse()
+        rows.zip(expected).forEach { (a, b) ->
+            val nativeBytes = LocalDeviceAdmissionPlaintextCodecV1.encode(a)
+            val roomBytes = ProtectedLocalSecurityCodec.encodeAdmission(b)
+            try { if (!nativeBytes.contentEquals(roomBytes)) transaction.refuse() }
+            finally { nativeBytes.fill(0); roomBytes.fill(0) }
+        }
+        transaction.ensureAuthorizationHealthy(); transaction.requireAdministrationWriteCount(0)
+        actual
+    }
+
+    /** Builds review DATA only, from the actual keeper and same-owner current census.
+     * Fresh target/head authority and typed readmission effects are separate stages. */
+    internal suspend fun prepareReadmissionData(requestId: DomainId, retiredDeviceId: DomainId,
+        sdk: LocalDevicePairingSdkIdentityV2, mode: LocalDeviceReadmissionModeV1):
+        LocalCompanyAuthorityResult<LocalDeviceReadmissionDefinitionV1> {
+        val read = readAdmissionDataForReadmission()
+        return owner.serialPublicationLoan {
+            val selected = native.readReadmissionOriginData(read, retiredDeviceId)
+            if (selected !is LocalCompanyAuthorityResult.Value) {
+                check(selected is LocalCompanyAuthorityResult.Unavailable)
+                return@serialPublicationLoan selected
+            }
+            val before = read.admissions.singleOrNull { it.deviceId == retiredDeviceId }
+                ?: return@serialPublicationLoan LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, SelfOwnedInstallationFailureV1.CONFLICT)
+            try { LocalCompanyAuthorityResult.Value(LocalDeviceReadmissionDefinitionV1.capture(requestId,
+                mode, selected.value, before, sdk, read.admissions)) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: IllegalArgumentException) { LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, SelfOwnedInstallationFailureV1.INVALID_INPUT) }
+        }
+    }
+
+    /** Exhaustive existing native physical traversal AND shared semantic replay on the
+     * same current writer. No fake historical view or caller-selected source is used.
+     * Only a normally completed zero-write outer loan may return this source cut. */
+    internal suspend fun qualifyReadmissionHistorySource(producer: RuntimeHistoryBusinessProducer?,
+        stock: StockCanonicalProjectionV2?): OriginalNativeHistorySnapshot {
+        readmissionHistorySource = null
+        val source = readProtected { transaction, frame ->
+            try {
+                val actual = custody.readDeviceAdmissionsForReadmission(frame)
+                val ordinary = transaction.readAdmissions(owner.originalScope).sortedBy { it.deviceId.value }
+                check(actual.admissions.size == ordinary.size)
+                actual.admissions.zip(ordinary).forEach { (native, room) ->
+                    val a = LocalDeviceAdmissionPlaintextCodecV1.encode(native)
+                    val b = ProtectedLocalSecurityCodec.encodeAdmission(room)
+                    try { check(a.contentEquals(b)) } finally { a.fill(0); b.fill(0) }
+                }
+                val read = custody.openDeviceReadmissionHistoryRead(actual)
+                var failure: Throwable? = null
+                try {
+                    val selected = RuntimeHistoryScanner.scanReadmissionSource(read, producer, stock)
+                    check(selected.recordDigest == frame.original.recordDigest && selected.holds.isEmpty())
+                    transaction.ensureAuthorizationHealthy(); transaction.requireAdministrationWriteCount(0)
+                    read
+                } catch (caught: Throwable) {
+                    failure = caught
+                    throw caught
+                } finally {
+                    try { withContext(NonCancellable) { read.session.closeOriginalRead() } }
+                    catch (cleanup: Throwable) {
+                        if (failure == null) throw cleanup
+                        if (cleanup !== failure) failure.addSuppressed(cleanup)
+                    }
+                }
+            } catch (failure: Throwable) {
+                try { reportRuntimeHistoryLoanFailure(failure) } catch (_: Throwable) { }
+                throw failure
+            }
+        }
+        return owner.serialPublicationLoan { loan ->
+            val original = custody.reobserveDeviceReadmissionHistoryRead(source)
+            check(owner.operational && original.record.pending == null &&
+                original.recordDigest == loan.original.recordDigest && original.lifetimeId == loan.original.lifetimeId)
+            readmissionHistorySource = source
+            original
+        }
+    }
+
+    internal suspend fun prepareReadmission(requested: LocalDeviceReadmissionDefinitionV1):
+        LocalCompanyAuthorityResult<LocalDevicePairingAction> {
+        check(owner.operational && requested.request.scope == owner.originalScope)
+        qualifyReadmissionHistorySource(historyProducer, stockProjection)
+        val source = checkNotNull(readmissionHistorySource)
+        return owner.serialPublicationLoan { loan ->
+            native.prepareReadmission(LocalDevicePairingDefinition.captureReadmission(requested), source, loan.original)
+        }
+    }
+
+    /** Re-run the installed whole producer on the actual current owner immediately
+     * before consumption; a previous approval or source DATA is not a cached grant. */
+    internal suspend fun qualifyReadmissionForConsumption(requested: LocalDevicePairingDefinition) {
+        check(owner.operational && requested.readmission != null && requested.request.scope == owner.originalScope)
+        qualifyReadmissionHistorySource(historyProducer, stockProjection)
+    }
+
+    /** Initial admission after another device changed needs the same whole native
+     * history source; current rows or the approval's census alone cannot supply it. */
+    internal suspend fun qualifyInitialCensusHistoryIfNeeded(requested: LocalDevicePairingDefinition) {
+        check(owner.operational && requested.readmission == null && requested.request.scope == owner.originalScope)
+        if (requested.retainedAdmissions.any { it.revision.value != 0L || !it.admitted })
+            qualifyReadmissionHistorySource(historyProducer, stockProjection)
+    }
+
+    private suspend fun <T> readProtected(block: suspend (RoomLocalSecurityTransaction, SelfOwnedNativeRoomFrame) -> T): T {
         currentCoroutineContext().ensureActive()
         check(owner.operational && owner.database.runtimeHistoryOwner === owner && native.belongsTo(custody))
         val database = owner.database
@@ -150,7 +277,7 @@ internal class RoomSelfOwnedDevicePairings(
                 try {
                     val result = localSecurityBody {
                         transaction.ensureCurrent(); transaction.requireAdministrationWriteCount(0)
-                        val captured = block(transaction)
+                        val captured = block(transaction, history.native)
                         transaction.requireAdministrationWriteCount(0)
                         transaction.finishNormalReturn()
                         captured

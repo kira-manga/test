@@ -106,6 +106,12 @@ public class LocalMasterRpcPeerRegistration internal constructor(
         session: RpcApplicationSession, original: LocalEmployeePrincipal): Boolean =
         registry.retainResourceApplicationSession(this, epoch, session, original)
 
+    /** A new query scope stages denial metadata, then this registry performs a fresh
+     * protected native principal read. No caller-supplied currentness or permission. */
+    public suspend fun retainVerifiedQueryApplicationSession(credentials: LocalGatewayCredentials,
+        session: RpcApplicationSession, peer: LocalMasterRpcRegisteredPeer, original: LocalEmployeePrincipal): Boolean =
+        registry.retainVerifiedQueryApplicationSession(this, credentials, session, peer, original)
+
     /** Private Host exchange only: exact admitted device, not a supplied employee identity. */
     public suspend fun retainAuthenticationExchangeSession(epoch: LocalMasterRpcSessionEpoch,
         session: RpcApplicationSession, peer: LocalMasterRpcRegisteredPeer): Boolean =
@@ -274,7 +280,14 @@ internal class LocalMasterRpcPeerRegistry(
     internal suspend fun retainApplicationSession(token: LocalMasterRpcPeerRegistration,
         epoch: LocalMasterRpcSessionEpoch, session: RpcApplicationSession, original: LocalEmployeePrincipal): Boolean {
         currentCoroutineContext().ensureActive()
-        if (!ownsCurrent(token) || original.scope != owner.originalScope) return false
+        if (!ownsCurrent(token)) {
+            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.RESOURCE_REGISTRATION_DENIED, null)
+            return false
+        }
+        if (original.scope != owner.originalScope) {
+            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.RESOURCE_IDENTITY_CONFLICT, null)
+            return false
+        }
         val identity = LocalMasterRpcSessionIdentity(original.scope, original.actorId, original.deviceId,
             original.sessionId, original.sessionGeneration, original.admissionRevision, original.authenticationPurpose)
         val retained = sessionFence.retainApplicationSession(token, epoch, session, identity)
@@ -285,12 +298,41 @@ internal class LocalMasterRpcPeerRegistry(
     internal suspend fun retainResourceApplicationSession(token: LocalMasterRpcPeerRegistration,
         epoch: LocalMasterRpcSessionEpoch, session: RpcApplicationSession, original: LocalEmployeePrincipal): Boolean {
         currentCoroutineContext().ensureActive()
-        if (!ownsCurrent(token) || original.scope != owner.originalScope) return false
+        if (!ownsCurrent(token)) {
+            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.RESOURCE_REGISTRATION_DENIED, null)
+            return false
+        }
+        if (original.scope != owner.originalScope) {
+            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.RESOURCE_IDENTITY_CONFLICT, null)
+            return false
+        }
         val identity = LocalMasterRpcSessionIdentity(original.scope, original.actorId, original.deviceId,
             original.sessionId, original.sessionGeneration, original.admissionRevision, original.authenticationPurpose)
         val retained = sessionFence.retainResourceApplicationSession(token, epoch, session, identity)
         currentCoroutineContext().ensureActive()
         return retained && ownsCurrent(token)
+    }
+
+    internal suspend fun retainVerifiedQueryApplicationSession(token: LocalMasterRpcPeerRegistration,
+        credentials: LocalGatewayCredentials, session: RpcApplicationSession,
+        peer: LocalMasterRpcRegisteredPeer, original: LocalEmployeePrincipal): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!ownsCurrent(token) || peer.registry !== this || !peer.isCurrent() ||
+            credentials.connectionId != peer.nativePeer.connectionId || session.peer != peer.physicalSession.peer.fingerprint ||
+            original.scope != owner.originalScope || original.scope != peer.nativePeer.scope ||
+            original.deviceId != peer.nativePeer.deviceId || original.authenticationPurpose != AuthenticationPurpose.INTERACTIVE) return false
+        val candidate = LocalMasterRpcSessionIdentity(original.scope, original.actorId, original.deviceId,
+            original.sessionId, original.sessionGeneration, original.admissionRevision, original.authenticationPurpose)
+        if (!sessionFence.prepareResourceApplicationSession(token, session, candidate)) return false
+        // Earlier mutations have settled before this actual writer-owned native read;
+        // later relevant mutations select and retire the candidate before their writes.
+        val fresh = authenticateResourceBinding(token, credentials)?.consume(credentials)?.first ?: return false
+        val verified = LocalMasterRpcSessionIdentity(fresh.scope, fresh.actorId, fresh.deviceId,
+            fresh.sessionId, fresh.sessionGeneration, fresh.admissionRevision, fresh.authenticationPurpose)
+        if (!ownsCurrent(token) || !peer.isCurrent() || verified != candidate) return false
+        val completed = sessionFence.completeResourceApplicationSession(token, session, verified)
+        currentCoroutineContext().ensureActive()
+        return completed && ownsCurrent(token) && peer.isCurrent()
     }
 
     internal suspend fun existingIdentitySessionCurrent(token: LocalMasterRpcPeerRegistration,

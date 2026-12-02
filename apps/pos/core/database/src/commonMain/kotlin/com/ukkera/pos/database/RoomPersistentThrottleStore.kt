@@ -165,53 +165,55 @@ internal class RoomPersistentThrottleStore private constructor(
         after: suspend (RoomLocalSecurityTransaction, T) -> Unit = { _, _ -> },
     ): T = try { store.transaction { transaction ->
         if (!transaction.belongsTo(captured.database)) transaction.refuse()
-        val dependencies = validateCaptured(transaction)
-        // Real protected reads on this same loan; no test store or caller state supplies the
-        // before/after values. Legacy unowned fixtures retain their original write behavior.
-        val beforeAccount = if (dependencies != null) transaction.readThrottle(captured.accountKey) ?: transaction.refuse() else null
-        val beforeDevice = if (dependencies != null) transaction.readThrottle(captured.deviceKey) ?: transaction.refuse() else null
-        if (expectedAttempt != null) {
-            for (key in listOf(captured.accountKey, captured.deviceKey)) {
-                val pending = transaction.readThrottle(key)?.activeAttempt
-                // Null/different IDs keep the original helper's STALE behavior. A reused same
-                // ID with a newer start must not be cleared by a still-outstanding old verifier.
-                // Revisions/failures can legitimately differ/change and are NOT frozen here.
-                if (pending?.attemptId == expectedAttempt.attemptId && pending != expectedAttempt) transaction.refuse()
+        transaction.withCurrentFrameAuthReads {
+            val dependencies = validateCaptured(transaction)
+            // Real protected reads on this same loan; no test store or caller state supplies the
+            // before/after values. Legacy unowned fixtures retain their original write behavior.
+            val beforeAccount = if (dependencies != null) transaction.readThrottle(captured.accountKey) ?: transaction.refuse() else null
+            val beforeDevice = if (dependencies != null) transaction.readThrottle(captured.deviceKey) ?: transaction.refuse() else null
+            if (expectedAttempt != null) {
+                for (key in listOf(captured.accountKey, captured.deviceKey)) {
+                    val pending = transaction.readThrottle(key)?.activeAttempt
+                    // Null/different IDs keep the original helper's STALE behavior. A reused same
+                    // ID with a newer start must not be cleared by a still-outstanding old verifier.
+                    // Revisions/failures can legitimately differ/change and are NOT frozen here.
+                    if (pending?.attemptId == expectedAttempt.attemptId && pending != expectedAttempt) transaction.refuse()
+                }
             }
-        }
-        val restricted = object : ThrottleTransaction {
-            private fun requireKey(key: ThrottleKey) {
-                if (key != captured.accountKey && key != captured.deviceKey) transaction.refuse()
-            }
+            val restricted = object : ThrottleTransaction {
+                private fun requireKey(key: ThrottleKey) {
+                    if (key != captured.accountKey && key != captured.deviceKey) transaction.refuse()
+                }
 
-            override suspend fun read(key: ThrottleKey): PersistentThrottleState? {
-                requireKey(key)
-                return transaction.readThrottle(key)
-            }
+                override suspend fun read(key: ThrottleKey): PersistentThrottleState? {
+                    requireKey(key)
+                    return transaction.readThrottle(key)
+                }
 
-            override suspend fun replace(expectedRevision: Revision, state: PersistentThrottleState): Boolean {
-                requireKey(state.key)
-                return transaction.replaceThrottle(expectedRevision, state)
+                override suspend fun replace(expectedRevision: Revision, state: PersistentThrottleState): Boolean {
+                    requireKey(state.key)
+                    return transaction.replaceThrottle(expectedRevision, state)
+                }
             }
-        }
-        val result = block(restricted)
-        if (dependencies != null) {
-            val denial = when (result) {
-                is ThrottleReservation.Allowed -> { check(invocation.outcome == null); null }
-                is ThrottleReservation.Denied -> { check(invocation.outcome == null); result.reason }
-                is ThrottleCompletion.Persisted -> { check(invocation.outcome == result.outcome); null }
-                is ThrottleCompletion.Denied -> { check(invocation.outcome != null); result.reason }
-                else -> transaction.refuse()
+            val result = block(restricted)
+            if (dependencies != null) {
+                val denial = when (result) {
+                    is ThrottleReservation.Allowed -> { check(invocation.outcome == null); null }
+                    is ThrottleReservation.Denied -> { check(invocation.outcome == null); result.reason }
+                    is ThrottleCompletion.Persisted -> { check(invocation.outcome == result.outcome); null }
+                    is ThrottleCompletion.Denied -> { check(invocation.outcome != null); result.reason }
+                    else -> transaction.refuse()
+                }
+                transaction.historyThrottle(RuntimeThrottleEvidenceV1.capture(invocation, captured.policy, dependencies,
+                    checkNotNull(beforeAccount), checkNotNull(beforeDevice),
+                    transaction.readThrottle(captured.accountKey) ?: transaction.refuse(),
+                    transaction.readThrottle(captured.deviceKey) ?: transaction.refuse(), denial))
             }
-            transaction.historyThrottle(RuntimeThrottleEvidenceV1.capture(invocation, captured.policy, dependencies,
-                checkNotNull(beforeAccount), checkNotNull(beforeDevice),
-                transaction.readThrottle(captured.accountKey) ?: transaction.refuse(),
-                transaction.readThrottle(captured.deviceKey) ?: transaction.refuse(), denial))
+            // Issuance/approval finalizers can supersede the throttle purpose, never the opposite.
+            // Mixed-write events do not receive throttle-only startup admission.
+            after(transaction, result)
+            result
         }
-        // Issuance/approval finalizers can supersede the throttle purpose, never the opposite.
-        // Mixed-write events do not receive throttle-only startup admission.
-        after(transaction, result)
-        result
     } } catch (uncertain: RoomLocalStorageUncertain) {
         storageUncertain = true
         throw uncertain
@@ -253,29 +255,31 @@ internal class RoomPersistentThrottleStore private constructor(
             attemptId: DomainId,
             configuration: LocalAuthConfiguration? = null,
         ): RoomPersistentThrottleStore? = store.transaction { transaction ->
-            val current = transaction.readProtectedAccount(scope, actorId) ?: return@transaction null
-            val account = current.state
-            val policy = transaction.readPolicy(scope, actorId) ?: return@transaction null
-            val admission = transaction.readAdmission(scope, deviceId) ?: return@transaction null
-            if (!account.enabled || current.credential == null || !admission.admitted ||
-                account.revision.value == Long.MAX_VALUE || account.generation.value == Long.MAX_VALUE
-            ) return@transaction null
-            val accountKey = ThrottleKey(scope, actorId, ThrottleDimension.Account)
-            val deviceKey = ThrottleKey(scope, actorId, ThrottleDimension.Device(deviceId))
-            // Unequal bucket revisions/failure counts are legitimate; never normalize them.
-            if (transaction.readThrottle(accountKey) == null || transaction.readThrottle(deviceKey) == null) {
-                return@transaction null
+            transaction.withSettledAuthReads {
+                val current = transaction.readProtectedAccount(scope, actorId) ?: return@withSettledAuthReads null
+                val account = current.state
+                val policy = transaction.readPolicy(scope, actorId) ?: return@withSettledAuthReads null
+                val admission = transaction.readAdmission(scope, deviceId) ?: return@withSettledAuthReads null
+                if (!account.enabled || current.credential == null || !admission.admitted ||
+                    account.revision.value == Long.MAX_VALUE || account.generation.value == Long.MAX_VALUE
+                ) return@withSettledAuthReads null
+                val accountKey = ThrottleKey(scope, actorId, ThrottleDimension.Account)
+                val deviceKey = ThrottleKey(scope, actorId, ThrottleDimension.Device(deviceId))
+                // Unequal bucket revisions/failure counts are legitimate; never normalize them.
+                if (transaction.readThrottle(accountKey) == null || transaction.readThrottle(deviceKey) == null) {
+                    return@withSettledAuthReads null
+                }
+                if (configuration != null) {
+                    val currentConfiguration = transaction.readAuthConfiguration(scope, actorId) ?: return@withSettledAuthReads null
+                    if (configuration.scope != scope || configuration.actorId != actorId || configuration.revision != currentConfiguration.revision ||
+                        configuration.login != currentConfiguration.login || configuration.tokens != currentConfiguration.tokens) return@withSettledAuthReads null
+                }
+                RoomPersistentThrottleStore(store, CapturedThrottleDependencies(
+                    store.database, scope, actorId, deviceId, attemptId,
+                    account.revision, account.generation, current.credentialRevision,
+                    policy.revision, admission.revision, policy.throttlePolicy, accountKey, deviceKey, checkNotNull(current.credential), configuration,
+                ))
             }
-            if (configuration != null) {
-                val currentConfiguration = transaction.readAuthConfiguration(scope, actorId) ?: return@transaction null
-                if (configuration.scope != scope || configuration.actorId != actorId || configuration.revision != currentConfiguration.revision ||
-                    configuration.login != currentConfiguration.login || configuration.tokens != currentConfiguration.tokens) return@transaction null
-            }
-            RoomPersistentThrottleStore(store, CapturedThrottleDependencies(
-                store.database, scope, actorId, deviceId, attemptId,
-                account.revision, account.generation, current.credentialRevision,
-                policy.revision, admission.revision, policy.throttlePolicy, accountKey, deviceKey, checkNotNull(current.credential), configuration,
-            ))
         }
     }
 }

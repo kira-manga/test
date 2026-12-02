@@ -529,7 +529,8 @@ internal class LocalRpcMasterSessionIngress(
             return null
         } finally {
             trace.finish()
-            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure)
+            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure ?:
+                if (stage == LocalMasterRpcReadStage.RESOURCE_RETENTION) Throwable() else null)
             bearer?.destroy()
             withContext(NonCancellable) {
                 unretained?.let { binding ->
@@ -681,7 +682,8 @@ internal class LocalRpcMasterSessionIngress(
         catch (failure: Exception) { diagnosticFailure = failure; currentCoroutineContext().ensureActive(); return null }
         finally {
             trace.finish()
-            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure)
+            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure ?:
+                if (stage == LocalMasterRpcReadStage.RESOURCE_RETENTION) Throwable() else null)
             bearer?.destroy()
             withContext(NonCancellable) {
                 unretained?.let { binding ->
@@ -727,8 +729,6 @@ internal class LocalRpcMasterSessionIngress(
             if (isRetired() || !changesProcedure(profile, procedure) || selections.size !in 1..32 ||
                 selections.sumOf { it.payload.size.toLong() } > 65_536) return null
             discardExpiredEntries()
-            stage = LocalMasterRpcReadStage.SESSION_EPOCH
-            val epoch = registration.captureSessionEpoch() ?: return null
             stage = LocalMasterRpcReadStage.PEER
             val peer = registration.register(context.physicalSession) ?: return null
             if (isRetired() || !peer.isCurrent() || context.peer != context.physicalSession.peer) return null
@@ -778,14 +778,14 @@ internal class LocalRpcMasterSessionIngress(
             }
             stage = LocalMasterRpcReadStage.ORIGINAL_BINDING
             val original = binding.originalIdentityFor(base) ?: return null
-            // Only a new resource enters the census under this captured epoch. Reused
-            // resources remain continuously fenced; authorizeChangesBusiness below rejoins
-            // the exact retained entry and freshly checks its original and protected query.
-            // Re-registering it would reject an unrelated write during verification even
-            // though that write preserved this actual resource. A retired entry cannot pass
-            // the registry's retained-resource check or be installed again here.
+            // New query resources stage exact denial metadata BEFORE a fresh protected
+            // principal read owned by the registry. Relevant writes retire the candidate;
+            // unrelated writes cannot invalidate that fresh read via a global epoch.
+            // Reused resources remain continuously fenced and the protected query below
+            // still checks current original identity and permissions on its own writer.
             stage = LocalMasterRpcReadStage.RESOURCE_RETENTION
-            if (existing == null && !registration.retainResourceApplicationSession(epoch, base.session, original)) return null
+            if (existing == null && !registration.retainVerifiedQueryApplicationSession(
+                    credentials, base.session, peer, original)) return null
             stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
             val authorization = registration.authorizeChangesBusiness(credentials, profile, selections, peer, base.session)
             val captured = when (authorization.result) {
@@ -833,7 +833,8 @@ internal class LocalRpcMasterSessionIngress(
         catch (failure: Exception) { diagnosticFailure = failure; currentCoroutineContext().ensureActive(); return null }
         finally {
             trace.finish()
-            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure)
+            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure ?:
+                if (stage == LocalMasterRpcReadStage.RESOURCE_RETENTION) Throwable() else null)
             bearer?.destroy()
             withContext(NonCancellable) {
                 unretained?.let { binding ->

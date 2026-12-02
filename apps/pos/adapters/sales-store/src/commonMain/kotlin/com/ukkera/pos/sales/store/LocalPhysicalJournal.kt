@@ -278,8 +278,8 @@ public class LocalPhysicalJournal internal constructor(
                 prior.certificate != null -> if (prior.certificate == projection) LocalPhysicalStartWrite.AlreadyRetained
                     else LocalPhysicalStartWrite.IdentityConflict
                 else -> {
-                    fun deliveryCapacity(): Boolean {
-                        if (readNewActionCapacity() == null) {
+                    fun deliveryCapacity(force: Boolean = true): Boolean {
+                        if (readNewActionCapacity(force = force) == null) {
                             com.ukkera.pos.database.reportLocalMasterRpcReadFailure(
                                 com.ukkera.pos.database.LocalMasterRpcReadStage.PHYSICAL_CLIENT_START_CAPACITY, null)
                             return false
@@ -289,12 +289,12 @@ public class LocalPhysicalJournal internal constructor(
                             com.ukkera.pos.database.LocalMasterRpcReadStage.PHYSICAL_CLIENT_START_FRESHNESS, null)
                         return fresh
                     }
-                    val capacityBefore = deliveryCapacity()
+                    val capacityBefore = deliveryCapacity(force = true)
                     // SQL has already committed. Unavailable future capacity must not suppress
                     // retention of the genuine obligation or mislabel it as historical replay.
                     writeCell(PhysicalJournalCellV1.TRUE_START_CERT, projection)
                     check(readPrimary().certificate == projection)
-                    val capacityAfter = deliveryCapacity()
+                    val capacityAfter = deliveryCapacity(force = false)
                     if (capacityBefore && capacityAfter)
                         LocalPhysicalStartWrite.Fresh(this, projection).also { freshStart = it }
                     else LocalPhysicalStartWrite.Retained
@@ -425,7 +425,7 @@ public class LocalPhysicalJournal internal constructor(
         if (original.certificate != start.certificate || original.actionMayHaveStarted || original.original != null)
             return@write LocalPhysicalJournalWrite.HELD
         writeCell(PhysicalJournalCellV1.ACTION_MAY_HAVE_STARTED, consumedBytes(start.certificate))
-        val consumed = readNewActionCapacity() ?: return@write LocalPhysicalJournalWrite.HELD
+        val consumed = readNewActionCapacity(force = false) ?: return@write LocalPhysicalJournalWrite.HELD
         check(consumed.actionMayHaveStarted && consumed.certificate == start.certificate)
         consumedFresh = start
         LocalPhysicalJournalWrite.RETAINED
@@ -445,18 +445,22 @@ public class LocalPhysicalJournal internal constructor(
 
     /** Existing evidence/certificate custody deliberately does not depend on optional tail cells. */
     internal fun capture(onRetirement: () -> Unit): PhysicalSpoolLease? =
-        captureNative(newAction = false, allocatedOnly = false, onRetirement = onRetirement)
+        captureNative(newAction = false, allocatedOnly = false, onRetirement = onRetirement)?.single()
 
     /** Real complete preallocated capacity, not a receipt/DTO assertion or an arming grant. */
     internal fun captureNewAction(allocatedOnly: Boolean = false, onRetirement: () -> Unit): PhysicalSpoolLease? =
-        captureNative(newAction = true, allocatedOnly = allocatedOnly, onRetirement = onRetirement)
+        captureNative(newAction = true, allocatedOnly = allocatedOnly, onRetirement = onRetirement)?.single()
+
+    internal fun captureNewActionCopies(copies: Int, allocatedOnly: Boolean, onRetirement: () -> Unit): List<PhysicalSpoolLease>? =
+        captureNative(newAction = true, allocatedOnly = allocatedOnly, onRetirement = onRetirement, copies = copies)
 
     internal fun captureForeignResolution(onRetirement: () -> Unit): PhysicalSpoolLease? =
-        captureNative(newAction = false, allocatedOnly = false, onRetirement = onRetirement, foreignResolution = true)
+        captureNative(newAction = false, allocatedOnly = false, onRetirement = onRetirement, foreignResolution = true)?.single()
 
     private fun captureNative(newAction: Boolean, allocatedOnly: Boolean, onRetirement: () -> Unit,
-        foreignResolution: Boolean = false): PhysicalSpoolLease? {
-        var captured: PhysicalSpoolLease? = null
+        foreignResolution: Boolean = false, copies: Int = 1): List<PhysicalSpoolLease>? {
+        check(copies in 1..2 && (copies == 1 || newAction && !foreignResolution))
+        val captured = arrayOfNulls<PhysicalSpoolLease>(copies)
         var transferred = false
         var failure: Throwable? = null
         try {
@@ -474,22 +478,25 @@ public class LocalPhysicalJournal internal constructor(
                     owned.file.force()
                     verifyHeader()
                 }
-                // This reference owns the lease before the enclosing access checks/current
-                // result wrapper run. A wrapper failure cannot bypass the finally cleanup.
-                captured = owned.file.capture(onRetirement) ?: error("physical.journal.lease")
+                // Already-owned captures are immediately in the fixed array before any
+                // access-result/list construction or the next native lease acquisition.
+                for (index in captured.indices) {
+                    captured[index] = owned.file.capture(onRetirement) ?: error("physical.journal.lease")
+                }
                 true
             }
             if (result is PhysicalSpoolAccess.Value && result.value) {
-                val lease = captured ?: error("physical.journal.lease")
+                val leases = captured.map { checkNotNull(it) }
                 transferred = true
-                return lease
+                return leases
             }
             return null
         } catch (caught: Throwable) {
             failure = caught
             throw caught
         } finally {
-            if (!transferred) cleanupUntransferredPhysicalSpoolCapture(captured, onRetirement, failure)
+            if (!transferred) cleanupUntransferredPhysicalSpoolCapture(
+                captured[0], onRetirement, failure, captured.getOrNull(1))
         }
     }
 
@@ -517,12 +524,12 @@ public class LocalPhysicalJournal internal constructor(
                     val value = readCell(cell)
                     check(if (cell == PhysicalJournalCellV1.HEADER) value == StoredBytes(receipt.plan.bytes) else value == null)
                 }
+            } else {
+                readPrimary()
+                owned.file.force()
+                readPrimary()
+                verifyHeader()
             }
-            val first = readPrimary()
-            if (initial != null) check(first.state == LocalPhysicalJournalState.ALLOCATED)
-            owned.file.force()
-            readPrimary()
-            verifyHeader()
             // Do NOT run the legacy all-cell validator here. Optional tail damage is isolated.
             // Fresh work must separately pass captureNewAction, including on this reopen path.
         }
@@ -541,49 +548,73 @@ public class LocalPhysicalJournal internal constructor(
 
     /**
      * NEW-action readiness only, always inside the actual native owner's access. Before accepting,
-     * authenticate all eight cells before and after force: primary phase/identity, vacant linked
-     * resolution and every ACK cell. Reopened ALLOCATED files get the same scrutiny as new ones.
+     * authenticate all eight cells and force the owned file. Reopen the actual header with the
+     * current key and compare each remaining cell with the ciphertext authenticated just before
+     * force. Reopened ALLOCATED files get the same scrutiny as new ones.
      * A damaged/occupied tail returns denial, never an exception that retires healthy primary
      * evidence. Actual required-cell/native/force failures still escape to native owner retirement.
      * No write, reset, repair, adoption or replacement allocation is performed by this check.
      */
-    private fun readNewActionCapacity(): LocalPhysicalOriginalSnapshot? {
+    private fun readNewActionCapacity(force: Boolean = true): LocalPhysicalOriginalSnapshot? {
         if (newActionCapacityDenied) return null
         val before = readPrimary()
         if (before.original != null) return null
         val vacantBefore = readVacantFutureCells()
-        owned.file.force()
-        val after = readPrimary()
-        val vacantAfter = readVacantFutureCells()
+        if (force) owned.file.force()
         verifyHeader()
-        if (!vacantBefore || !vacantAfter || after.original != null || before.certificate != after.certificate ||
-            before.actionMayHaveStarted != after.actionMayHaveStarted) {
+        check(reobserveAuthenticatedCells(PhysicalJournalCapacityRegion.PRIMARY))
+        val vacantAfter = if (vacantBefore) {
+            try { reobserveAuthenticatedCells(PhysicalJournalCapacityRegion.FUTURE) }
+            catch (_: Exception) { false }
+        } else readVacantFutureCells()
+        // An unchanged cell has the same AEAD binding and body as the pre-force authenticator.
+        // Reopening the real header independently proves the current native key before use.
+        verifyHeader()
+        if (!vacantBefore || !vacantAfter) {
             newActionCapacityDenied = true
             freshStart = null
             return null
         }
-        return after
+        return before
     }
 
-    private fun readVacantFutureCells(): Boolean {
-        var vacant = true
-        for (cell in PhysicalJournalCellV1.entries) {
-            if (cell.index < PhysicalJournalCellV1.LINKED_RESOLUTION.index) continue
-            val value = optionalCell(cell)
-            if (value !is OptionalCell.Read || value.body != null) vacant = false
+    private fun reobserveAuthenticatedCells(region: PhysicalJournalCapacityRegion): Boolean =
+        readJournalRegion(region) { encrypted ->
+            val cellBytes = LocalPhysicalJournalFormatV1.CELL_BYTES
+            (region.first.index..region.last.index).all { index ->
+                val offset = (index - region.first.index) * cellBytes
+                val expected = expectedFrames[PhysicalJournalCellV1.entries[index]]
+                encrypted.copyOfRange(offset, offset + cellBytes).withSpoolBytes { sha256(it) == expected }
+            }
         }
-        return vacant
+
+    private fun readVacantFutureCells(): Boolean = try {
+        val region = PhysicalJournalCapacityRegion.FUTURE
+        readJournalRegion(region) { frames ->
+            var vacant = true
+            for (index in region.first.index..region.last.index) {
+                val cell = PhysicalJournalCellV1.entries[index]
+                val value = optionalCell(cell) { readRegionCell(frames, region, cell) }
+                if (value !is OptionalCell.Read || value.body != null) vacant = false
+            }
+            vacant
+        }
+    } catch (_: Exception) {
+        false
     }
 
     private fun readPrimary(): LocalPhysicalOriginalSnapshot {
         verifyHeader()
-        val certificate = readCell(PhysicalJournalCellV1.TRUE_START_CERT)
-        val consumed = readCell(PhysicalJournalCellV1.ACTION_MAY_HAVE_STARTED)
-        val original = readCell(PhysicalJournalCellV1.ORIGINAL)
-        check(certificate != null || consumed == null && original == null)
-        check(consumed != null || original == null)
-        if (consumed != null) check(certificate != null && consumed == consumedBytes(certificate))
-        return LocalPhysicalOriginalSnapshot(receipt, certificate, consumed != null, original, original?.let(::validateOriginal))
+        val region = PhysicalJournalCapacityRegion.PRIMARY
+        return readJournalRegion(region) { frames ->
+            val certificate = readRegionCell(frames, region, PhysicalJournalCellV1.TRUE_START_CERT)
+            val consumed = readRegionCell(frames, region, PhysicalJournalCellV1.ACTION_MAY_HAVE_STARTED)
+            val original = readRegionCell(frames, region, PhysicalJournalCellV1.ORIGINAL)
+            check(certificate != null || consumed == null && original == null)
+            check(consumed != null || original == null)
+            if (consumed != null) check(certificate != null && consumed == consumedBytes(certificate))
+            LocalPhysicalOriginalSnapshot(receipt, certificate, consumed != null, original, original?.let(::validateOriginal))
+        }
     }
 
     private fun verifyHeader() {
@@ -591,14 +622,34 @@ public class LocalPhysicalJournal internal constructor(
         check(header == StoredBytes(receipt.plan.bytes))
     }
 
-    private fun readCell(cell: PhysicalJournalCellV1): StoredBytes? = owned.file.read(cell.offset,
-        LocalPhysicalJournalFormatV1.CELL_BYTES).withSpoolBytes { encrypted ->
+    private fun readCell(cell: PhysicalJournalCellV1): StoredBytes? =
+        owned.file.read(cell.offset, LocalPhysicalJournalFormatV1.CELL_BYTES).withSpoolBytes { encrypted ->
+            authenticateCell(cell, encrypted)
+        }
+
+    /** Native read of the exact region within the live file access. Authentication stays per cell. */
+    private inline fun <T> readJournalRegion(region: PhysicalJournalCapacityRegion, read: (ByteArray) -> T): T =
+        owned.file.readJournalCapacity(region).withSpoolBytes { frames ->
+            check(frames.size == region.byteLength)
+            read(frames)
+        }
+
+    private fun readRegionCell(frames: ByteArray, region: PhysicalJournalCapacityRegion,
+        cell: PhysicalJournalCellV1): StoredBytes? {
+        check(cell.index in region.first.index..region.last.index)
+        val offset = cell.offset - region.first.offset
+        return frames.copyOfRange(offset, offset + LocalPhysicalJournalFormatV1.CELL_BYTES).withSpoolBytes { encrypted ->
+            authenticateCell(cell, encrypted)
+        }
+    }
+
+    private fun authenticateCell(cell: PhysicalJournalCellV1, encrypted: ByteArray): StoredBytes? {
         val digest = sha256(encrypted)
         expectedFrames[cell]?.let { check(it == digest) }
         if (cell == PhysicalJournalCellV1.HEADER) check(digest == receipt.headerDigest)
         val body = journalOpen(owned.cipher, "journal", receipt.plan.digest, cell.index, cell.maximumBody,
             if (cell == PhysicalJournalCellV1.HEADER) null else receipt.headerDigest, encrypted)
-        try {
+        return try {
             if (cell == PhysicalJournalCellV1.HEADER) check(body != null && body.contentEquals(receipt.plan.bytes))
             expectedFrames[cell] = digest
             usedNonces.add(physicalSpoolNonceIdentity(encrypted))
@@ -611,10 +662,10 @@ public class LocalPhysicalJournal internal constructor(
         data object Damaged : OptionalCell
     }
 
-    private fun optionalCell(cell: PhysicalJournalCellV1): OptionalCell {
+    private inline fun optionalCell(cell: PhysicalJournalCellV1, read: () -> StoredBytes? = { readCell(cell) }): OptionalCell {
         check(cell.index >= PhysicalJournalCellV1.LINKED_RESOLUTION.index)
         if (cell in failedOptionalWrites) return OptionalCell.Damaged
-        return try { OptionalCell.Read(readCell(cell)) } catch (_: Exception) { OptionalCell.Damaged }
+        return try { OptionalCell.Read(read()) } catch (_: Exception) { OptionalCell.Damaged }
     }
 
     private fun optionalWrite(cell: PhysicalJournalCellV1, block: () -> Unit): Boolean {

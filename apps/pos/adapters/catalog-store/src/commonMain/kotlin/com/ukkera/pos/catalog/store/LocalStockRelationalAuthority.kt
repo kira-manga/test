@@ -20,6 +20,8 @@ public class LocalStockRelationalAuthority(
         configuration.retainedStockItem(original, skuId)
     override public suspend fun retainedWarehouse(original: RetainedStreamedCommand, warehouseId: DomainId): LocalStockWarehouseAuthority =
         configuration.retainedStockWarehouse(original, warehouseId)
+    override public suspend fun historicalWarehouse(command: RuntimeHistoricalCommand, warehouseId: DomainId): LocalStockWarehouseAuthority? =
+        configuration.historicalStockWarehouse(command, warehouseId)
     override public suspend fun retainedBasis(original: RetainedStreamedCommand, basisId: DomainId): LocalStockReceivingBasis =
         configuration.retainedStockBasis(original, basisId)
     override public suspend fun retainedSerialRegistration(original: RetainedStreamedCommand, serialId: DomainId): LocalStockSerialRegistration? =

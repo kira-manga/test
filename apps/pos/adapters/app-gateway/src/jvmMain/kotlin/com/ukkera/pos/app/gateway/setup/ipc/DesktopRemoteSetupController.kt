@@ -187,6 +187,8 @@ public class DesktopRemoteSetupController private constructor(
     override fun lookupEmployeePolicy(reviewId: DomainId): Unit = call("lookupEmployeePolicy", reviewId)
     override fun finishEmployeePolicy(reviewId: DomainId): Unit = call("finishEmployeePolicy", reviewId)
     override fun openDeviceAdmissions(): Unit = call("openDeviceAdmissions")
+    override fun beginDeviceReadmission(deviceId: DomainId, mode: com.ukkera.pos.security.LocalDeviceReadmissionModeV1): Unit =
+        send(IpcMessage.Command("beginDeviceReadmission", id = deviceId.value, kind = mode.name))
     override fun inspectDeviceAdmission(originalActionId: DomainId): Unit = call("inspectDeviceAdmission", originalActionId)
     override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray): Unit =
         send(IpcMessage.Command("approveDeviceAdmission", id = reviewId.value), headSecret)
@@ -228,7 +230,15 @@ public class DesktopRemoteSetupController private constructor(
     public companion object {
         /** Reads the service hello before returning; any malformed peer is closed. */
         public fun connect(connection: DesktopSetupIpcConnection, documents: LocalSetupPairingDocuments?,
-            scope: CoroutineScope): DesktopRemoteSetupController {
+            scope: CoroutineScope): DesktopRemoteSetupController = connect(connection, documents, scope, expected = null)
+
+        /** The installed Master console binds its explicit mode selection before opening the controller. */
+        public fun connectMaster(connection: DesktopSetupIpcConnection, documents: LocalSetupPairingDocuments?,
+            scope: CoroutineScope, expected: LocalCompositionSdkProfileV1): DesktopRemoteSetupController =
+            connect(connection, documents, scope, expected)
+
+        private fun connect(connection: DesktopSetupIpcConnection, documents: LocalSetupPairingDocuments?,
+            scope: CoroutineScope, expected: LocalCompositionSdkProfileV1?): DesktopRemoteSetupController {
             try {
                 val frame = DesktopSetupIpcWire.read(connection.dataInputOnce())
                 frame.clear()
@@ -238,6 +248,7 @@ public class DesktopRemoteSetupController private constructor(
                     hello.master -> LocalMasterSdkProfileV1
                     else -> null
                 }
+                check(expected == null || hello.master && profile == expected) { "Unexpected Master setup profile" }
                 return DesktopRemoteSetupController(connection, profile, documents, scope, hello.employeeProtocol == 1).also { it.start() }
             } catch (failure: Throwable) { connection.close(); throw failure }
         }

@@ -10,7 +10,10 @@ internal object AndroidRuntimeHistoryStartup {
         class Allocation(val original: OriginalNativeHistorySnapshot): Selection
         class Opened(val owner: RoomRuntimeHistoryOwner): Selection
         class AcknowledgementPending(val original: OriginalNativeHistorySnapshot): Selection
-        class Held(val holds: Set<RuntimeHistoryReadHold>): Selection
+        class Held(
+            val holds: Set<RuntimeHistoryReadHold>,
+            val heldFinitePurchaseApprovalSource: RuntimeHistoryHeldSourceSnapshot? = null,
+        ): Selection
     }
     suspend fun select(platform: SelfOwnedMasterPlatform,custody: SelfOwnedNativeHistoryCustody,
         producer: RuntimeHistoryBusinessProducer? = null, stockCodec: StockCanonicalProjectionV2? = null): Selection {
@@ -22,14 +25,39 @@ internal object AndroidRuntimeHistoryStartup {
                 try { platform.diagnostics.warn("Original history startup held: " +
                     selected.holds.map { it.name }.sorted().joinToString(",")) }
                 catch (_: Throwable) { /* Fixed enum diagnostics never change admission. */ }
+                Selection.Held(selected.holds, selected.heldFinitePurchaseApprovalSource)
+            }
+        }
+    }
+    /** HELD internal settled-checkpoint retail cashier preview; [select] stays the default.
+     * Ready opens the one-shot native driver/Room exactly as the regular route. */
+    suspend fun selectSettledCheckpointRetailCashierPreview(platform: SelfOwnedMasterPlatform,
+        custody: SelfOwnedNativeHistoryCustody, producer: RuntimeHistoryBusinessProducer?,
+        stockCodec: StockCanonicalProjectionV2?): Selection {
+        return when (val selected = RuntimeHistoryStartup.selectSettledCheckpointRetailCashierPreview(custody, producer, stockCodec)) {
+            is RuntimeHistoryStartup.Selection.Ready -> {
+                check(selected.admission.retailCashierPreview)
+                // The service checks the opened owner only after it has taken Room ownership,
+                // so a mismatch still drains and closes the actual pool rather than leaking it.
+                Selection.Opened(openDatabase(platform, custody, selected.admission))
+            }
+            is RuntimeHistoryStartup.Selection.Held -> {
+                try { platform.diagnostics.warn("Original history cashier preview held: " +
+                    selected.holds.map { it.name }.sorted().joinToString(",")) }
+                catch (_: Throwable) { /* Fixed enum diagnostics never change admission. */ }
                 Selection.Held(selected.holds)
             }
+            // The preview selector never returns these; refuse rather than translate.
+            is RuntimeHistoryStartup.Selection.Allocation,
+            is RuntimeHistoryStartup.Selection.AcknowledgementPending -> error("Cashier preview selection unavailable")
         }
     }
     suspend fun openFirst(platform: SelfOwnedMasterPlatform,custody: SelfOwnedNativeHistoryCustody): RoomRuntimeHistoryOwner {
         RuntimeHistoryStartup.requireFirstRoomOpen(custody)
         return openDatabase(platform,custody,null)
     }
+    internal suspend fun openAdmitted(platform: SelfOwnedMasterPlatform, custody: SelfOwnedNativeHistoryCustody,
+        admission: RoomOriginalHistoryAdmission): RoomRuntimeHistoryOwner = openDatabase(platform, custody, admission)
     private suspend fun openDatabase(platform: SelfOwnedMasterPlatform,custody: SelfOwnedNativeHistoryCustody,
         admission: RoomOriginalHistoryAdmission?): RoomRuntimeHistoryOwner {
         try {

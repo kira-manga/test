@@ -51,25 +51,35 @@ public class LocalDevicePairingTargetDescriptor private constructor(canonical: B
     }
 }
 
-/** Complete requested revision-zero admission and protected-census DATA, not authority. */
+/** Complete requested admission and protected-census DATA, not authority. Old profiles
+ * remain revision-zero; only the separate explicit readmission profile can name an UPDATE. */
 public class LocalDevicePairingDefinition private constructor(canonical: ByteArray) {
     private val bytes = canonical.copyOf()
     private val value = NativeDevicePairingWireV1.decodeDefinition(bytes)
     public val request: LocalProvisioningRequest get() = value.request
     public val target: LocalDevicePairingTargetDescriptor get() = value.target
-    public val admission: LocalDeviceAdmission get() = value.target.admission
+    public val admission: LocalDeviceAdmission get() = value.readmission?.admission ?: value.target.admission
     public val retainedAdmissions: List<LocalDeviceAdmission> get() = value.admissions.toList()
     /** Explicit V2 DATA captured before this action. Legacy V1 definitions have none. */
     public val sdkIdentity: LocalDevicePairingSdkIdentityV2? get() = value.sdkIdentity
     /** Additive V3 selection DATA, not an authenticated Master pin. Legacy definitions have none. */
     public val masterSdkOriginal: LocalMasterSdkOriginal? get() = value.masterSdkOriginal
-    public val purpose: String get() = if (sdkIdentity == null) LocalDevicePairingProfileV1.PURPOSE else LocalDevicePairingProfileV2.PURPOSE
+    /** Exact separate request DATA only. Presence does not confer a native effect permit. */
+    public val readmission: LocalDeviceReadmissionDefinitionV1? get() = value.readmission
+    public val purpose: String get() = readmission?.purpose ?:
+        if (sdkIdentity == null) LocalDevicePairingProfileV1.PURPOSE else LocalDevicePairingProfileV2.PURPOSE
     public val definitionDigest: PayloadDigest = sha256(bytes)
     public fun copyCanonicalServiceAdmission(): ByteArray = value.serviceAdmission.copyBytes()
     public fun copyWireBytes(): ByteArray = bytes.copyOf()
     override fun toString(): String = "LocalDevicePairingDefinition([REDACTED])"
 
     public companion object {
+        /** Additive DATA wrapper. A native readmission producer/consumer must still prove
+         * the prior original, actual withdrawal, current census and fresh authority. */
+        public fun captureReadmission(requested: LocalDeviceReadmissionDefinitionV1): LocalDevicePairingDefinition {
+            val bytes = NativeDevicePairingWireV1.encodeDefinition(NativeDevicePairingWireV4.fields(requested))
+            return try { LocalDevicePairingDefinition(bytes) } finally { bytes.fill(0) }
+        }
         /** The actual Room bridge regenerates the existing protected admission codec. */
         public fun capture(requestId: DomainId, target: LocalDevicePairingTargetDescriptor,
             canonicalServiceAdmission: ByteArray, retainedAdmissions: List<LocalDeviceAdmission>): LocalDevicePairingDefinition {
@@ -153,15 +163,31 @@ internal data class DevicePairingTargetFieldsV1(val admission: LocalDeviceAdmiss
 internal data class DevicePairingDefinitionFieldsV1(val request: LocalProvisioningRequest,
     val target: LocalDevicePairingTargetDescriptor, val serviceAdmission: SelfOwnedOctetsV1,
     val admissions: List<LocalDeviceAdmission>, val sdkIdentity: LocalDevicePairingSdkIdentityV2? = null,
-    val masterSdkOriginal: LocalMasterSdkOriginal? = null) {
+    val masterSdkOriginal: LocalMasterSdkOriginal? = null,
+    val readmission: LocalDeviceReadmissionDefinitionV1? = null) {
     init {
         require(request.action == LocalProvisioningAction.ADMIT_DEVICE && request.scope == target.admission.scope &&
             request.targetId == target.admission.deviceId && request.requestId != request.targetId &&
             request.requestId != target.keyId && serviceAdmission.size in 1..ProtectedLocalTable.ADMISSION.maximumPlaintextBytes)
-        require(admissions.size in 1..256 && admissions.all { it.scope == request.scope && it.deviceId != request.targetId } &&
+        require(admissions.size in 1..256 && admissions.all { it.scope == request.scope &&
+            (readmission != null || it.deviceId != request.targetId) } &&
             admissions.map { it.deviceId }.distinct().size == admissions.size && admissions == admissions.sortedBy { it.deviceId.value })
-        require(localDevicePairingRequestV1(request.scope, request.requestId, request.targetId,
+        if (readmission == null) require(localDevicePairingRequestV1(request.scope, request.requestId, request.targetId,
             serviceAdmission.copyBytes()) == request)
+        else {
+            require(request == readmission.request && LocalMasterSdkOriginal.same(masterSdkOriginal, readmission.masterSdkOriginal) &&
+                admissions.size == readmission.retainedAdmissions.size)
+            admissions.zip(readmission.retainedAdmissions).forEach { (a, b) ->
+                require(a.scope == b.scope && a.deviceId == b.deviceId && a.revision == b.revision &&
+                    a.admitted == b.admitted && a.publicKeyIdentifier == b.publicKeyIdentifier &&
+                    a.publicFingerprint == b.publicFingerprint && a.capabilities == b.capabilities)
+            }
+            val suppliedSdk = requireNotNull(sdkIdentity).copyWireBytes(); val expectedSdk = readmission.sdkIdentity.copyWireBytes()
+            val suppliedService = serviceAdmission.copyBytes()
+            val expectedService = LocalDeviceAdmissionPlaintextCodecV1.encode(readmission.admission)
+            try { require(suppliedSdk.contentEquals(expectedSdk) && suppliedService.contentEquals(expectedService)) }
+            finally { suppliedSdk.fill(0); expectedSdk.fill(0); suppliedService.fill(0); expectedService.fill(0) }
+        }
         sdkIdentity?.let {
             val actual = target.copyWireBytes(); val associated = it.target.copyWireBytes()
             try { require(actual.contentEquals(associated)) } finally { actual.fill(0); associated.fill(0) }

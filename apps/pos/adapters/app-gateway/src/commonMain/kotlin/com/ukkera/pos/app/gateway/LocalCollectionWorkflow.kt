@@ -2,6 +2,7 @@ package com.ukkera.pos.app.gateway
 
 import com.ukkera.pos.app.*
 import com.ukkera.pos.database.MutationRequest
+import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.security.Permission
 import com.ukkera.pos.security.PermissionVerb
@@ -275,8 +276,11 @@ private fun collectionRecord(value: LocalCollectionViewV1): LocalRecord = LocalR
         recordValue(text("Recorded collected", "المحصل المسجل"), moneyText(value.collected)), recordValue(text("Remaining payable", "المستحق المتبقي"), moneyText(value.remainingPayable)),
         recordValue(text("Attempts", "المحاولات"), literal(value.attempts.size.toString()))))
 
+internal fun paidSaleReadRequest(id: DomainId): ReadRequest =
+    LocalCollectionReadCodec.request(LocalCollectionQueryV1.PaidSale(id))
+
 private suspend fun paidSaleWorkflow(access: GatewayAccess, query: LocalWorkflowQuery, id: DomainId): LocalWorkflowPage {
-    val reply = access.read(LocalCollectionReadCodec.request(LocalCollectionQueryV1.PaidSale(id)))
+    val reply = access.read(paidSaleReadRequest(id))
     val result = LocalCollectionReadCodec.decode(reply.payload)
     if (result == LocalCollectionReadResultV1.NotAvailable) return LocalWorkflowPage(query.workflow, emptyList(), emptyList(),
         text("No recorded paid-sale financial preview is available to this actor for that ID. This is not absence of payment.",

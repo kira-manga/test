@@ -211,15 +211,37 @@ private fun closeNoteOutcome(request: LocalCashCloseNoteRequestV1, session: Cash
 
 /** Actual native BEFORE head + complete earlier note original, not today's history page. */
 internal suspend fun joinCashCloseNoteHistory(command: RuntimeHistoricalCommand): Boolean {
-    if (command.original !is RetainedOriginalV2.Legacy || command.command != LocalCashCloseNoteCodec.COMMAND) return false
+    val retained = (command.original as? RetainedOriginalV2.Legacy)?.evidence ?: return false
+    if (command.command != LocalCashCloseNoteCodec.COMMAND ||
+        command.authority != RuntimeHistoricalAuthority.EMPLOYEE_COMMAND ||
+        retained.nativeOriginalProvenance != null) return false
     val request = LocalCashCloseNoteCodec.decode(command.normalized)
-    check(LocalCashCloseNoteCodec.encode(request) == command.normalized)
+    check(LocalCashCloseNoteCodec.encode(request) == command.normalized &&
+        semanticDigest(command.scope, command.actorId, command.command, command.normalized) == command.semanticDigest &&
+        retained.scope == command.scope && retained.operationId == command.operationId && retained.command == command.command &&
+        retained.originalActorId == command.actorId && retained.semanticDigest == command.semanticDigest &&
+        retained.authenticationId == command.authenticationId && retained.policyRevision == command.policyRevision &&
+        retained.normalized == command.normalized && retained.recordedAt == command.recordedAt)
+    val sessionRow = command.aggregateSource(CashNonSaleStoreProfile.sessionKey(request.sessionId))?.row
+    val sessionClaim = command.claim(LocalSalesStoreProfile.unique("cash_session", request.sessionId))
+    val headRow = command.aggregateSource(LocalSalesStoreProfile.key(HEAD_KIND, request.sessionId))?.row
+    val resources = setOf(cashResource(request.sessionId), com.ukkera.pos.recovery.RecoveryResourceKey(
+        com.ukkera.pos.recovery.RecoveryResourceKind.AUTHORIZATION, command.actorId))
+    fun refuseOutcome(reason: LocalCashCloseNoteRefusalV1): ProposedOutcome.Reject =
+        ProposedOutcome.Reject("cash.close.note.refused",
+            LocalCashCloseNoteCodec.result(LocalCashCloseNoteResultV1.Refused(reason)))
+    if (sessionRow == null) {
+        if (retained.committed || sessionClaim != null || headRow != null) return false
+        check(retained.aggregateWrites.isEmpty() && retained.claimChanges.isEmpty() && retained.jobs.isEmpty())
+        command.requireRequirement(com.ukkera.pos.sales.salesAuthorizationRequirement(SecurityAction.CASH_REVIEW, command.scope,
+            request.sessionId, request.expectedSessionRevision, command.operationId, command.semanticDigest,
+            "cash.close.note", command.actorId))
+        command.requireCashCloseNoteRejection(refuseOutcome(LocalCashCloseNoteRefusalV1.SESSION_NOT_AVAILABLE), resources)
+        return true
+    }
     val session = LocalCashHistoryRead(command).cash(request.sessionId).session.value
-    check(closed(session) && session.custodianId != command.actorId && session.revision == request.expectedSessionRevision)
-    val headKey = LocalSalesStoreProfile.key(HEAD_KIND, session.id)
-    val source = command.aggregateSource(headKey)?.row
     val headOwner = command.claim(historyClaim(session.id))
-    val previous = source?.let { row ->
+    val previous = if (closed(session)) headRow?.let { row ->
         check(row.schema == LocalSalesStoreProfile.schema(HEAD_KIND) && headOwner == session.id)
         val value = decodeLocalSalesSource(row.payload, CloseNoteHeadV1.serializer())
         check(value.scope.value() == command.scope && value.sessionId == session.id &&
@@ -234,18 +256,35 @@ internal suspend fun joinCashCloseNoteHistory(command: RuntimeHistoricalCommand)
             command.claim(noteClaim(note.id)) == session.id && command.claim(positionClaim(session.id, note.position)) == note.id)
         requireSession(note, session)
         LocalSalesRow(row, value)
-    }
-    if (source == null) check(headOwner == null)
-    check(previous?.value?.latestNoteId == request.expectedLatestNoteId && previous?.value?.revision?.value != Long.MAX_VALUE - 1)
-    val position = previous?.value?.revision?.next() ?: Revision(0)
+    } else null
+    if (closed(session) && headRow == null) check(headOwner == null)
     val id = request.evidence.evidenceId
-    check(command.aggregateSource(LocalSalesStoreProfile.key(NOTE_KIND, id)) == null && command.claim(noteClaim(id)) == null &&
-        command.claim(positionClaim(session.id, position)) == null)
+    val duplicateRow = command.aggregateSource(LocalSalesStoreProfile.key(NOTE_KIND, id))?.row
+    val duplicateClaim = command.claim(noteClaim(id))
+    val duplicate = duplicateRow != null && duplicateClaim != null
+    if (!duplicate) check(duplicateRow == null && duplicateClaim == null)
+    val refusal = when {
+        !closed(session) -> LocalCashCloseNoteRefusalV1.SESSION_NOT_CLOSED
+        session.custodianId == command.actorId -> LocalCashCloseNoteRefusalV1.SELF_REVIEW
+        session.revision != request.expectedSessionRevision || previous?.value?.latestNoteId != request.expectedLatestNoteId ->
+            LocalCashCloseNoteRefusalV1.STALE_REVIEW
+        duplicate -> LocalCashCloseNoteRefusalV1.DUPLICATE_NOTE
+        previous?.value?.revision?.value == Long.MAX_VALUE - 1 -> LocalCashCloseNoteRefusalV1.CAPACITY_REQUIRED
+        else -> null
+    }
     command.requireRequirement(com.ukkera.pos.sales.salesAuthorizationRequirement(SecurityAction.CASH_REVIEW, command.scope,
         session.id, request.expectedSessionRevision, command.operationId, command.semanticDigest, "cash.close.note", session.custodianId))
+    if (!retained.committed) {
+        if (refusal == null) return false
+        check(retained.aggregateWrites.isEmpty() && retained.claimChanges.isEmpty() && retained.jobs.isEmpty())
+        command.requireCashCloseNoteRejection(refuseOutcome(refusal), resources)
+        return true
+    }
+    check(refusal == null)
+    val position = previous?.value?.revision?.next() ?: Revision(0)
+    check(command.claim(positionClaim(session.id, position)) == null)
     command.requireLegacyEffects(closeNoteOutcome(request, session, previous, command.actorId, command.operationId, command.recordedAt),
-        setOf(cashResource(session.id), com.ukkera.pos.recovery.RecoveryResourceKey(
-            com.ukkera.pos.recovery.RecoveryResourceKind.AUTHORIZATION, command.actorId)))
+        resources)
     return true
 }
 

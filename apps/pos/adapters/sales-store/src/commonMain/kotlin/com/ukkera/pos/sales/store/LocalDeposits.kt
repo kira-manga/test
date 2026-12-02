@@ -163,15 +163,22 @@ public fun interface TransactionDepositTermsSource {
     public suspend fun terms(view: CommandReadView, sale: PaidSale, source: LocalSalesPriceSourceV2): PreparedDepositTerms?
 }
 
+/** Original DATA only from the actual native BEFORE program. No historical command
+ * view, current catalog substitute or accepting absence default can supply this port. */
+public fun interface HistoricalDepositTermsSource {
+    public suspend fun originalTerms(program: BusinessOriginalProgram, sale: PaidSale,
+        source: LocalSalesPriceSourceV2): PreparedDepositTerms?
+}
+
 public object UnavailableDepositTermsSource : TransactionDepositTermsSource {
     override public suspend fun terms(view: CommandReadView, sale: PaidSale, source: LocalSalesPriceSourceV2): PreparedDepositTerms? = null
 }
 
 @Serializable
-private data class DepositRecordV1(val scope: LocalSalesScope, val view: LocalDepositViewV1)
+internal data class DepositRecordV1(val scope: LocalSalesScope, val view: LocalDepositViewV1)
 
 @Serializable
-private data class DepositSaleIndexV1(val scope: LocalSalesScope, val saleId: DomainId, val depositIds: List<DomainId>)
+internal data class DepositSaleIndexV1(val scope: LocalSalesScope, val saleId: DomainId, val depositIds: List<DomainId>)
 
 private fun LocalCashActorEvidenceV1.domain(): CashierEvidence = CashierEvidence(evidenceId, actorId, occurredAt.value)
 private fun CashierEvidence.local(): LocalCashActorEvidenceV1 = LocalCashActorEvidenceV1(evidenceId, actorId, UtcInstant(occurredAt))
@@ -179,10 +186,10 @@ private fun CashierEvidence.local(): LocalCashActorEvidenceV1 = LocalCashActorEv
 private fun LocalDepositViewV1.terms(): DepositTerms =
     DepositTerms(skuId, publicationId, amountPerContainer, liabilityMappingId, taxCategoryId)
 
-private fun LocalDepositViewV1.domain(scope: LocalSalesScope): DepositEntitlement = DepositEntitlement.restore(id, scope.value(),
+internal fun LocalDepositViewV1.domain(scope: LocalSalesScope): DepositEntitlement = DepositEntitlement.restore(id, scope.value(),
     revision, saleId, portionId, terms(), containers, returned, collectorId, sessionId, collect.domain())
 
-private suspend fun storedDeposit(view: CommandReadView, id: DomainId): LocalSalesRow<LocalDepositViewV1> {
+internal suspend fun storedDeposit(view: BusinessFactRead, id: DomainId): LocalSalesRow<LocalDepositViewV1> {
     val row = LocalSalesStorage.required(view, LocalDepositCodec.key(id))
     requireLocalSalesSource(row.schema == LocalSalesStoreProfile.schema(LocalDepositCodec.KIND))
     val value = decodeLocalSalesSource(row.payload, DepositRecordV1.serializer())
@@ -203,7 +210,7 @@ private suspend fun storedDeposit(view: CommandReadView, id: DomainId): LocalSal
     return LocalSalesRow(row, deposit)
 }
 
-private suspend fun saleIndex(view: CommandReadView, saleId: DomainId): LocalSalesRow<DepositSaleIndexV1>? {
+internal suspend fun saleIndex(view: BusinessFactRead, saleId: DomainId): LocalSalesRow<DepositSaleIndexV1>? {
     val row = view.aggregate(LocalDepositCodec.saleKey(saleId)) ?: return null
     requireLocalSalesSource(row.schema == LocalSalesStoreProfile.schema(LocalDepositCodec.SALE_INDEX_KIND))
     val value = decodeLocalSalesSource(row.payload, DepositSaleIndexV1.serializer())
@@ -212,7 +219,7 @@ private suspend fun saleIndex(view: CommandReadView, saleId: DomainId): LocalSal
     return LocalSalesRow(row, value)
 }
 
-private fun refusal(rule: SalesRule): LocalDepositRefusalV1 = when (rule) {
+internal fun depositRuleRefusal(rule: SalesRule): LocalDepositRefusalV1 = when (rule) {
     SalesRule.REVISION_CONFLICT -> LocalDepositRefusalV1.STALE
     SalesRule.OWNER_REQUIRED -> LocalDepositRefusalV1.NOT_CUSTODIAN
     SalesRule.PERMISSION_DENIED -> LocalDepositRefusalV1.NOT_AUTHORIZED
@@ -228,7 +235,7 @@ private fun refuse(reason: LocalDepositRefusalV1): ProposedOutcome =
 private inline fun domainOutcome(block: () -> ProposedOutcome): ProposedOutcome = try {
     block()
 } catch (violation: SalesRuleViolation) {
-    refuse(refusal(violation.rule))
+    refuse(depositRuleRefusal(violation.rule))
 }
 
 /**
@@ -441,7 +448,7 @@ public class LocalDepositReadHandler : MasterReadHandler {
     }
 }
 
-private suspend fun requireDepositOriginals(view: CommandReadView, deposit: LocalDepositViewV1) {
+private suspend fun requireDepositOriginals(view: BusinessFactRead, deposit: LocalDepositViewV1) {
     suspend fun original(operation: OperationId, expected: LocalDepositViewV1, actor: DomainId,
         matches: (LocalDepositRequestV1) -> Boolean, claims: Set<Pair<ClaimKey, DomainId>>) {
         val retained = view.retainedCommand(operation) ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)

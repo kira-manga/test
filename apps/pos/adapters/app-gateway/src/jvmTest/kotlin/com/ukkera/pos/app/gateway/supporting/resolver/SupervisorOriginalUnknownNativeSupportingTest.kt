@@ -68,6 +68,7 @@ class SupervisorOriginalUnknownNativeSupportingTest {
 
     @Test fun supervisorAppliesOriginalUnknownThenResolutionWithExactNativePredecessorAndColdRecovery(): Unit = runBlocking {
         val f = ResolverNativeFixture(); var owner: BranchUiSession? = null; var supervisor: BranchUiSession? = null
+        var testFailure: Throwable? = null
         try {
             f.install(); prepare(f); f.enrollSupervisor()
             val order = id()
@@ -150,6 +151,18 @@ class SupervisorOriginalUnknownNativeSupportingTest {
             assertEquals(LocalRetailDurableState.FINANCIALLY_APPLIED,
                 assertIs<LocalRetailPhysicalReply.Progress>(supervisor.retailPhysical.recover(application)).value.state)
             assertEquals(money(122_800), f.expectedCash(cash))
-        } finally { owner?.close(); supervisor?.close(); f.close() }
+        } catch (failure: Throwable) {
+            testFailure = failure
+            throw failure
+        } finally {
+            try {
+                owner?.close()
+                supervisor?.close()
+                f.close()
+            } catch (cleanup: Throwable) {
+                val original = testFailure ?: throw cleanup
+                if (cleanup !== original) original.addSuppressed(cleanup)
+            }
+        }
     }
 }

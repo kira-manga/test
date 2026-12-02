@@ -70,6 +70,15 @@ tasks.named<KotlinCompile>("compileTestKotlinJvm") {
     friendPaths.from(securityJvmJar.flatMap { it.archiveFile })
 }
 
+// The same shared fixtures compile against Android's test classpath and compile jars.
+tasks.named<KotlinCompile>("compileAndroidHostTest") {
+    listOf(":ui:app", ":core:database", ":core:security").forEach { path ->
+        val ownerTasks = project(path).tasks
+        friendPaths.from(ownerTasks.named<KotlinCompile>("compileAndroidMain").flatMap { it.destinationDirectory })
+        friendPaths.from(ownerTasks.named("bundleAndroidMainClassesToCompileJar").map { it.outputs.files })
+    }
+}
+
 tasks.withType<Test>().configureEach { maxHeapSize = "256m" }
 
 // Desktop Master setup E2E reuses the core:security Linux test doubles (self-authored, not independent).

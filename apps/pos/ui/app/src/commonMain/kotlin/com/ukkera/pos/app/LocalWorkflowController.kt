@@ -617,7 +617,12 @@ internal class LocalWorkflowController(
                 liveReadSelection.collectLatest { selection ->
                     if (selection == null) return@collectLatest
                     val query = selection.query
-                    views.readUpdates(query).collect { update ->
+                    views.readUpdates(query, pollingAllowed = {
+                        when (query.workflow) {
+                            LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT -> checkoutCanPoll()
+                            else -> true
+                        }
+                    }).collect { update ->
                         currentCoroutineContext().ensureActive()
                         if (!current(epoch) || !runtime.navigator.isActiveEntry(owner) || liveReadSelection.value != selection)
                             return@collect
@@ -644,6 +649,14 @@ internal class LocalWorkflowController(
                 }
             }
         }
+    }
+
+    private fun checkoutCanPoll(): Boolean {
+        val checkout = state.value
+        val payment = retailPhysical.state.value
+        return !checkout.working && checkout.form == null && checkout.formInput == null &&
+            !payment.working && payment.preview == null && payment.instruction == null &&
+            payment.selected?.let { !it.dispatched && !it.recorded } != true
     }
 
     private fun canAdoptLiveRead(): Boolean = current() && runtime.navigator.isActiveEntry(owner) &&
@@ -1280,7 +1293,7 @@ internal class LocalWorkflowController(
         if (reference != null && state.value.page?.records?.none { it.reference == reference && it.selectable } != false) return
         supplierPhysical.deactivate()
         retailPhysical.deactivate()
-        val returnSection = if (reference?.kind in setOf(LocalRecordKind.SALE, LocalRecordKind.RETURN_RECEIPT_PORTION))
+        val returnSection = if (reference?.kind in setOf(LocalRecordKind.SALE, LocalRecordKind.RETURN_RECEIPT_PORTION, LocalRecordKind.DEPOSIT))
             LocalReturnSection.RECEIPTS else if (reference?.kind in setOf(LocalRecordKind.RETURN_CASE, LocalRecordKind.RETURN_CASE_HISTORY,
                 LocalRecordKind.RETURN_FINANCE, LocalRecordKind.RETURN_STOCK))
             LocalReturnSection.CASES else state.value.returnQuery.section
@@ -3186,6 +3199,10 @@ internal class LocalWorkflowController(
         if (!current()) return
         if (problem == LocalServiceProblem.SESSION_ENDED) runtime.localSessionEnded(session)
         else if (problem == LocalServiceProblem.DENIED) {
+            // Do not restart the denied selector in the initial-read cleanup or adopt a queued page.
+            visibleReadQuery = null
+            liveReadSelection.value = null
+            deferredReadUpdate = null
             val cleanup = LocalSessionCleanup()
             // A failed original denial cannot strand independent private views/callbacks.
             // The physical controllers retain their exact failed holders for negative retry.
@@ -3213,7 +3230,7 @@ internal class LocalWorkflowController(
                 foodQuery = state.value.workflow.defaultFoodQuery(), kitchenBoardOrigin = null, foodUnavailable = null,
                 branchReportQuery = state.value.branchReportQuery.copy(after = null, expectedBranchRevision = null),
                 branchReportExport = LocalBranchReportExportPresentation(),
-                pending = emptyList(), pendingLoaded = false, pendingCursor = null, readProblem = problem,
+                pending = emptyList(), pendingLoaded = false, pendingCursor = null, readProblem = problem, liveUpdatesDeferred = false,
                 originalLookupInput = "", originalLookupProblem = null,
                 operationId = originalId, operation = originalId?.let { LocalOperationResult.Unresolved(it, problem) },
                 operationRead = resultRead)

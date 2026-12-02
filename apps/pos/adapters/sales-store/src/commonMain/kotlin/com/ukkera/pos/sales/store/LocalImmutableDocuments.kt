@@ -1,0 +1,683 @@
+package com.ukkera.pos.sales.store
+
+import com.ukkera.pos.database.*
+import com.ukkera.pos.recovery.RecoveryResourceKey
+import com.ukkera.pos.recovery.RecoveryResourceKind
+import com.ukkera.pos.sales.PaidSale
+import com.ukkera.pos.security.*
+import com.ukkera.pos.types.*
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Immutable original document identity, complete content, and durable marked reprints (LF-UI-05, #33, #182–#184).
+ *
+ * - Distinguishes UNPAID_CHECK, PAID_RECEIPT, and REFUND_DOCUMENT strictly.
+ * - Reads ONLY immutable committed sources (PaidSale, Order, AcceptedReturn); NEVER substitutes
+ *   mutable current catalog labels or remaining return entitlement for original sold quantities/values.
+ * - Keeps fiscal status strictly separate from payment/receipt completion.
+ * - Marked reprints assign monotonic copy numbers (1, 2, 3...) and record print outcomes
+ *   (ATTESTED_PRINTED, PRINT_FAILED, OUTCOME_UNKNOWN) without ever reversing, voiding, or
+ *   recreating the underlying sale, refund, cash, or stock state.
+ */
+@Serializable
+public enum class LocalDocumentKindV1 { UNPAID_CHECK, PAID_RECEIPT, REFUND_DOCUMENT }
+
+@Serializable
+public enum class LocalDocumentFiscalStatusV1 {
+    /** Local POS receipt/refund only; not submitted to a fiscal authority. */
+    NOT_SUBMITTED_LOCAL_ONLY,
+    QUEUED_FOR_FISCAL,
+    FISCAL_CONFIRMED,
+}
+
+@Serializable
+public enum class LocalDocumentPrintOutcomeV1 {
+    REQUESTED,
+    ATTESTED_PRINTED,
+    PRINT_FAILED,
+    OUTCOME_UNKNOWN,
+}
+
+@Serializable
+public data class LocalDocumentComponentViewV1(
+    public val key: String,
+    public val kind: String,
+    public val amount: Money,
+)
+
+@Serializable
+public data class LocalImmutableDocumentLineV1(
+    public val lineId: DomainId,
+    public val portionId: DomainId,
+    public val quantity: Quantity,
+    public val payable: Money,
+)
+
+@Serializable
+public data class LocalImmutableDocumentPaymentV1(
+    public val attemptId: DomainId,
+    public val tender: LocalTenderViewV1,
+    public val amount: Money,
+    public val cashReceived: Money? = null,
+    public val changeGiven: Money? = null,
+    public val collectorId: DomainId,
+    public val cashSessionId: DomainId,
+)
+
+@Serializable
+public data class LocalImmutableDocumentViewV1(
+    public val kind: LocalDocumentKindV1,
+    public val documentId: DomainId,
+    /** Stable branch-scoped document identity label derived from kind + immutable ID. */
+    public val documentNumber: String,
+    public val organizationId: DomainId,
+    public val companyId: DomainId,
+    public val branchId: DomainId,
+    public val originalCreatorId: DomainId,
+    public val collectorId: DomainId? = null,
+    public val cashSessionId: DomainId? = null,
+    public val relatedOrderId: DomainId? = null,
+    public val relatedSaleId: DomainId? = null,
+    public val relatedClaimId: DomainId? = null,
+    public val beforeDiscountPayable: Money,
+    public val advertisedDiscount: Money,
+    public val totalPayable: Money,
+    public val lines: List<LocalImmutableDocumentLineV1>,
+    public val components: List<LocalDocumentComponentViewV1>,
+    public val payments: List<LocalImmutableDocumentPaymentV1>,
+    /** Original return policy reference if present at finalization; never today's edited policy. */
+    public val returnPolicySourceId: DomainId? = null,
+    /** Explicit flag indicating legacy Finalize compatibility (without normalized price-source row). */
+    public val legacyFinalizeProfile: Boolean = false,
+    public val fiscalStatus: LocalDocumentFiscalStatusV1 = LocalDocumentFiscalStatusV1.NOT_SUBMITTED_LOCAL_ONLY,
+    public val reprintCount: Long = 0L,
+    public val observedAt: UtcInstant,
+)
+
+@Serializable
+public sealed interface LocalImmutableDocumentQueryV1 {
+    @Serializable @SerialName("UNPAID_CHECK")
+    public data class UnpaidCheck(public val orderId: DomainId) : LocalImmutableDocumentQueryV1
+    @Serializable @SerialName("PAID_RECEIPT")
+    public data class PaidReceipt(public val saleId: DomainId) : LocalImmutableDocumentQueryV1
+    @Serializable @SerialName("REFUND_DOCUMENT")
+    public data class RefundDocument(public val saleId: DomainId, public val claimId: DomainId, public val returnId: DomainId) : LocalImmutableDocumentQueryV1
+}
+
+@Serializable
+public sealed interface LocalImmutableDocumentReadResultV1 {
+    @Serializable @SerialName("NOT_AVAILABLE")
+    public data object NotAvailable : LocalImmutableDocumentReadResultV1
+    @Serializable @SerialName("DOCUMENT")
+    public data class Document(public val document: LocalImmutableDocumentViewV1) : LocalImmutableDocumentReadResultV1
+}
+
+@Serializable
+public sealed interface LocalDocumentReprintRequestV1 {
+    public val reprintId: DomainId
+
+    @Serializable @SerialName("BEGIN")
+    public data class Begin(
+        override val reprintId: DomainId,
+        public val documentKind: LocalDocumentKindV1,
+        public val documentId: DomainId,
+        public val relatedSaleId: DomainId? = null,
+        public val relatedClaimId: DomainId? = null,
+        public val reason: String,
+    ) : LocalDocumentReprintRequestV1 {
+        init {
+            require(reason.length in 1..128 && reason.none { it.isISOControl() })
+        }
+    }
+
+    @Serializable @SerialName("RECORD_OUTCOME")
+    public data class RecordOutcome(
+        override val reprintId: DomainId,
+        public val expectedRevision: Revision,
+        public val outcome: LocalDocumentPrintOutcomeV1,
+        public val diagnosticCode: String? = null,
+    ) : LocalDocumentReprintRequestV1 {
+        init {
+            require(outcome != LocalDocumentPrintOutcomeV1.REQUESTED)
+            require(diagnosticCode == null || diagnosticCode.length in 1..64 && diagnosticCode.none { it.isISOControl() })
+        }
+    }
+}
+
+@Serializable
+public data class LocalDocumentReprintViewV1(
+    public val reprintId: DomainId,
+    public val revision: Revision,
+    public val documentKind: LocalDocumentKindV1,
+    public val documentId: DomainId,
+    /** Strictly monotonic copy sequence (1, 2, 3...) for this original document. */
+    public val reprintSequence: Long,
+    public val watermarkLabel: String,
+    public val reason: String,
+    public val outcome: LocalDocumentPrintOutcomeV1,
+    public val diagnosticCode: String? = null,
+    public val requestedByActorId: DomainId,
+    public val requestedOperationId: OperationId,
+    public val requestedAt: UtcInstant,
+    public val outcomeRecordedByActorId: DomainId? = null,
+    public val outcomeOperationId: OperationId? = null,
+    public val outcomeRecordedAt: UtcInstant? = null,
+)
+
+@Serializable
+public enum class LocalDocumentReprintRefusalV1 {
+    REPRINT_ID_EXISTS,
+    DOCUMENT_NOT_FOUND,
+    UNSUPPORTED_DOCUMENT_KIND,
+    REPRINT_NOT_FOUND,
+    STALE_REVISION,
+    OUTCOME_ALREADY_TERMINAL,
+}
+
+@Serializable
+public sealed interface LocalDocumentReprintResultV1 {
+    @Serializable @SerialName("RECORDED")
+    public data class Recorded(public val reprint: LocalDocumentReprintViewV1) : LocalDocumentReprintResultV1
+    @Serializable @SerialName("REFUSED")
+    public data class Refused(public val reason: LocalDocumentReprintRefusalV1) : LocalDocumentReprintResultV1
+}
+
+@Serializable
+public data class LocalDocumentReprintQueryV1(
+    public val documentKind: LocalDocumentKindV1,
+    public val documentId: DomainId,
+)
+
+@Serializable
+public data class LocalDocumentReprintPageV1(
+    public val documentKind: LocalDocumentKindV1,
+    public val documentId: DomainId,
+    public val totalReprints: Long,
+    public val reprints: List<LocalDocumentReprintViewV1>,
+)
+
+public object LocalImmutableDocumentCodec {
+    public val DOCUMENT_QUERY: ReadKey = ReadKey("sales.immutable-document.read", 1)
+    public val REPRINT_COMMAND: CommandKey = CommandKey("sales.document-reprint.write", 1)
+    public val REPRINT_QUERY: ReadKey = ReadKey("sales.document-reprint.read", 1)
+    public const val REPRINT_KIND: String = "sales.document-reprint"
+    public const val REPRINT_HEAD_KIND: String = "sales.document-reprint-head"
+    public const val REPRINT_SCHEMA: String = "sales.document-reprint/v1"
+    public const val REPRINT_HEAD_SCHEMA: String = "sales.document-reprint-head/v1"
+
+    public fun readDocument(query: LocalImmutableDocumentQueryV1): ReadRequest =
+        ReadRequest(DOCUMENT_QUERY, localSalesEncode(query, LocalImmutableDocumentQueryV1.serializer(), 1_024))
+    public fun decodeDocumentResult(body: StoredBytes): LocalImmutableDocumentReadResultV1 =
+        localSalesDecode(body, LocalImmutableDocumentReadResultV1.serializer(), 65_536)
+
+    public fun reprintCommand(operationId: OperationId, request: LocalDocumentReprintRequestV1): MutationRequest =
+        MutationRequest(operationId, REPRINT_COMMAND, encodeReprint(request))
+    public fun encodeReprint(request: LocalDocumentReprintRequestV1): StoredBytes =
+        localSalesEncode(request, LocalDocumentReprintRequestV1.serializer(), 4_096)
+    public fun decodeReprint(body: StoredBytes): LocalDocumentReprintRequestV1 =
+        localSalesDecode(body, LocalDocumentReprintRequestV1.serializer(), 4_096)
+    public fun normalizeReprint(body: StoredBytes): StoredBytes = encodeReprint(decodeReprint(body))
+    public fun decodeReprintResult(body: StoredBytes): LocalDocumentReprintResultV1 =
+        localSalesDecode(body, LocalDocumentReprintResultV1.serializer(), 16_384)
+    public fun readReprints(query: LocalDocumentReprintQueryV1): ReadRequest =
+        ReadRequest(REPRINT_QUERY, localSalesEncode(query, LocalDocumentReprintQueryV1.serializer(), 1_024))
+    public fun decodeReprintPage(body: StoredBytes): LocalDocumentReprintPageV1 =
+        localSalesDecode(body, LocalDocumentReprintPageV1.serializer(), 65_536)
+
+    internal fun reprintResult(value: LocalDocumentReprintResultV1): StoredBytes =
+        localSalesEncode(value, LocalDocumentReprintResultV1.serializer(), 16_384)
+    internal fun reprintKey(id: DomainId): AggregateKey = LocalSalesStoreProfile.key(REPRINT_KIND, id)
+    internal fun headKey(documentId: DomainId): AggregateKey = LocalSalesStoreProfile.key(REPRINT_HEAD_KIND, documentId)
+    internal fun reprintClaim(id: DomainId): ClaimKey = LocalSalesStoreProfile.unique("doc_reprint", id)
+    internal fun headClaim(documentId: DomainId): ClaimKey = LocalSalesStoreProfile.unique("doc_reprint_head", documentId)
+}
+
+@Serializable
+internal data class DocumentReprintRecordV1(val scope: LocalSalesScope, val view: LocalDocumentReprintViewV1)
+
+@Serializable
+internal data class DocumentReprintHeadV1(
+    val scope: LocalSalesScope,
+    val documentKind: LocalDocumentKindV1,
+    val documentId: DomainId,
+    val revision: Revision,
+    val reprintIds: List<DomainId>,
+)
+
+internal fun documentNumber(kind: LocalDocumentKindV1, id: DomainId): String {
+    val prefix = when (kind) {
+        LocalDocumentKindV1.UNPAID_CHECK -> "CHK"
+        LocalDocumentKindV1.PAID_RECEIPT -> "RCP"
+        LocalDocumentKindV1.REFUND_DOCUMENT -> "RFD"
+    }
+    return "$prefix-${id.value.take(8).uppercase()}"
+}
+
+internal suspend fun readReprintHead(view: BusinessFactRead, documentId: DomainId): LocalSalesRow<DocumentReprintHeadV1>? =
+    readReprintHeadFrom(view.scope, documentId, { view.aggregate(it) }, { view.claim(it) })
+
+internal suspend fun readReprintHead(command: RuntimeHistoricalCommand, documentId: DomainId): LocalSalesRow<DocumentReprintHeadV1>? =
+    readReprintHeadFrom(command.scope, documentId, { command.aggregateSource(it)?.row }, { command.claim(it) })
+
+private suspend fun readReprintHeadFrom(
+    scope: BranchScope,
+    documentId: DomainId,
+    aggregate: suspend (AggregateKey) -> StoredAggregate?,
+    claimLookup: suspend (ClaimKey) -> DomainId?,
+): LocalSalesRow<DocumentReprintHeadV1>? {
+    val row = aggregate(LocalImmutableDocumentCodec.headKey(documentId))
+    val claim = claimLookup(LocalImmutableDocumentCodec.headClaim(documentId))
+    if (row == null) {
+        requireLocalSalesSource(claim == null)
+        return null
+    }
+    requireLocalSalesSource(row.schema == LocalImmutableDocumentCodec.REPRINT_HEAD_SCHEMA && claim == documentId)
+    val value = decodeLocalSalesSource(row.payload, DocumentReprintHeadV1.serializer(), 32_768)
+    requireLocalSalesSource(value.scope.value() == scope && value.documentId == documentId &&
+        value.revision == row.domainRevision() && value.reprintIds.size.toLong() == value.revision.value + 1L)
+    return LocalSalesRow(row, value)
+}
+
+internal suspend fun readReprintRecord(view: BusinessFactRead, reprintId: DomainId): LocalSalesRow<LocalDocumentReprintViewV1>? =
+    readReprintRecordFrom(view.scope, reprintId, { view.aggregate(it) }, { view.claim(it) })
+
+internal suspend fun readReprintRecord(command: RuntimeHistoricalCommand, reprintId: DomainId): LocalSalesRow<LocalDocumentReprintViewV1>? =
+    readReprintRecordFrom(command.scope, reprintId, { command.aggregateSource(it)?.row }, { command.claim(it) })
+
+private suspend fun readReprintRecordFrom(
+    scope: BranchScope,
+    reprintId: DomainId,
+    aggregate: suspend (AggregateKey) -> StoredAggregate?,
+    claimLookup: suspend (ClaimKey) -> DomainId?,
+): LocalSalesRow<LocalDocumentReprintViewV1>? {
+    val row = aggregate(LocalImmutableDocumentCodec.reprintKey(reprintId))
+    val claim = claimLookup(LocalImmutableDocumentCodec.reprintClaim(reprintId))
+    if (row == null) {
+        requireLocalSalesSource(claim == null)
+        return null
+    }
+    requireLocalSalesSource(row.schema == LocalImmutableDocumentCodec.REPRINT_SCHEMA && claim == reprintId)
+    val value = decodeLocalSalesSource(row.payload, DocumentReprintRecordV1.serializer(), 16_384)
+    requireLocalSalesSource(value.scope.value() == scope && value.view.reprintId == reprintId &&
+        value.view.revision == row.domainRevision())
+    return LocalSalesRow(row, value.view)
+}
+
+internal fun reprintAuthorizationRequirement(
+    scope: BranchScope,
+    request: LocalDocumentReprintRequestV1,
+    operationId: OperationId,
+    semanticDigest: PayloadDigest,
+): AuthorizationRequirement {
+    val (revision, reason) = when (request) {
+        is LocalDocumentReprintRequestV1.Begin -> Revision(0) to "document.reprint.begin"
+        is LocalDocumentReprintRequestV1.RecordOutcome -> request.expectedRevision to "document.reprint.outcome"
+    }
+    return AuthorizationRequirement(
+        Permission(SecurityAction.RETURN_RECEIPT_LOOKUP, PermissionVerb.PERFORM),
+        scope,
+        ActionBinding(request.reprintId, revision, semanticDigest, operationId, reason),
+    )
+}
+
+internal fun reprintResources(reprintId: DomainId, documentId: DomainId?, actorId: DomainId): Set<RecoveryResourceKey> = buildSet {
+    add(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, reprintId))
+    documentId?.let { add(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, it)) }
+    add(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actorId))
+}
+
+internal suspend fun reprintTargetExists(view: BusinessFactRead, request: LocalDocumentReprintRequestV1.Begin): Boolean =
+    reprintTargetExistsFrom(request) { view.aggregate(it) }
+
+internal suspend fun reprintTargetExists(command: RuntimeHistoricalCommand, request: LocalDocumentReprintRequestV1.Begin): Boolean =
+    reprintTargetExistsFrom(request) { command.aggregateSource(it)?.row }
+
+private suspend fun reprintTargetExistsFrom(
+    request: LocalDocumentReprintRequestV1.Begin,
+    aggregate: suspend (AggregateKey) -> StoredAggregate?,
+): Boolean = when (request.documentKind) {
+    LocalDocumentKindV1.UNPAID_CHECK -> false
+    LocalDocumentKindV1.PAID_RECEIPT ->
+        aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, request.documentId)) != null
+    LocalDocumentKindV1.REFUND_DOCUMENT ->
+        aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_KIND, request.documentId)) != null
+}
+
+internal fun proposeDocumentReprint(
+    scope: BranchScope,
+    actorId: DomainId,
+    operationId: OperationId,
+    request: LocalDocumentReprintRequestV1,
+    existingReprint: LocalSalesRow<LocalDocumentReprintViewV1>?,
+    head: LocalSalesRow<DocumentReprintHeadV1>?,
+    targetExists: Boolean,
+    recordedAt: UtcInstant,
+): ProposedOutcome {
+    fun refuse(reason: LocalDocumentReprintRefusalV1): ProposedOutcome.Reject =
+        ProposedOutcome.Reject("sales.document-reprint.refused",
+            LocalImmutableDocumentCodec.reprintResult(LocalDocumentReprintResultV1.Refused(reason)))
+    fun reprintWrite(view: LocalDocumentReprintViewV1, before: StoredAggregate?): AggregateChange =
+        AggregateChange(
+            LocalImmutableDocumentCodec.reprintKey(view.reprintId),
+            before?.revision,
+            LocalImmutableDocumentCodec.REPRINT_SCHEMA,
+            localSalesEncode(DocumentReprintRecordV1(LocalSalesScope.from(scope), view), DocumentReprintRecordV1.serializer(), 16_384),
+        )
+    fun headWrite(value: DocumentReprintHeadV1, before: StoredAggregate?): AggregateChange =
+        AggregateChange(
+            LocalImmutableDocumentCodec.headKey(value.documentId),
+            before?.revision,
+            LocalImmutableDocumentCodec.REPRINT_HEAD_SCHEMA,
+            localSalesEncode(value, DocumentReprintHeadV1.serializer(), 32_768),
+        )
+
+    return when (request) {
+        is LocalDocumentReprintRequestV1.Begin -> when {
+            existingReprint != null -> refuse(LocalDocumentReprintRefusalV1.REPRINT_ID_EXISTS)
+            request.documentKind == LocalDocumentKindV1.UNPAID_CHECK ->
+                refuse(LocalDocumentReprintRefusalV1.UNSUPPORTED_DOCUMENT_KIND)
+            !targetExists -> refuse(LocalDocumentReprintRefusalV1.DOCUMENT_NOT_FOUND)
+            head != null && head.value.documentKind != request.documentKind ->
+                refuse(LocalDocumentReprintRefusalV1.UNSUPPORTED_DOCUMENT_KIND)
+            else -> {
+                val seq = (head?.value?.reprintIds?.size ?: 0).toLong() + 1L
+                val created = LocalDocumentReprintViewV1(
+                    reprintId = request.reprintId,
+                    revision = Revision(0),
+                    documentKind = request.documentKind,
+                    documentId = request.documentId,
+                    reprintSequence = seq,
+                    watermarkLabel = "REPRINT COPY #$seq",
+                    reason = request.reason,
+                    outcome = LocalDocumentPrintOutcomeV1.REQUESTED,
+                    requestedByActorId = actorId,
+                    requestedOperationId = operationId,
+                    requestedAt = recordedAt,
+                )
+                val nextHead = DocumentReprintHeadV1(
+                    scope = LocalSalesScope.from(scope),
+                    documentKind = request.documentKind,
+                    documentId = request.documentId,
+                    revision = head?.value?.revision?.next() ?: Revision(0),
+                    reprintIds = (head?.value?.reprintIds ?: emptyList()) + request.reprintId,
+                )
+                val claims = buildList {
+                    add(ClaimChange.Acquire(LocalImmutableDocumentCodec.reprintClaim(request.reprintId), request.reprintId))
+                    if (head == null) add(ClaimChange.Acquire(LocalImmutableDocumentCodec.headClaim(request.documentId), request.documentId))
+                }
+                ProposedOutcome.Apply(
+                    LocalImmutableDocumentCodec.reprintResult(LocalDocumentReprintResultV1.Recorded(created)),
+                    listOf(reprintWrite(created, null), headWrite(nextHead, head?.stored)),
+                    claims,
+                )
+            }
+        }
+        is LocalDocumentReprintRequestV1.RecordOutcome -> when {
+            existingReprint == null -> refuse(LocalDocumentReprintRefusalV1.REPRINT_NOT_FOUND)
+            existingReprint.value.revision != request.expectedRevision ->
+                refuse(LocalDocumentReprintRefusalV1.STALE_REVISION)
+            existingReprint.value.outcome == LocalDocumentPrintOutcomeV1.ATTESTED_PRINTED ->
+                refuse(LocalDocumentReprintRefusalV1.OUTCOME_ALREADY_TERMINAL)
+            else -> {
+                val updated = existingReprint.value.copy(
+                    revision = existingReprint.value.revision.next(),
+                    outcome = request.outcome,
+                    diagnosticCode = request.diagnosticCode,
+                    outcomeRecordedByActorId = actorId,
+                    outcomeOperationId = operationId,
+                    outcomeRecordedAt = recordedAt,
+                )
+                ProposedOutcome.Apply(
+                    LocalImmutableDocumentCodec.reprintResult(LocalDocumentReprintResultV1.Recorded(updated)),
+                    listOf(reprintWrite(updated, existingReprint.stored)),
+                    emptyList(),
+                )
+            }
+        }
+    }
+}
+
+/** Master-enforced immutable document reader for UNPAID_CHECK, PAID_RECEIPT, and REFUND_DOCUMENT. */
+public class LocalImmutableDocumentReadHandler : MasterReadHandler {
+    override public val key: ReadKey = LocalImmutableDocumentCodec.DOCUMENT_QUERY
+    override public fun normalize(input: StoredBytes): StoredBytes =
+        localSalesEncode(localSalesDecode(input, LocalImmutableDocumentQueryV1.serializer(), 1_024),
+            LocalImmutableDocumentQueryV1.serializer(), 1_024)
+
+    override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
+        check(view.scope == context.scope && context.key == key)
+        val query = localSalesDecode(normalized, LocalImmutableDocumentQueryV1.serializer(), 1_024)
+        val (action, targetId, reason) = when (query) {
+            is LocalImmutableDocumentQueryV1.UnpaidCheck -> Triple(SecurityAction.ORDER_READ, query.orderId, "document.read.unpaid_check")
+            is LocalImmutableDocumentQueryV1.PaidReceipt -> Triple(SecurityAction.RETURN_RECEIPT_LOOKUP, query.saleId, "document.read.paid_receipt")
+            is LocalImmutableDocumentQueryV1.RefundDocument -> Triple(SecurityAction.RETURN_RECEIPT_LOOKUP, query.returnId, "document.read.refund")
+        }
+        val binding = ActionBinding(targetId, Revision(0), context.semanticDigest, null, reason)
+        val required = listOf(
+            AuthorizationRequirement(
+                Permission(action, PermissionVerb.PERFORM),
+                context.scope,
+                binding,
+                owner = if (action.ownerPrivate) OwnerConstraint.OwnerPrivate(context.actorId) else OwnerConstraint.Unrestricted,
+            ),
+        )
+
+        val resultBuilder: (UtcInstant) -> LocalImmutableDocumentReadResultV1 = when (query) {
+            is LocalImmutableDocumentQueryV1.UnpaidCheck -> {
+                if (!localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, query.orderId),
+                        listOf(LocalSalesStoreProfile.unique("order", query.orderId)))) {
+                    { LocalImmutableDocumentReadResultV1.NotAvailable }
+                } else {
+                    val order = readOrder(view, query.orderId).order.value
+                    val quote = order.quote
+                    { observedAt ->
+                        LocalImmutableDocumentReadResultV1.Document(
+                            LocalImmutableDocumentViewV1(
+                                kind = LocalDocumentKindV1.UNPAID_CHECK,
+                                documentId = order.id,
+                                documentNumber = documentNumber(LocalDocumentKindV1.UNPAID_CHECK, order.id),
+                                organizationId = view.scope.organizationId,
+                                companyId = view.scope.companyId,
+                                branchId = view.scope.branchId,
+                                originalCreatorId = order.originalCreatorId,
+                                collectorId = null,
+                                cashSessionId = null,
+                                relatedOrderId = order.id,
+                                beforeDiscountPayable = quote.beforeDiscountPayable,
+                                advertisedDiscount = quote.advertisedDiscount,
+                                totalPayable = quote.payable,
+                                lines = quote.lines.map { line ->
+                                    LocalImmutableDocumentLineV1(line.lineId, line.portionId, line.quantity, line.payable)
+                                },
+                                components = quote.components.map { LocalDocumentComponentViewV1(it.key, it.kind.name, it.posted) },
+                                payments = emptyList(),
+                                returnPolicySourceId = order.returnPolicySourceReference?.id,
+                                legacyFinalizeProfile = false,
+                                fiscalStatus = LocalDocumentFiscalStatusV1.NOT_SUBMITTED_LOCAL_ONLY,
+                                reprintCount = 0L,
+                                observedAt = observedAt,
+                            ),
+                        )
+                    }
+                }
+            }
+            is LocalImmutableDocumentQueryV1.PaidReceipt -> {
+                if (!returnSaleSourcePresent(view, query.saleId)) {
+                    { LocalImmutableDocumentReadResultV1.NotAvailable }
+                } else {
+                    val sale: PaidSale = readEntitlement(view, query.saleId).sale.value
+                    val reprints = readReprintHead(view, query.saleId)?.value?.reprintIds?.size?.toLong() ?: 0L
+                    val quote = sale.quote
+                    { observedAt ->
+                        LocalImmutableDocumentReadResultV1.Document(
+                            LocalImmutableDocumentViewV1(
+                                kind = LocalDocumentKindV1.PAID_RECEIPT,
+                                documentId = sale.id,
+                                documentNumber = documentNumber(LocalDocumentKindV1.PAID_RECEIPT, sale.id),
+                                organizationId = view.scope.organizationId,
+                                companyId = view.scope.companyId,
+                                branchId = view.scope.branchId,
+                                originalCreatorId = sale.originalCreatorId,
+                                collectorId = sale.collectorId,
+                                cashSessionId = sale.collectingSessionId,
+                                relatedOrderId = sale.orderId,
+                                relatedSaleId = sale.id,
+                                beforeDiscountPayable = quote.beforeDiscountPayable,
+                                advertisedDiscount = quote.advertisedDiscount,
+                                totalPayable = quote.payable,
+                                lines = quote.lines.map { line ->
+                                    LocalImmutableDocumentLineV1(line.lineId, line.portionId, line.quantity, line.payable)
+                                },
+                                components = quote.components.map { LocalDocumentComponentViewV1(it.key, it.kind.name, it.posted) },
+                                payments = sale.payments.map { p ->
+                                    LocalImmutableDocumentPaymentV1(
+                                        attemptId = p.attemptId,
+                                        tender = tenderView(p.tender),
+                                        amount = p.amount,
+                                        cashReceived = p.cashReceived,
+                                        changeGiven = p.changeGiven,
+                                        collectorId = p.collectorId,
+                                        cashSessionId = p.cashSessionId,
+                                    )
+                                },
+                                returnPolicySourceId = sale.returnPolicySourceReference?.id,
+                                legacyFinalizeProfile = sale.priceSourceReference == null,
+                                fiscalStatus = LocalDocumentFiscalStatusV1.NOT_SUBMITTED_LOCAL_ONLY,
+                                reprintCount = reprints,
+                                observedAt = observedAt,
+                            ),
+                        )
+                    }
+                }
+            }
+            is LocalImmutableDocumentQueryV1.RefundDocument -> {
+                if (!localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_KIND, query.returnId),
+                        listOf(LocalSalesStoreProfile.unique("accepted_return", query.returnId)))) {
+                    { LocalImmutableDocumentReadResultV1.NotAvailable }
+                } else {
+                    val accepted = readAcceptedReturn(view, query.saleId, query.claimId, query.returnId).accepted.value
+                    val sale = readEntitlement(view, query.saleId).sale.value
+                    val origLine = sale.quote.lines.singleOrNull { it.portionId == accepted.portionId }
+                    val reprints = readReprintHead(view, query.returnId)?.value?.reprintIds?.size?.toLong() ?: 0L
+                    val zero = Money(accepted.originalPayable.currency, 0L)
+                    val refundBuilder: (UtcInstant) -> LocalImmutableDocumentReadResultV1 = { observedAt ->
+                        LocalImmutableDocumentReadResultV1.Document(
+                            LocalImmutableDocumentViewV1(
+                                kind = LocalDocumentKindV1.REFUND_DOCUMENT,
+                                documentId = accepted.id,
+                                documentNumber = documentNumber(LocalDocumentKindV1.REFUND_DOCUMENT, accepted.id),
+                                organizationId = view.scope.organizationId,
+                                companyId = view.scope.companyId,
+                                branchId = view.scope.branchId,
+                                originalCreatorId = sale.originalCreatorId,
+                                collectorId = sale.collectorId,
+                                cashSessionId = sale.collectingSessionId,
+                                relatedOrderId = sale.orderId,
+                                relatedSaleId = accepted.saleId,
+                                relatedClaimId = accepted.claimId,
+                                beforeDiscountPayable = accepted.originalPayable,
+                                advertisedDiscount = zero,
+                                totalPayable = accepted.originalPayable,
+                                lines = listOfNotNull(origLine?.let { line ->
+                                    LocalImmutableDocumentLineV1(line.lineId, accepted.portionId, accepted.quantity, accepted.originalPayable)
+                                }),
+                                components = accepted.components.map { LocalDocumentComponentViewV1(it.key, it.kind.name, it.amount) },
+                                payments = accepted.attempts.mapNotNull { attempt ->
+                                    attempt.refund?.let { r ->
+                                        LocalImmutableDocumentPaymentV1(
+                                            attemptId = attempt.id,
+                                            tender = tenderView(r.tender),
+                                            amount = r.amount,
+                                            cashReceived = null,
+                                            changeGiven = null,
+                                            collectorId = r.payingActorId,
+                                            cashSessionId = r.payingCashSessionId,
+                                        )
+                                    }
+                                },
+                                returnPolicySourceId = sale.returnPolicySourceReference?.id,
+                                legacyFinalizeProfile = sale.priceSourceReference == null,
+                                fiscalStatus = LocalDocumentFiscalStatusV1.NOT_SUBMITTED_LOCAL_ONLY,
+                                reprintCount = reprints,
+                                observedAt = observedAt,
+                            ),
+                        )
+                    }
+                    refundBuilder
+                }
+            }
+        }
+
+        return object : PreparedRead() {
+            override val requirements: List<AuthorizationRequirement> = required
+            override fun project(authorizations: List<AuthorizedAction>, observedAt: UtcInstant): StoredBytes {
+                check(authorizations.size == 1 && authorizations.single().principalKind == PrincipalKind.LOCAL_EMPLOYEE &&
+                    authorizations.single().isBoundTo(required.single(), context.actorId))
+                return localSalesEncode(resultBuilder(observedAt), LocalImmutableDocumentReadResultV1.serializer(), 65_536)
+            }
+        }
+    }
+}
+
+/** Master-enforced marked reprint command handler; writes ONLY reprint audit records, never money/stock. */
+public class LocalDocumentReprintHandler : MasterCommandHandler {
+    override public val key: CommandKey = LocalImmutableDocumentCodec.REPRINT_COMMAND
+    override public val writableKinds: Set<String> = setOf(LocalImmutableDocumentCodec.REPRINT_KIND, LocalImmutableDocumentCodec.REPRINT_HEAD_KIND)
+    override public val claimNamespaces: Set<String> = setOf(LocalSalesStoreProfile.UNIQUE_NAMESPACE)
+    override public fun normalize(input: StoredBytes): StoredBytes = LocalImmutableDocumentCodec.normalizeReprint(input)
+
+    override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
+        check(view.scope == context.scope && context.key == key &&
+            semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
+        val request = LocalImmutableDocumentCodec.decodeReprint(normalized)
+        val existingReprint = readReprintRecord(view, request.reprintId)
+        val docId = when (request) {
+            is LocalDocumentReprintRequestV1.Begin -> request.documentId
+            is LocalDocumentReprintRequestV1.RecordOutcome -> existingReprint?.value?.documentId
+        }
+        val head = docId?.let { readReprintHead(view, it) }
+        val targetExists = if (request is LocalDocumentReprintRequestV1.Begin) reprintTargetExists(view, request) else true
+        val req = reprintAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest)
+        val res = reprintResources(request.reprintId, docId, context.originalActorId)
+        return object : PreparedMutation() {
+            override val requirement: AuthorizationRequirement = req
+            override val affectedResources: Set<RecoveryResourceKey> = res
+            override val allowsActionApproval: Boolean = false
+            override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
+                check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
+                    authorization.isBoundTo(req, context.originalActorId))
+                return proposeDocumentReprint(context.scope, context.originalActorId, context.operationId,
+                    request, existingReprint, head, targetExists, recordedAt)
+            }
+        }
+    }
+}
+
+/** Master-enforced reader for all marked reprints of an immutable document. */
+public class LocalDocumentReprintReadHandler : MasterReadHandler {
+    override public val key: ReadKey = LocalImmutableDocumentCodec.REPRINT_QUERY
+    override public fun normalize(input: StoredBytes): StoredBytes =
+        localSalesEncode(localSalesDecode(input, LocalDocumentReprintQueryV1.serializer(), 1_024),
+            LocalDocumentReprintQueryV1.serializer(), 1_024)
+
+    override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
+        check(view.scope == context.scope && context.key == key)
+        val query = localSalesDecode(normalized, LocalDocumentReprintQueryV1.serializer(), 1_024)
+        val head = readReprintHead(view, query.documentId)?.value
+        val reprints = if (head != null && head.documentKind == query.documentKind) {
+            head.reprintIds.mapNotNull { readReprintRecord(view, it)?.value }
+        } else emptyList()
+        val binding = ActionBinding(query.documentId, Revision(0), context.semanticDigest, null, "document.reprint.read")
+        val required = listOf(AuthorizationRequirement(Permission(SecurityAction.RETURN_RECEIPT_LOOKUP, PermissionVerb.PERFORM), context.scope, binding))
+        val page = LocalDocumentReprintPageV1(query.documentKind, query.documentId, reprints.size.toLong(), reprints)
+        return object : PreparedRead() {
+            override val requirements: List<AuthorizationRequirement> = required
+            override fun project(authorizations: List<AuthorizedAction>, observedAt: UtcInstant): StoredBytes {
+                check(authorizations.size == 1 && authorizations.single().principalKind == PrincipalKind.LOCAL_EMPLOYEE &&
+                    authorizations.single().isBoundTo(required.single(), context.actorId))
+                return localSalesEncode(page, LocalDocumentReprintPageV1.serializer(), 65_536)
+            }
+        }
+    }
+}

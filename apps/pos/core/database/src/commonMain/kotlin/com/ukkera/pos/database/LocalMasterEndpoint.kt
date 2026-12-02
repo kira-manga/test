@@ -146,7 +146,7 @@ public class LocalMasterEndpoint internal constructor(
 
     /** Actual configured optional SAME-object facet; no public transport attach/setter. */
     internal val physicalRemoteGate: PhysicalRecordingRemoteGate? get() =
-        if (installationInitializer == null && mutableHealth.value == LocalMasterEndpointHealth.ACTIVE)
+        if (!store.retailCashierPreview && installationInitializer == null && mutableHealth.value == LocalMasterEndpointHealth.ACTIVE)
             store.physicalRemoteGateFor(this) else null
 
     /** Actual owner calls this BEFORE retiring/closing state or ANY external callback. */
@@ -172,7 +172,7 @@ public class LocalMasterEndpoint internal constructor(
     private val maximumNativeOriginalRequests = minOf(128, maximumQueuedRequests)
     // Bounded QUEUED/EXECUTING selectors only, never a lifetime/durable deduplication cache.
     // A completed SQL operation is recognized from its whole retained pair, not from this set.
-    private val nativeOriginalRequests = MutableStateFlow<Set<DomainId>>(emptySet())
+    private val nativeOriginalRequests = NativeOriginalPendingScheduling(maximumNativeOriginalRequests)
     private val completedNativeOriginals = NativeOriginalCompletedScheduling()
     private val nativeOriginalScanQueued = MutableStateFlow(false)
     // One full definition/password preparation OR queued/executing ceremony, without waiters.
@@ -184,7 +184,7 @@ public class LocalMasterEndpoint internal constructor(
     private val originalSerialPublications = MutableStateFlow<RoomSelfOwnedSerialPublications?>(null)
     /** Null on an unqualified/non-original composition; never enabled by a client flag. */
     public val serialPublications: LocalMasterSerialPublications? get() =
-        if (installationInitializer == null && originalSerialPublications.value != null) this else null
+        if (!store.retailCashierPreview && installationInitializer == null && originalSerialPublications.value != null) this else null
     internal fun bindOriginalSerialPublications(value: RoomSelfOwnedSerialPublications) {
         check(installationInitializer == null &&
             (originalSerialPublications.value == null || originalSerialPublications.value === value))
@@ -256,19 +256,18 @@ public class LocalMasterEndpoint internal constructor(
     }
 
     /** Immediate admission/coalescing only; no operation result or existence is disclosed. */
-    internal fun enqueueNativeOriginal(intake: NativeOriginalIntake,
-        locator: NativeOriginalIntakeLocator): NativeOriginalIntakeSubmission {
+    internal fun enqueueNativeOriginal(intake: NativeOriginalIntake, locator: NativeOriginalIntakeLocator,
+        discovery: NativeOriginalDiscoverySource?): NativeOriginalIntakeSubmission {
         if (mutableHealth.value != LocalMasterEndpointHealth.ACTIVE || installationInitializer != null ||
             nativeOriginalIntake !== intake || !store.acceptsNativeOriginal(this, intake))
             return NativeOriginalIntakeSubmission.UNAVAILABLE
         // The catalogue remains retained. A known imported original needs no repeated
         // writer work; this internal queue acknowledgement discloses no business result.
         if (completedNativeOriginals.contains(locator)) return NativeOriginalIntakeSubmission.QUEUED
-        while (true) {
-            val current = nativeOriginalRequests.value
-            if (locator.clientAllocationId in current) return NativeOriginalIntakeSubmission.QUEUED
-            if (current.size >= maximumNativeOriginalRequests) return NativeOriginalIntakeSubmission.BUSY
-            if (nativeOriginalRequests.compareAndSet(current, current + locator.clientAllocationId)) break
+        when (nativeOriginalRequests.admit(locator, discovery)) {
+            NativeOriginalPendingScheduling.Admission.ALREADY_QUEUED -> return NativeOriginalIntakeSubmission.QUEUED
+            NativeOriginalPendingScheduling.Admission.BUSY -> return NativeOriginalIntakeSubmission.BUSY
+            NativeOriginalPendingScheduling.Admission.ACCEPTED -> Unit
         }
         val work = NativeOriginalWork(intake, locator)
         if (!requests.trySend(work).isSuccess) {
@@ -309,7 +308,10 @@ public class LocalMasterEndpoint internal constructor(
         submit(RefreshWork(credentials.copyOwned()))
 
     override public suspend fun current(credentials: LocalGatewayCredentials): LocalSessionViewResult =
-        submit(CurrentWork(credentials.copyOwned()))
+        observeLocalWorkflowCall(RuntimeHistoryDiagnosticStage.LOCAL_CURRENT_ENTERED,
+            RuntimeHistoryDiagnosticStage.LOCAL_CURRENT_RETURNED) {
+            submit(CurrentWork(credentials.copyOwned()))
+        }
 
     /** Actual protected current identity/lifetime, before a new RPC resource is retained. */
     internal suspend fun authenticateRpcBinding(credentials: LocalGatewayCredentials): RoomRpcBindingResult =
@@ -334,7 +336,22 @@ public class LocalMasterEndpoint internal constructor(
         submit(LogoutWork(credentials.copyOwned()))
 
     override public suspend fun execute(credentials: LocalGatewayCredentials, request: MutationRequest): MutationReply =
-        submit(MutationWork(credentials.copyOwned(), request))
+        observeLocalWorkflowCall(RuntimeHistoryDiagnosticStage.LOCAL_MUTATION_ENTERED,
+            RuntimeHistoryDiagnosticStage.LOCAL_MUTATION_RETURNED) {
+            submit(MutationWork(credentials.copyOwned(), request))
+        }
+
+    /** Whether the installed local writer can join staged Collection recovery and execution. */
+    public fun supportsStagedCollectionSubmission(): Boolean =
+        originalReadAccess?.let(store::permitsBorrowedLocalLookup) == true
+
+    /** The local writer reauthenticates and checks this exact staged identity before effects. */
+    public suspend fun submitStagedCollection(credentials: LocalGatewayCredentials,
+        request: MutationRequest, identity: OperationIdentity): MutationReply =
+        observeLocalWorkflowCall(RuntimeHistoryDiagnosticStage.LOCAL_MUTATION_ENTERED,
+            RuntimeHistoryDiagnosticStage.LOCAL_MUTATION_RETURNED) {
+            submit(MutationWork(credentials.copyOwned(), request, stagedIdentity = identity))
+        }
 
     internal suspend fun startPhysicalInstruction(credentials: LocalGatewayCredentials, request: MutationRequest,
         lifetime: PhysicalInteractiveRequestLifetime): PhysicalFreshStartReply = try {
@@ -350,7 +367,19 @@ public class LocalMasterEndpoint internal constructor(
     } catch (failure: Throwable) { offer.deny(); lifetime.deny(); throw failure }
 
     override public suspend fun lookup(credentials: LocalGatewayCredentials, identity: OperationIdentity): LookupReply =
-        submit(LookupWork(credentials.copyOwned(), identity))
+        observeLocalWorkflowCall(RuntimeHistoryDiagnosticStage.LOCAL_LOOKUP_ENTERED,
+            RuntimeHistoryDiagnosticStage.LOCAL_LOOKUP_RETURNED) {
+            submit(LookupWork(credentials.copyOwned(), identity))
+        }
+
+    private inline fun <T> observeLocalWorkflowCall(entered: RuntimeHistoryDiagnosticStage,
+        returned: RuntimeHistoryDiagnosticStage, call: () -> T): T {
+        val tracing = try { localMasterRpcReadTraceEnabled() } catch (_: Exception) { false }
+        if (tracing) reportRuntimeHistoryStage(entered)
+        val result = call()
+        if (tracing) reportRuntimeHistoryStage(returned)
+        return result
+    }
 
     override public suspend fun read(credentials: LocalGatewayCredentials, request: ReadRequest): ReadReply =
         submit(ReadWork(credentials.copyOwned(), request))
@@ -753,7 +782,8 @@ public class LocalMasterEndpoint internal constructor(
         try {
             currentCoroutineContext().ensureActive()
             if (mutableHealth.value != LocalMasterEndpointHealth.ACTIVE || work.kind != admittedWork ||
-                        (work.kind==WorkKind.OPERATIONAL && !store.allowsOperationalIngress())) {
+                (work.kind == WorkKind.OPERATIONAL && !store.allowsOperationalIngress()) ||
+                (store.retailCashierPreview && !isRetailCashierWork(work))) {
                 work.abandon()
                 return work.notAdmitted(LocalActionApprovalNoAdmissionReason.ENDPOINT_UNAVAILABLE)
             }
@@ -776,6 +806,15 @@ public class LocalMasterEndpoint internal constructor(
             if (!dispatched) work.abandon()
             throw cancelled
         }
+    }
+
+    private fun isRetailCashierWork(work: Work<*>): Boolean = when (work) {
+        is LoginWork, is RefreshWork, is CurrentWork, is LogoutWork,
+        is PhysicalStartWork, is PhysicalPublicationWork -> true
+        is MutationWork -> work.audience == null
+        is LookupWork -> work.audience == null
+        is ReadWork -> work.audience == null
+        else -> false
     }
 
     private fun retire(reason: LocalMasterRetirementReason, afterMarked: (() -> Unit)? = null) {
@@ -827,6 +866,10 @@ public class LocalMasterEndpoint internal constructor(
             val watchdog = watchdogScope.launch {
                 delay(maximumRequestMillis)
                 if (executionFinished.compareAndSet(false, true)) {
+                    val stage = if (this@Work is NativeOriginalScanWork)
+                        RuntimeHistoryDiagnosticStage.LOCAL_DISCOVERY_DEADLINE
+                    else RuntimeHistoryDiagnosticStage.LOCAL_REQUEST_DEADLINE
+                    reportRuntimeHistoryStage(stage)
                     retire(LocalMasterRetirementReason.REQUEST_DEADLINE)
                     respond(unavailable())
                 }
@@ -919,10 +962,7 @@ public class LocalMasterEndpoint internal constructor(
             if (!cleared.compareAndSet(false, true)) return
             // Not caller cancellation: clear only after queue refusal/abandonment or actual
             // independent Work cleanup. Retry follows the still-retained native catalogue.
-            while (true) {
-                val current = nativeOriginalRequests.value
-                if (nativeOriginalRequests.compareAndSet(current, current - locator.clientAllocationId)) return
-            }
+            nativeOriginalRequests.release(locator)
         }
         override fun uncertain(value: NativeOriginalWorkerResult): Boolean = value == NativeOriginalWorkerResult.STORAGE_UNCERTAIN
     }
@@ -990,16 +1030,26 @@ public class LocalMasterEndpoint internal constructor(
     }
 
     private inner class MutationWork(val credentials: LocalGatewayCredentials, val request: MutationRequest,
-        val audience: RoomLocalDisplayRpcAudience? = null) : Work<MutationReply>() {
+        val audience: RoomLocalDisplayRpcAudience? = null, val stagedIdentity: OperationIdentity? = null) : Work<MutationReply>() {
         override fun unavailable(): MutationReply = MutationReply.Deferred(request.operationId, DeferredReason.STORAGE_UNCERTAIN)
         override fun busy(): MutationReply = MutationReply.Deferred(request.operationId, DeferredReason.SERVICE_BUSY)
         override fun denied(): MutationReply = MutationReply.Deferred(request.operationId, DeferredReason.AUTHORIZATION_DENIED)
-        override suspend fun perform(): MutationReply = if (audience == null)
+        override suspend fun perform(): MutationReply = if (stagedIdentity != null)
+            MutationReply.Deferred(request.operationId, DeferredReason.WRITER_NOT_QUALIFIED)
+            else if (audience == null)
             store.execute(principals.authenticateLocal(credentials), request)
             else store.executeRpcBusiness(principals.authenticateLocal(credentials), request, audience)
-        override suspend fun performOwned(physicalIngress: PhysicalRecordingOwnedIngress): MutationReply =
-            if (audience == null) store.executeFromOwnedIngress(principals.authenticateLocal(credentials), request, physicalIngress)
-            else store.executeRpcBusiness(principals.authenticateLocal(credentials), request, audience, physicalIngress)
+        override suspend fun performOwned(physicalIngress: PhysicalRecordingOwnedIngress): MutationReply {
+            if (audience != null)
+                return store.executeRpcBusiness(principals.authenticateLocal(credentials), request, audience, physicalIngress)
+            val verifier = originalReadAccess
+            if (verifier != null) {
+                val selected = store.executeOrdinaryCollectionAtWriter(credentials, request, verifier, stagedIdentity)
+                if (selected != null) return selected
+            }
+            if (stagedIdentity != null) return MutationReply.Deferred(request.operationId, DeferredReason.WRITER_NOT_QUALIFIED)
+            return store.executeFromOwnedIngress(principals.authenticateLocal(credentials), request, physicalIngress)
+        }
         override fun clearInput() { credentials.bearer.destroy() }
         override fun discard(value: MutationReply) {
             (value as? MutationReply.Recorded)?.physicalStart?.denyDelivery()
@@ -1019,6 +1069,10 @@ public class LocalMasterEndpoint internal constructor(
         override fun denied(): PhysicalFreshStartReply = refused(DeferredReason.AUTHORIZATION_DENIED)
         override suspend fun perform(): PhysicalFreshStartReply = refused(DeferredReason.PHYSICAL_RECORDING_HELD)
         override suspend fun performOwned(physicalIngress: PhysicalRecordingOwnedIngress): PhysicalFreshStartReply {
+            val verifier = originalReadAccess
+            if (verifier != null) {
+                store.startRetailPaymentAtWriter(credentials, request, lifetime, physicalIngress, verifier)?.let { return it }
+            }
             reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_AUTHENTICATION_ENTERED)
             val principal = principals.authenticateLocal(credentials)
             reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_AUTHENTICATION_RETURNED)
@@ -1067,9 +1121,13 @@ public class LocalMasterEndpoint internal constructor(
         override fun unavailable(): LookupReply = LookupReply.Deferred(identity.operationId, DeferredReason.STORAGE_UNCERTAIN)
         override fun busy(): LookupReply = LookupReply.Deferred(identity.operationId, DeferredReason.SERVICE_BUSY)
         override fun denied(): LookupReply = LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED)
-        override suspend fun perform(): LookupReply = if (audience == null)
-            store.lookup(principals.authenticateLocal(credentials), identity)
-            else store.lookupRpcBusiness(principals.authenticateLocal(credentials), identity, audience)
+        override suspend fun perform(): LookupReply {
+            if (audience != null) return store.lookupRpcBusiness(principals.authenticateLocal(credentials), identity, audience)
+            val verifier = originalReadAccess
+            if (verifier != null && store.permitsBorrowedLocalLookup(verifier))
+                return store.lookupAtWriter(credentials, identity, verifier)
+            return store.lookup(principals.authenticateLocal(credentials), identity)
+        }
         override fun clearInput() { credentials.bearer.destroy() }
         override fun uncertain(value: LookupReply): Boolean = value is LookupReply.Deferred && value.reason == DeferredReason.STORAGE_UNCERTAIN
     }

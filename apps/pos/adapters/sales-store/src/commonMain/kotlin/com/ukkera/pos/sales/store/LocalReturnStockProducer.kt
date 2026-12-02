@@ -3,20 +3,24 @@ package com.ukkera.pos.sales.store
 import com.ukkera.pos.database.*
 import com.ukkera.pos.inventory.*
 import com.ukkera.pos.inventory.store.*
-import com.ukkera.pos.recovery.RecoveryResourceKey
-import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.*
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.*
 
 /** Closed literal accepted-source, independent consumption and stock action proof. */
-public class LocalReturnStockProducer : LocalStockRelationalCompositeVerifier {
+public class LocalReturnStockProducer(
+    private val tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1,
+) : LocalStockRelationalCompositeVerifier {
     override val commands: Set<CommandKey> = setOf(LocalReturnStockProfileV1.COMMAND)
     override suspend fun requireComplete(original: RetainedStreamedCommand, stock: LocalStockRelationalInspection) {
         check(original.identity.producer.command in commands && LocalReturnStockCodecV1.normalize(original.normalized) == original.normalized)
         requireNoStockActions(stock, retailReturn = true)
         val request = LocalReturnStockCodecV1.decode(original.normalized)
-        val proof = CommerceProof(original); proof.load()
+        val proof = CommerceProof(original, stock); proof.load()
+        suspend fun sourceIdentity(key: AggregateKey): StreamedProducerIdentityV2 {
+            return (stock.commerceAggregateObservation(original, key) as? StreamedSourceObservationV2.Aggregate)
+                ?.producer ?: error("sales.return.stock.original_source_missing")
+        }
         val caseKey = LocalReturnCaseProfileV1.key(LocalReturnCaseProfileV1.CASE, request.caseId)
         val caseRow = checkNotNull(proof.sources.aggregateOriginal(caseKey))
         val state = localSalesDecode(caseRow.payload, LocalReturnCaseStateV1.serializer())
@@ -34,7 +38,7 @@ public class LocalReturnStockProducer : LocalStockRelationalCompositeVerifier {
             ?: error("sales.return.stock.accepted_original_missing")
         requireReturnStockLiteral(acceptance, caseRow)
         requireReturnStockLiteral(acceptance, eventRow)
-        check(returnStockSourceIdentity(original, caseKey) == StreamedProducerIdentityV2(acceptance.operationId,
+        check(sourceIdentity(caseKey) == StreamedProducerIdentityV2(acceptance.operationId,
             acceptance.command, acceptance.originalActorId, acceptance.semanticDigest))
         val saleKey = LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, request.saleId)
         val saleRow = checkNotNull(proof.sources.aggregateOriginal(saleKey))
@@ -45,12 +49,12 @@ public class LocalReturnStockProducer : LocalStockRelationalCompositeVerifier {
         check(accepted.acceptingOperatorId == state.ownerId && sale.stockIssueId == request.issueId)
         // Genuine first issue belongs to the SAME complete paid Finalize, not merely a matching ID.
         val first = checkNotNull(stock.issueOriginal(request.issueId))
-        val saleIdentity = returnStockSourceIdentity(original, saleKey)
-        val saleOriginal = (stock.original(saleIdentity.operationId) as? RetainedOriginalV2.Streamed)?.evidence
-            ?: error("sales.return.stock.sale_original_missing")
-        stock.requireCompleteOriginal(saleOriginal)
+        val saleIdentity = sourceIdentity(saleKey)
+        // issueOriginal has already selected the genuine earlier issuer through its
+        // complete producer traversal. The literal sale source must name that same
+        // producer, so qualifying a second lookup of it adds no distinct dependency.
+        val saleOriginal = first.original
         check(saleOriginal.identity.producer == saleIdentity && saleIdentity.command == StockStreamingCommandsV2.COLLECTION &&
-            first.original.identity == saleOriginal.identity && first.original.journalHash == saleOriginal.journalHash &&
             LocalCollectionStockCodecV2.normalize(saleOriginal.normalized) == saleOriginal.normalized)
         val finalize = LocalCollectionStockCodecV2.decode(saleOriginal.normalized) as? LocalCollectionStockRequestV2.Finalize
             ?: error("sales.return.stock.paid_finalize_required")
@@ -78,7 +82,7 @@ public class LocalReturnStockProducer : LocalStockRelationalCompositeVerifier {
         val previous = previousRow?.let {
             check(it.schema == returnStockSchema(stateKey.kind))
             localSalesDecode(it.payload, LocalReturnStockStateV1.serializer(), 8_192).also { before ->
-                check(before.revision == it.generation && before.lastOperationId == returnStockSourceIdentity(original, stateKey).operationId)
+                check(before.revision == it.generation && before.lastOperationId == sourceIdentity(stateKey).operationId)
             }
         }
         check(proof.sources.claim(LocalReturnStockProfileV1.stateClaim(request.returnId)) == previous?.let { request.returnId })
@@ -105,8 +109,8 @@ public class LocalReturnStockProducer : LocalStockRelationalCompositeVerifier {
             add(ClaimChange.Acquire(LocalReturnStockProfileV1.postingClaim(request.restorationId), request.returnId))
         })
         proof.requireSourceComplement(stock)
-        stock.requireResources(returnStockAcceptanceResources(state, sale.id, accepted.id) + commerceRowResources(original) +
-            RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, producer.originalActorId))
+        stock.requireResources(returnStockAcceptanceResources(state, sale.id, accepted.id) + commerceRowResources(proof.sources) +
+            returnStockAdmissionResources(request, producer.originalActorId))
     }
     override suspend fun requireOriginalSource(original: RetainedOriginalV2, observation: StreamedSourceObservationV2.Aggregate) {
         // Legacy CASE needs the actual current loan below; a DTO alone is never qualification.
@@ -117,26 +121,55 @@ public class LocalReturnStockProducer : LocalStockRelationalCompositeVerifier {
     override suspend fun requireOriginalSource(view: CommandReadView, original: RetainedOriginalV2,
         observation: StreamedSourceObservationV2.Aggregate) {
         if (original !is RetainedOriginalV2.Legacy) return requireOriginalSource(original, observation)
+        requireAcceptedCaseSources(view, original, listOf(observation))
+    }
+
+    private suspend fun requireAcceptedCaseSources(view: CommandReadView, original: RetainedOriginalV2.Legacy,
+        observations: List<StreamedSourceObservationV2.Aggregate>) = withoutCommerceSourceCapture(view) {
         check(original.evidence.command == LocalReturnCaseProfileV1.COMMAND &&
-            observation.key.kind in setOf(LocalReturnCaseProfileV1.CASE, LocalReturnCaseProfileV1.EVENT))
-        val event = readReturnCaseEvent(view, original.evidence.operationId, LocalReturnCaseDependencies())
-        check(event.value.action == LocalReturnCaseActionV1.ACCEPTED)
-        val actual = returnCaseEvidence(view, original.evidence.operationId, LocalReturnCaseDependencies())
-        requireSameFoodPaymentOriginal(actual, original.evidence)
-        val row = actual.aggregateWrites.single { it.key == observation.key }
-        check(row.storageGeneration == observation.generation && row.schema == observation.schema &&
-            row.payload == observation.payload && row.payloadDigest == observation.payloadHash)
+            observations.isNotEmpty() && observations.all {
+                it.key.kind == LocalReturnCaseProfileV1.CASE || it.key.kind == LocalReturnCaseProfileV1.EVENT
+            })
+        val actual = original.evidence
+        val native = view.requireStockRelational().isCapturingReadEvidence()
+        suspend fun qualify() {
+            if (native) {
+                check(LocalReturnCaseCommandCodecV1.decode(actual.normalized) is LocalReturnCaseRequestV1.Accept)
+                val services = checkNotNull((view as? CommerceStockView)?.commerceOriginalSources) {
+                    "sales.return.stock.case_native_services_required"
+                }
+                services.requireRecordedCase(view, actual)
+            } else {
+                val event = readReturnCaseEvent(view, actual.operationId, LocalReturnCaseDependencies())
+                check(event.value.action == LocalReturnCaseActionV1.ACCEPTED)
+                val reopened = returnCaseEvidence(view, actual.operationId, LocalReturnCaseDependencies())
+                requireSameFoodPaymentOriginal(reopened, actual)
+            }
+        }
+        val loan = commerceSourceOwner(view)
+        if (loan == null) qualify()
+        else loan.requireAcceptedReturnCase(actual, native, ::qualify)
+        for (observation in observations) {
+            val row = actual.aggregateWrites.single { it.key == observation.key }
+            check(row.storageGeneration == observation.generation && row.schema == observation.schema &&
+                row.payload == observation.payload && row.payloadDigest == observation.payloadHash)
+        }
+    }
+
+    override suspend fun requireOriginalSources(repository: LocalStockRepository, view: CommandReadView,
+        original: RetainedOriginalV2, observations: List<StreamedSourceObservationV2.Aggregate>) {
+        if (original !is RetainedOriginalV2.Legacy) {
+            for (observation in observations) requireOriginalSource(original, observation)
+            return
+        }
+        check(view !is CommerceStockView || view.commerceStock === repository)
+        val loan = commerceLoan(view, repository, tenderPolicies)
+        if (loan !== view && loan is CommerceLoan) {
+            loan.withReturnStockOriginals { requireAcceptedCaseSources(loan, original, observations) }
+        } else requireAcceptedCaseSources(loan, original, observations)
     }
 }
 
-private suspend fun returnStockSourceIdentity(original: RetainedStreamedCommand, key: AggregateKey): StreamedProducerIdentityV2 {
-    var result: StreamedProducerIdentityV2? = null
-    original.frames { frame ->
-        val source = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.Aggregate
-        if (source?.key == key) { check(result == null); result = source.producer }
-    }
-    return checkNotNull(result)
-}
 private fun requireReturnStockLiteral(original: RetainedCommandEvidence, row: LocalCommerceOriginalRow) {
     val write = original.aggregateWrites.single { it.key == row.key }
     check(write.storageGeneration == row.generation && write.schema == row.schema && write.payload == row.payload && write.payloadDigest == row.digest)

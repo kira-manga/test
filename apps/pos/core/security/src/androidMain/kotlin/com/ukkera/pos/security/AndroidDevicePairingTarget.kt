@@ -71,6 +71,8 @@ public class AndroidDevicePairingTarget private constructor(
     }
     private val credentialCustodyIssue = AtomicReference<CredentialCustodyIssue?>(null)
     public suspend fun original(): AndroidDevicePairingTargetResult<AndroidDevicePairingTargetReference> = run { native.original() }
+    public suspend fun recoverApprovedReference(originalPairingActionId: DomainId):
+        AndroidDevicePairingTargetResult<LocalDevicePairingTargetReference> = run { native.recoverApprovedReference(originalPairingActionId) }
     public suspend fun descriptor(): AndroidDevicePairingTargetResult<LocalDevicePairingTargetDescriptor> = run { native.descriptor() }
     /** Explicit original SDK acquisition, BEFORE the complete new-profile pairing action.
      * The actual official Android Kit is target-owned, unstarted and rejects unknown peers.
@@ -90,7 +92,12 @@ public class AndroidDevicePairingTarget private constructor(
      * boot/elapsed deadline to this device's unrelated clock; only the master validates it. */
     public suspend fun respond(challenge: LocalDevicePairingChallenge): AndroidDevicePairingTargetResult<LocalDevicePairingPossession> =
         run { native.respond(challenge) }
+    /** Explicit same-original reinstatement response; preserves all previously imported originals. */
+    public suspend fun respondReadmission(challenge: LocalDevicePairingChallenge): AndroidDevicePairingTargetResult<LocalDevicePairingPossession> =
+        run { native.respondReadmission(challenge) }
     /** Existing original response DATA only. No regeneration, re-signing or deadline renewal. */
+    public suspend fun recoverChallenge(originalPairingActionId: DomainId): AndroidDevicePairingTargetResult<LocalDevicePairingChallenge> =
+        run { native.recoverChallenge(originalPairingActionId) }
     public suspend fun recoverPossession(originalPairingActionId: DomainId): AndroidDevicePairingTargetResult<LocalDevicePairingPossession> =
         run { native.recoverPossession(originalPairingActionId) }
     /** Explicit import for the already native-signed exact original C/P. The original
@@ -335,11 +342,15 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
     fun openExistingNative() = core.openExisting()
     fun requireReadable() = core.requireReadable()
     fun original(): AndroidDevicePairingTargetReference = core.original()
+    fun recoverApprovedReference(originalPairingActionId: DomainId): LocalDevicePairingTargetReference =
+        core.recoverApprovedReference(originalPairingActionId)
     fun descriptor(): LocalDevicePairingTargetDescriptor = core.descriptor()
     fun acquireSdkIdentity(appId: AppId, deviceName: String): LocalDevicePairingSdkIdentityV2 = core.acquireSdkIdentity(appId, deviceName)
     fun recoverSdkIdentity(): LocalDevicePairingSdkIdentityV2 = core.recoverSdkIdentity()
     fun recoverSdkOriginal(): LocalDevicePairingSdkOriginal = core.recoverSdkOriginal()
     fun respond(challenge: LocalDevicePairingChallenge): LocalDevicePairingPossession = core.respond(challenge)
+    fun respondReadmission(challenge: LocalDevicePairingChallenge): LocalDevicePairingPossession = core.respondReadmission(challenge)
+    fun recoverChallenge(id: DomainId): LocalDevicePairingChallenge = core.recoverChallenge(id)
     fun recoverPossession(id: DomainId): LocalDevicePairingPossession = core.recoverPossession(id)
     fun importApprovedMaster(certificate: ByteArray, rootAnnouncement: ByteArray): LocalDevicePairingApprovedMaster =
         core.importApprovedMaster(certificate, rootAnnouncement)

@@ -24,7 +24,10 @@ import com.ukkera.pos.sales.store.LocalBranchReportResultV1
 import com.ukkera.pos.sales.store.LocalBranchReportRetailTenderPaymentV3
 import com.ukkera.pos.sales.store.LocalBranchReportRowV1
 import com.ukkera.pos.sales.store.LocalBranchReportSectionV1
+import com.ukkera.pos.sales.store.LocalReturnCompletionStatusV1
+import com.ukkera.pos.sales.store.LocalReturnStockStatusV1
 import com.ukkera.pos.sales.store.LocalTenderViewV1
+import com.ukkera.pos.sales.store.returnCompletionStatus
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
@@ -53,6 +56,8 @@ internal suspend fun branchReportWorkflow(access: GatewayAccess, query: LocalWor
         LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS -> LocalBranchReportSectionV1.FOOD_REFUND_OBLIGATIONS
         LocalBranchReportSection.PAYMENT_CORRECTIONS -> LocalBranchReportSectionV1.PAYMENT_CORRECTIONS
         LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> LocalBranchReportSectionV1.RETAIL_TENDER_BREAKDOWNS
+        LocalBranchReportSection.CONTAINER_DEPOSITS -> LocalBranchReportSectionV1.CONTAINER_DEPOSITS
+        LocalBranchReportSection.TIPS -> LocalBranchReportSectionV1.TIPS
     }
     val profile = currentReportProfile(section)
     val limit = if (selectedReport) 1 else 5
@@ -132,6 +137,20 @@ internal fun validateBranchReportRows(section: LocalBranchReportSectionV1, rows:
     for (row in rows) {
         if (section != LocalBranchReportSectionV1.PAYMENT_CORRECTIONS && row.paymentCorrection != null) unavailable()
         if (section != LocalBranchReportSectionV1.RETAIL_TENDER_BREAKDOWNS && row.retailTenderBreakdown != null) unavailable()
+        if (section != LocalBranchReportSectionV1.ACCEPTED_RETURNS &&
+            (row.stockDispositionStatus != null || row.completionStatus != null)) unavailable()
+        if (section == LocalBranchReportSectionV1.ACCEPTED_RETURNS &&
+            (row.stockDispositionStatus != null || row.completionStatus != null)) {
+            val stockStatus = row.stockDispositionStatus?.let { name ->
+                LocalReturnStockStatusV1.entries.singleOrNull { it.name == name }
+            } ?: unavailable()
+            val completion = row.completionStatus?.let { name ->
+                LocalReturnCompletionStatusV1.entries.singleOrNull { it.name == name }
+            } ?: unavailable()
+            val refundSettled = row.status == "SETTLED" && row.pendingCount == 0 &&
+                row.amounts.singleOrNull { it.metric == LocalBranchReportMetricV1.REFUND_DUE }?.amount?.minor == 0L
+            if (completion != returnCompletionStatus(stockStatus, refundSettled)) unavailable()
+        }
         if (row.amounts.any { it.metric !in allowed || it.amount.currency != Currency.EGP }) unavailable()
         reportStatus(section, row.status, profile) // Export cannot bypass the closed status family.
         val fields = row.amounts.map { it.metric }.toSet()
@@ -159,6 +178,15 @@ internal fun validateBranchReportRows(section: LocalBranchReportSectionV1, rows:
                 fields == allowed && LocalBranchReportReadCodec.validPaymentCorrectionRow(row, observedAt)
             LocalBranchReportSectionV1.RETAIL_TENDER_BREAKDOWNS ->
                 fields == allowed && LocalBranchReportReadCodec.validRetailTenderBreakdownRow(row, observedAt)
+            LocalBranchReportSectionV1.CONTAINER_DEPOSITS ->
+                row.storageRevision == null && row.finalizedAt == null && row.originalPaidDocumentId == null &&
+                    row.businessDate == null && row.relatedDocumentId != null && row.cashSessionId != null &&
+                    fields == allowed && validContainerDepositRow(row)
+            LocalBranchReportSectionV1.TIPS ->
+                row.storageRevision == null && row.finalizedAt == null && row.originalPaidDocumentId == null &&
+                    row.businessDate == null && row.relatedDocumentId != null && row.cashSessionId != null &&
+                    row.pendingCount == 0 && fields == allowed &&
+                    row.amounts.all { it.amount.minor > 0L }
         }
         if (!metadataValid) unavailable()
     }
@@ -210,6 +238,24 @@ private fun reportMetrics(section: LocalBranchReportSectionV1, profile: LocalBra
         LocalBranchReportMetricV1.PAID_DOCUMENT_TOTAL, LocalBranchReportMetricV1.CLOSING_EXPECTED,
         LocalBranchReportMetricV1.ACTUAL_COUNT, LocalBranchReportMetricV1.VARIANCE,
         LocalBranchReportMetricV1.PHYSICAL_CASH_DELTA)
+    LocalBranchReportSectionV1.CONTAINER_DEPOSITS -> setOf(
+        LocalBranchReportMetricV1.DEPOSIT_COLLECTED, LocalBranchReportMetricV1.DEPOSIT_REFUNDED,
+        LocalBranchReportMetricV1.DEPOSIT_OUTSTANDING)
+    LocalBranchReportSectionV1.TIPS -> setOf(LocalBranchReportMetricV1.TIP_COLLECTED)
+}
+
+private fun validContainerDepositRow(row: LocalBranchReportRowV1): Boolean {
+    val values = row.amounts.associate { it.metric to it.amount.minor }
+    val collected = values.getValue(LocalBranchReportMetricV1.DEPOSIT_COLLECTED)
+    val refunded = values.getValue(LocalBranchReportMetricV1.DEPOSIT_REFUNDED)
+    val outstanding = values.getValue(LocalBranchReportMetricV1.DEPOSIT_OUTSTANDING)
+    if (collected <= 0L || refunded < 0L || outstanding < 0L || refunded > collected || outstanding != collected - refunded) return false
+    return when (row.status) {
+        "HELD" -> refunded == 0L && outstanding == collected && row.pendingCount > 0
+        "PARTIALLY_RETURNED" -> refunded > 0L && outstanding > 0L && row.pendingCount > 0
+        "FULLY_RETURNED" -> refunded == collected && outstanding == 0L && row.pendingCount == 0
+        else -> false
+    }
 }
 
 /** Literal scalar consistency only; genuine source/history checks remain at the master. */
@@ -282,6 +328,17 @@ private fun reportStatus(section: LocalBranchReportSectionV1, status: String, pr
         if (profile == LocalBranchReportProjectionV1.RETAIL_TENDER_BREAKDOWN_V3 && status == "PAID_SALE_TENDER_BREAKDOWN")
             text("Paid-sale original and reconciled classification · no money movement", "تصنيف البيع المدفوع الأصلي وبعد التسوية · دون حركة أموال")
         else unavailable()
+    LocalBranchReportSectionV1.CONTAINER_DEPOSITS -> when (status) {
+        "HELD" -> text("Deposit held · containers not yet returned", "التأمين محتجز · لم تُرجع العبوات بعد")
+        "PARTIALLY_RETURNED" -> text("Partially returned · refundable liability remains", "مرتجع جزئيًا · يتبقى التزام قابل للاسترداد")
+        "FULLY_RETURNED" -> text("Fully returned · container deposit refunded", "مرتجع بالكامل · تم رد تأمين العبوات")
+        else -> unavailable()
+    }
+    LocalBranchReportSectionV1.TIPS -> when (status) {
+        "BRANCH_TIP_POOL" -> text("Voluntary tip · branch tip pool custody", "بقشيش طوعي · عهدة صندوق البقشيش بالفرع")
+        "SEPARATE_CUSTODY_HOLD" -> text("Voluntary tip · separate custody hold", "بقشيش طوعي · عهدة منفصلة محتجزة")
+        else -> unavailable()
+    }
 }
 
 /** Groups literal fields without computing a reconciled count, variance or period total. */
@@ -388,4 +445,12 @@ private fun reportMetricLabel(section: LocalBranchReportSectionV1, metric: Local
         text("Cash classification delta · this linked row only", "فرق التصنيف النقدي · لهذا الصف المرتبط فقط")
     LocalBranchReportMetricV1.PHYSICAL_CASH_DELTA ->
         text("Physical cash delta · no movement", "فرق النقدية الفعلي · دون حركة")
+    LocalBranchReportMetricV1.DEPOSIT_COLLECTED ->
+        text("Container deposit collected · liability, not sales", "تأمين عبوات محصل · التزام وليس مبيعات")
+    LocalBranchReportMetricV1.DEPOSIT_REFUNDED ->
+        text("Container deposit refunded · actual cash payout", "تأمين عبوات مردود · صرف نقدي فعلي")
+    LocalBranchReportMetricV1.DEPOSIT_OUTSTANDING ->
+        text("Container deposit still held · refundable liability", "تأمين عبوات ما زال محتجزًا · التزام قابل للاسترداد")
+    LocalBranchReportMetricV1.TIP_COLLECTED ->
+        text("Voluntary tip · separate custody, not sales revenue", "بقشيش طوعي · عهدة منفصلة وليست إيراد مبيعات")
 }

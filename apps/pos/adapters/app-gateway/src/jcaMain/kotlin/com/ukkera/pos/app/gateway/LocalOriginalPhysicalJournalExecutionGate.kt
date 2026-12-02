@@ -338,9 +338,38 @@ internal abstract class LocalOriginalPhysicalJournalExecutionGate(
     }
     override suspend fun recheckOriginal(lease: NativeOriginalRetainedLease): PhysicalRecordingNativeCheck =
         remote.get()?.native?.takeIf { it.owns(lease) }?.recheckOriginal(lease) ?: backend.recheckOriginal(lease)
+    override val retailImportSettlementWitnessOptIn: Boolean get() = backend.retailImportSettlementWitnessOptIn
     override suspend fun releaseOriginal(lease: NativeOriginalRetainedLease,
         disposition: NativeOriginalIntakeDisposition): PhysicalRecordingNativeRelease =
         remote.get()?.native?.takeIf { it.owns(lease) }?.releaseOriginal(lease, disposition) ?: backend.releaseOriginal(lease, disposition)
+    override suspend fun observeImportSettlementWitness(
+        witness: com.ukkera.pos.database.NativeOriginalImportSettlementWitness,
+    ): Unit = backend.observeImportSettlementWitness(witness)
+    internal fun heldImportSettlementWitness(
+        clientAllocationId: DomainId,
+    ): com.ukkera.pos.database.NativeOriginalImportSettlementWitness? =
+        backend.heldImportSettlementWitness(clientAllocationId)
+    internal fun shadowDiscoveryIndexLoad(): com.ukkera.pos.sales.store.LocalPhysicalDiscoveryIndexLoad? =
+        backend.shadowDiscoveryIndexLoad()
+    internal fun persistedImportSettled(
+        clientAllocationId: DomainId,
+    ): com.ukkera.pos.sales.store.LocalPhysicalDiscoverySettledEntry? =
+        backend.persistedImportSettled(clientAllocationId)
+    internal fun shadowDiscoveryRoot(): com.ukkera.pos.sales.store.LocalPhysicalDiscoveryRootV1? =
+        backend.shadowDiscoveryRoot()
+    internal fun shadowDiscoveryAncestryProof(): com.ukkera.pos.database.NativeOriginalSettledAncestryProof? =
+        backend.shadowDiscoveryAncestryProof()
+    internal fun lookupArchivedSettled(
+        generation: Int,
+        clientAllocationId: DomainId,
+    ): com.ukkera.pos.sales.store.LocalPhysicalDiscoveryArchiveLookupResult? =
+        backend.lookupArchivedSettled(generation, clientAllocationId)
+    internal fun lastShadowDiscoverySealResult(): com.ukkera.pos.sales.store.LocalPhysicalDiscoverySealResult? =
+        backend.lastShadowDiscoverySealResult()
+    internal fun masterCatalogueHasDeferredGenerations(): Boolean =
+        backend.masterCatalogueHasDeferredGenerations()
+    internal fun clientCatalogueHasDeferredGenerations(): Boolean =
+        backend.clientCatalogueHasDeferredGenerations()
     override suspend fun enqueueRetainedOriginals() { backend.enqueueRetainedOriginals(); remote.get()?.native?.enqueueRetainedOriginals() }
 
     override suspend fun retainRemoteInvocation(invocation: LocalMasterPhysicalRemoteInvocation): PhysicalRemoteInvocationLease? {

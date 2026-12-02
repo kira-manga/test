@@ -1,5 +1,7 @@
 package com.ukkera.pos.desktop
 
+import com.ukkera.pos.security.LocalTrainingCompositionSlot
+
 import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -28,11 +30,12 @@ import java.util.concurrent.locks.ReentrantReadWriteLock
 internal object DesktopSetupWindowsPipe {
     const val NAME: String = "\\\\.\\pipe\\UkkeraPOSTestMaster.setup"
 
-    fun listen(expectedClientFamily: String): DesktopSetupIpcEndpoint = Endpoint(expectedClientFamily)
+    fun listen(expectedClientFamily: String, slot: LocalTrainingCompositionSlot? = null): DesktopSetupIpcEndpoint =
+        Endpoint(expectedClientFamily, NAME + desktopMasterConsoleSuffix(slot))
 
-    fun connect(expectedServerFamily: String): DesktopSetupIpcConnection {
+    fun connect(expectedServerFamily: String, slot: LocalTrainingCompositionSlot? = null): DesktopSetupIpcConnection {
         DesktopWindowsConsolePeerAccess.grantUi(expectedServerFamily)
-        val raw = Win.kernel.CreateFileW(WString(NAME), DesktopMasterConsoleAccess.CLIENT_ACCESS, 0, null, OPEN_EXISTING,
+        val raw = Win.kernel.CreateFileW(WString(NAME + desktopMasterConsoleSuffix(slot)), DesktopMasterConsoleAccess.CLIENT_ACCESS, 0, null, OPEN_EXISTING,
             FILE_FLAG_OVERLAPPED or SECURITY_SQOS_PRESENT or SECURITY_IDENTIFICATION, null)
         if (invalid(raw)) throw ConnectFailure(Native.getLastError())
         val handle = PipeHandle(raw!!)
@@ -135,7 +138,7 @@ internal object DesktopSetupWindowsPipe {
         } finally { Win.kernel.CloseHandle(raw) }
     }
 
-    private class Endpoint(private val expectedClient: String) : DesktopSetupIpcEndpoint {
+    private class Endpoint(private val expectedClient: String, private val name: String) : DesktopSetupIpcEndpoint {
         private val descriptor: Pointer
         private val attributes = Memory(24)
         private var closed = false
@@ -154,7 +157,7 @@ internal object DesktopSetupWindowsPipe {
 
         private fun create(first: Boolean): PipeHandle {
             val mode = PIPE_ACCESS_DUPLEX or FILE_FLAG_OVERLAPPED or (if (first) FILE_FLAG_FIRST_PIPE_INSTANCE else 0)
-            val raw = Win.kernel.CreateNamedPipeW(WString(NAME), mode, PIPE_REJECT_REMOTE_CLIENTS, 2, 65536, 65536, 0, attributes)
+            val raw = Win.kernel.CreateNamedPipeW(WString(name), mode, PIPE_REJECT_REMOTE_CLIENTS, 2, 65536, 65536, 0, attributes)
             if (invalid(raw)) throw IOException("Cannot own the setup console pipe (${Native.getLastError()})")
             return PipeHandle(raw!!)
         }

@@ -66,5 +66,46 @@ internal class RoomSelfOwnedInstallationVerifier private constructor(
                 if(!delivered) templates.clear()
             }
         }
+
+        suspend fun prepareAdditionalBranch(
+            custody: SelfOwnedNativeHistoryCustody,
+            definition: LocalBranchInstallationDefinitionV2,
+            authorizer: AdditionalBranchInstallationAuthorizerV2,
+            headLogin: String,
+            headSecret: CharArray,
+            password: CharArray,
+        ): RoomSelfOwnedInstallationVerifier {
+            val snapshot=LocalBranchInstallationCodecV2.snapshotDefinition(definition)
+            val templates=LocalBranchInstallationCodecV2.preflight(snapshot)
+            var delivered=false
+            try {
+                val c=definition.allocation.coordinates
+                val security=custody.runtimeSecurity
+                val binding=CredentialBinding(c.scope,c.firstActorId,Revision(0))
+                val credential=when(val result=security.passwords.create(password,binding,security.pepper)) {
+                    is PasswordHashingResult.Created -> result.record
+                    is PasswordHashingResult.Unavailable -> error("Original employee credential unavailable: ${result.reason}")
+                }
+                check(credential.binding==binding && credential.pepperReference==security.pepper)
+                val account=ProtectedLocalAccount(LocalAccountSessionState(c.scope,c.firstActorId,true,Revision(0),SessionGeneration(0),emptyList()),
+                    Revision(0),credential)
+                val accountBytes=ProtectedLocalSecurityCodec.encodeAccount(account)
+                try {
+                    val protected=ProtectedLocalBinding(ProtectedLocalRecordKey.Account(c.scope,c.firstActorId),Revision(0))
+                    protected.requirePlaintextSize(accountBytes.size)
+                    val decoded=ProtectedLocalSecurityCodec.decodeAccount(protected,accountBytes)
+                    val canonical=ProtectedLocalSecurityCodec.encodeAccount(decoded)
+                    try { check(canonical.contentEquals(accountBytes)) } finally { canonical.fill(0) }
+                } finally { accountBytes.fill(0) }
+                val config=LocalAuthConfiguration(c.scope,c.firstActorId,Revision(0),definition.firstAccount.login,definition.firstAccount.tokenPolicy)
+                val attempt=custody.approveAdditionalBranchInstallation(snapshot,authorizer,headLogin,headSecret)
+                check(attempt.snapshot.definitionDigest==snapshot.definitionDigest)
+                custody.armOriginalInstallation(attempt)
+                return RoomSelfOwnedInstallationVerifier(custody,templates,account,config,attempt).also { delivered=true }
+            } finally {
+                password.fill('\u0000'); headSecret.fill('\u0000')
+                if(!delivered) templates.clear()
+            }
+        }
     }
 }

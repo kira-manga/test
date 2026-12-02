@@ -13,7 +13,7 @@ internal class RuntimeEmployeeConfigurationRejectionHistoryAuthorization interna
     private val source: RuntimeEmployeeHistoryOrigin,
     private val header: RuntimeHistoryEventHeaderV2,
     private val eventDigest: PayloadDigest,
-    val profile: RuntimeHistoricalConfigurationRejectionProfile,
+    val profile: RuntimeHistoricalConfigurationRejectionSelector,
     val evidence: RuntimeCommandAuthorizationEvidenceV1,
     private val capturedPolicyDigest: PayloadDigest,
     private val additionalDeviceOrigin: NativeDeviceAdmissionHistorySource?,
@@ -67,7 +67,7 @@ internal class RuntimeEmployeeConfigurationRejectionHistoryAuthorization interna
                 it.first == source.originalCohostDeviceId }.second)
         } else {
             val origin = checkNotNull(additionalDeviceOrigin)
-            historyShapeV2(profile.matchesAdditionalDeviceNonSale(header, evidence) &&
+            historyShapeV2(profile.matchesAdditionalDeviceCandidate(header, evidence) &&
                 session.hasDeviceAdmissionHistoryTraversal && session.deviceAdmissions.any { it === origin } &&
                 origin.originalCohostDeviceId == coordinates.deviceId &&
                 origin.requested.request.scope == coordinates.scope && origin.requested.request.targetId == authorization.deviceId &&

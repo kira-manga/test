@@ -6,6 +6,8 @@ import com.ukkera.pos.app.LocalText
 
 internal fun actionLabel(action: LocalAction): LocalText = when (action) {
     LocalAction.RETURN_EXCHANGE_APPLY -> text("Apply return to replacement (exchange) — no cash movement", "تطبيق المرتجع على البديل (استبدال) — دون حركة نقدية")
+    LocalAction.DEPOSIT_COLLECT -> text("Collect container deposit — drawer liability, not sales", "تحصيل تأمين عبوات — التزام بالدرج وليس مبيعات")
+    LocalAction.DEPOSIT_RETURN -> text("Refund returned container deposit — cash payout", "رد تأمين عبوات مرتجعة — صرف نقدي")
     LocalAction.RETURN_STOCK_POST -> text("Post inspected original return stock — no payout", "ترحيل مخزون المرتجع الأصلي بعد الفحص — دون صرف")
     LocalAction.RETURN_RIGHTS_ACTIVATE -> text("Activate documentary return-rights policy", "تفعيل سياسة حقوق المرتجعات الوثائقية")
     LocalAction.SERIAL_REGISTRATION_ACTIVATE -> text("Activate exact serial registration", "تفعيل تسجيل المسلسل الدقيق")
@@ -338,5 +340,7 @@ internal fun fieldLabel(field: LocalField): LocalText = when (field) {
     LocalField.LINE_SEAT_NOTE -> text("Commercial line seat note", "ملاحظة مقعد السطر التجاري")
     LocalField.FOOD_PORTION_IDS -> text("Original preparation member IDs", "معرفات حصص التحضير الأصلية")
     LocalField.SETUP_BODY_DIGEST -> text("Exact immutable setup request digest", "بصمة طلب الإعداد الثابتة الدقيقة")
+    LocalField.DEPOSIT_ID -> text("Container deposit ID", "معرف تأمين العبوات")
+    LocalField.CONTAINERS -> text("Whole containers", "عدد العبوات الكاملة")
     else -> text("Field: ${field.name}", "حقل: ${field.name}")
 }

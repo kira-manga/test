@@ -288,7 +288,9 @@ internal class LanPersistentSoftwareCustody(root: Path) : DesktopKeyCustody {
     }
 }
 
-internal class LanLinuxOriginalOs(root: Path) : DesktopOriginalOs {
+internal class LanLinuxOriginalOs(root: Path,
+    wrapCustody: (DesktopKeyCustody) -> DesktopKeyCustody = { it },
+) : DesktopOriginalOs {
     private val data = LanProcessNativeSupport.privateDirectory(root.resolve("native-data"))
     private val linuxFiles = LinuxPosixTestFiles(data.toString())
     override val files: DesktopFiles = object : DesktopFiles by linuxFiles {
@@ -301,7 +303,7 @@ internal class LanLinuxOriginalOs(root: Path) : DesktopOriginalOs {
         }
     }
     override val platform = SelfOwnedNativePlatformV2.MACOS
-    override val custody = LanPersistentSoftwareCustody(root.resolve("software-keys"))
+    override val custody = wrapCustody(LanPersistentSoftwareCustody(root.resolve("software-keys")))
     override val keySecurity = SelfOwnedNativeSecurityV1.SOFTWARE
     override val supportedProtections = setOf(SelfOwnedKeyProtectionV1.OS_ISOLATED)
     private val identities = LanPersistentIdentityStore(root.resolve("sdk-identities"))

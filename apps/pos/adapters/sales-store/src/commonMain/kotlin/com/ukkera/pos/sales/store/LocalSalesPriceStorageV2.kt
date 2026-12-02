@@ -92,7 +92,8 @@ internal fun requirePriceSources(payload: StoredBytes, scope: BranchScope, order
  */
 internal suspend fun readPriceSources(view: com.ukkera.pos.database.BusinessFactRead, orderId: DomainId, quote: PricingSnapshot,
     reference: SalesPriceSourceReference?, allocations: List<StockAllocation>? = null,
-    normalizedLines: List<RetailStockDemandV2>? = null): LocalSalesRow<LocalSalesPriceSourcesV2>? {
+    normalizedLines: List<RetailStockDemandV2>? = null,
+    observePaidOriginal: ((StoredAggregate, RetainedStreamedCommand) -> Unit)? = null): LocalSalesRow<LocalSalesPriceSourcesV2>? {
     if (reference == null) return null // Explicit historical snapshot profile, not inferred v2 authority.
     val row = LocalSalesStorage.required(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.PRICE_SOURCES_KIND, reference.id),
         LocalSalesStoreProfile.PRICE_SOURCES_SCHEMA)
@@ -102,7 +103,7 @@ internal suspend fun readPriceSources(view: com.ukkera.pos.database.BusinessFact
         val current = view as? CommandReadView ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
         val original = (current.requireStockRelational().originals.read(value.originalQuoteOperationId) as? RetainedOriginalV2.Streamed)?.evidence
             ?: error("sales.stock.quote_original_missing")
-        commerceRepository(current).requireRelationalProducer(current, original)
+        requireReturnStockProducer(current, original)
         requireCommerceWrite(original, row)
         check(original.identity.producer.command == StockStreamingCommandsV2.COLLECTION)
         when (val request = LocalCollectionStockCodecV2.decode(original.normalized)) {
@@ -118,7 +119,8 @@ internal suspend fun readPriceSources(view: com.ukkera.pos.database.BusinessFact
             val saleRow = LocalSalesStorage.required(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, saleId))
             val sale = SalesSnapshotCodec.decodePaidSale(saleRow.text(), SalesSnapshotBinding(SalesSnapshotKind.PAID_SALE, view.scope, saleId, saleRow.domainRevision()))
             check(sale.orderId == orderId && sale.priceSourceReference == reference && priceQuoteDigest(sale.quote) == value.quoteDigest)
-            requireNormalizedReturnSaleSource(current, saleRow, sale, value)
+            val finalize = requireNormalizedReturnSaleSource(current, saleRow, sale, value)
+            observePaidOriginal?.invoke(saleRow, finalize)
         }
         return LocalSalesRow(row, value)
     }

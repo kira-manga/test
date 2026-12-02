@@ -49,20 +49,24 @@ internal class AndroidSelfOwnedHistoryAnchor(
     }
 
     fun signAndRetainOriginalTarget(attempt: OriginalInstallationAttempt) {
-        requireOriginalAttemptForIssuance(attempt)
-        val cut = snapshotOriginal(); val original = requireNotNull(cut.record.attempt)
+        val cut = observeHistoryTransition()
+        val current = cut.original.record
+        requireCurrentInstallationAttempt(attempt, current)
+        val original = requireNotNull(current.attempt)
         if (original.targetApproval != null) return
         val target = signing.signOriginalTargetApproval(this, attempt, requireNotNull(original.humanApproval))
-        retain(cut, next(cut.record, attempt = original.copy(targetApproval = target)))
+        retainObservedHistoryTransition(cut, next(current, attempt = original.copy(targetApproval = target)))
     }
 
     fun armOriginalSql(attempt: OriginalInstallationAttempt) {
-        requireOriginalAttemptForIssuance(attempt)
-        val cut = snapshotOriginal(); val a = requireNotNull(cut.record.attempt)
+        val cut = observeHistoryTransition()
+        val current = cut.original.record
+        requireCurrentInstallationAttempt(attempt, current)
+        val a = requireNotNull(current.attempt)
         val approvals = requireNotNull(a.approvals)
         val submission = LocalBranchInstallationWireV2.targetApprovalFrame(attempt.snapshot, attempt.facts, approvals.human).digest
         // This force/readback MUST precede the first native file or SQLite open.
-        retain(cut, next(cut.record, attempt = a.copy(phase = NativeHistoryAttemptPhaseV2.SQL_SUBMISSION_ARMED,
+        retainObservedHistoryTransition(cut, next(current, attempt = a.copy(phase = NativeHistoryAttemptPhaseV2.SQL_SUBMISSION_ARMED,
             submissionDigest = submission)))
     }
 
@@ -77,10 +81,15 @@ internal class AndroidSelfOwnedHistoryAnchor(
     fun retainRoomChild(frame: SelfOwnedNativeRoomFrame, child: NativeHistoryRecordedHeadV2,
         intent: NativeHistoryOriginalIntentV2, installation: SelfOwnedInstallationChild?,
         finalDeadline: NativeHistoryFinalDeadlineDeclaration?, protectedFinal: NativeHistoryProtectedFinalDeclaration?,
-        businessPublications: NativeCompanyBusinessPublicationObservation?, businessPublicationDependencies: ByteArray?) {
+        businessPublications: NativeCompanyBusinessPublicationObservation?,
+        businessPublicationDependencies: ByteArray?,
+        ordinaryCommitEvidence: NativeOrdinaryCommitEvidenceV2? = null): OriginalNativeHistorySnapshot {
         known(frame.ownerIdentity === ownerIdentity && !frame.consumed && frame.nativeBegan &&
             frame.nativeDisposition == SelfOwnedNativeSqlDisposition.UNKNOWN && frame.preparedChild == null)
-        val cut = snapshotOriginal(); val old = cut.record
+        val ordinaryCut = if (isUntimedUnapprovedApply(frame, intent) && finalDeadline == null &&
+            protectedFinal == null && businessPublications == null) observeHistoryTransition(ordinaryRoom = true) else null
+        val cut = ordinaryCut?.original ?: snapshotOriginal()
+        val old = cut.record
         known(old.pending == null && old.parent == frame.original.record.parent && old.nativeDatabase == frame.original.record.nativeDatabase)
         known(child.historySequence == (old.parent?.historySequence ?: 0L) + 1L)
         val a = requireNotNull(old.attempt)
@@ -125,31 +134,88 @@ internal class AndroidSelfOwnedHistoryAnchor(
                 intent.originalFactsDigest, SelfOwnedOctetsV1(manifest)) }
             finally { manifest.fill(0) }
         }
-        val pending = NativeHistoryPendingV2(child, intent, finalDeadline, protectedFinal, publicationProof)
+        val ordinary = if (ordinaryCommitEvidence != null && old.recordFormat >= SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT)
+            NativeOrdinaryRoomSubmission.RESERVED else NativeOrdinaryRoomSubmission.UNSUPPORTED
+        val pending = NativeHistoryPendingV2(child, intent, finalDeadline, protectedFinal, publicationProof, ordinary)
         val prepared = next(old, pending = pending,
             recordFormat = when {
+                ordinary == NativeOrdinaryRoomSubmission.RESERVED -> SelfOwnedNativeHistoryWireV2.ORDINARY_SUBMISSION_RECORD_FORMAT
                 publicationProof != null -> maxOf(old.recordFormat, SelfOwnedNativeHistoryWireV2.BUSINESS_PUBLICATION_RECORD_FORMAT)
                 protectedFinal != null -> maxOf(old.recordFormat, SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_FORMAT)
                 old.parent != null -> maxOf(old.recordFormat, SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_FORMAT)
                 else -> old.recordFormat
             },
             attempt = if (old.parent == null) a.copy(phase = NativeHistoryAttemptPhaseV2.NATIVE_PENDING) else a)
+        if (ordinary == NativeOrdinaryRoomSubmission.RESERVED)
+            known(prepared.isOrdinaryCommitWitnessCut() && frame.approvedOperationId == null && installation == null)
         // Encode the ACTUAL pending child before its force. The codec reserves the entire
         // possible final decision, so a captured successful sample cannot outgrow settlement.
         val capacity = SelfOwnedNativeHistoryWireV2.encodeRecord(prepared)
         capacity.fill(0)
-        retain(cut, prepared)
+        val preparedCut = if (ordinaryCut != null) retainObservedHistoryTransition(ordinaryCut, prepared)
+            else retain(cut, prepared)
+        frame.requiresOrdinaryCommitWitness = ordinary == NativeOrdinaryRoomSubmission.RESERVED
         frame.preparedChild = child; frame.installationChild = installation
         frame.preparedIntentDigest = intentDigest; frame.finalDeadline = finalDeadline
         frame.protectedFinal = protectedFinal
         frame.preparedBusinessPublicationProof = publicationProof
+        return preparedCut
+    }
+
+    fun prepareOrdinaryCommitWitness(frame: SelfOwnedNativeRoomFrame,
+        preparedCut: OriginalNativeHistorySnapshot, evidence: NativeOrdinaryCommitEvidenceV2): NativeOrdinaryCommitWitnessV2 {
+        val record = preparedCut.record
+        val pending = checkNotNull(record.pending)
+        known(preparedCut.ownerIdentity === ownerIdentity && frame.ownerIdentity === ownerIdentity &&
+            frame.nativeBegan && !frame.finalized && !frame.consumed && frame.approvedOperationId == null &&
+            frame.nativeDisposition == SelfOwnedNativeSqlDisposition.UNKNOWN && frame.preparedChild == pending.child &&
+            frame.installationChild == null && record.parent == frame.original.record.parent &&
+            record.nativeDatabase == frame.original.record.nativeDatabase && record.isOrdinaryCommitWitnessCut())
+        val submission = if (pending.ordinarySubmission == NativeOrdinaryRoomSubmission.RESERVED) {
+            known(frame.requiresOrdinaryCommitWitness)
+            val current = observeHistoryTransition(ordinaryRoom = true)
+            requireOriginalCutMatch(preparedCut, current.original)
+            retainObservedHistoryTransition(current, next(current.original.record,
+                pending = pending.copy(ordinarySubmission = NativeOrdinaryRoomSubmission.SUBMISSION_ALLOWED)))
+        } else preparedCut
+        val witness = NativeOrdinaryCommitWitnessV2.prepare(submission, evidence, material)
+        try { guard(); return witness }
+        catch (failure: Throwable) { witness.clear(); throw failure }
+    }
+
+    fun requireOrdinaryCommitWitness(original: OriginalNativeHistorySnapshot, sequence: Long,
+        headerDigest: PayloadDigest, bytes: ByteArray): PayloadDigest {
+        known(original.ownerIdentity === ownerIdentity && original.record.isOrdinaryCommitWitnessCut())
+        val bodySeal = NativeOrdinaryCommitWitnessV2.requireAuthentic(original, sequence, headerDigest, bytes, material)
+        requireSameOriginalCut(original)
+        return bodySeal
+    }
+
+    internal fun settleWitnessedOrdinaryRoomChild(original: OriginalNativeHistorySnapshot,
+        child: NativeHistoryRecordedHeadV2): OriginalNativeHistorySnapshot {
+        val cut = requireSameOriginalCut(original)
+        val old = cut.record
+        known(old.isOrdinaryCommitWitnessCut() && old.pending?.child == child)
+        return retain(cut, next(old, parent = child, pending = null))
+    }
+
+    internal fun abandonUnsubmittedOrdinaryRoomChild(original: OriginalNativeHistorySnapshot): OriginalNativeHistorySnapshot {
+        val cut = requireSameOriginalCut(original)
+        val old = cut.record
+        known(old.isOrdinaryCommitWitnessCut() && old.pending?.ordinarySubmission == NativeOrdinaryRoomSubmission.RESERVED)
+        return retain(cut, next(old, pending = null))
     }
 
     fun settleRoomAfterActualOuter(frame: SelfOwnedNativeRoomFrame): SelfOwnedNativeRoomSettlement {
         known(frame.ownerIdentity === ownerIdentity && !frame.consumed)
-        val cut = snapshotOriginal(); val old = cut.record
         val child = frame.preparedChild
         val disposition = frame.nativeDisposition
+        val ordinaryCut = if (child != null && disposition == SelfOwnedNativeSqlDisposition.COMMITTED &&
+            frame.original.record.parent != null && frame.approvedOperationId == null &&
+            frame.finalDeadline == null && frame.protectedFinal == null &&
+            frame.preparedBusinessPublicationProof == null) observeHistoryTransition(ordinaryRoom = true) else null
+        val cut = ordinaryCut?.original ?: snapshotOriginal()
+        val old = cut.record
         known(disposition != SelfOwnedNativeSqlDisposition.UNKNOWN)
         if (child == null) {
             known(old.pending == null && old.parent == frame.original.record.parent)
@@ -192,13 +258,16 @@ internal class AndroidSelfOwnedHistoryAnchor(
             val a = requireNotNull(old.attempt)
             val role = old.roleIntent ?: NativeHistoryRoleIntentV2(NativeHistoryDesiredRoleV2.RUN, old.generation + 1,
                 requireNotNull(old.definition).definition.originalRequestId, old.definition.definitionDigest, requireNotNull(a.targetApproval).digest)
-            val settled = retain(cut, next(old, parent = child, pending = null, role = role,
+            val nextRecord = next(old, parent = child, pending = null, role = role,
                 attempt = if (first != null) a.copy(phase = NativeHistoryAttemptPhaseV2.COMPLETED) else a,
                 firstChild = first?.facts ?: old.firstChild, receipt = first?.receipt ?: old.receipt,
                 finalDecisions = if (decision == null) old.finalDeadlineDecisions else old.finalDeadlineDecisions + decision,
                 protectedDecisions = if (protectedDecision == null) old.protectedFinalDecisions else old.protectedFinalDecisions + protectedDecision,
                 publicationObservations = if (publicationProof == null) old.businessPublicationObservations
-                    else old.businessPublicationObservations + publicationProof))
+                    else old.businessPublicationObservations + publicationProof)
+            val previousPending = checkNotNull(old.pending)
+            val settled = if (ordinaryCut != null && isUntimedUnapprovedApply(frame, previousPending.originalIntent))
+                retainObservedHistoryTransition(ordinaryCut, nextRecord) else retain(cut, nextRecord)
             if (first != null) originalCompletion = OriginalInstallationCompletion(ownerIdentity, Any(), requireNotNull(old.definition),
                 a.facts, requireNotNull(a.approvals), first.receipt, first.facts, settled.record.generation, settled.recordDigest)
             frame.consumed = true
@@ -333,46 +402,83 @@ internal class AndroidSelfOwnedHistoryAnchor(
         environment.requireExistingOriginalObservation()
         return readOriginal(null)
     }
-    private fun readOriginal(initialization: AndroidOriginalCompanionInitialization?): OriginalNativeHistorySnapshot {
+    private fun readOriginal(
+        initialization: AndroidOriginalCompanionInitialization?,
+        ordinaryTransition: Boolean = false,
+        observeEnvelope: ((PayloadDigest, SelfOwnedOriginalJournalState) -> Unit)? = null,
+    ): OriginalNativeHistorySnapshot {
         initialization?.requireAnchor(this)
-        val binding = guard().originalBinding
-        val allocation = signing.originalHistoryAllocation(binding,initialization)
-        val encoded = namespace.readHistoryAnchorBytes() ?: uncertain()
-        val envelope = try { SelfOwnedNativeHistoryWireV2.decodeEnvelope(encoded) } finally { encoded.fill(0) }
-        var aad: ByteArray? = null
-        var plaintext: ByteArray? = null
-        try {
-            val actualAad = SelfOwnedNativeHistoryWireV2.envelopeAad(allocation); aad = actualAad
-            signing.verifyHistoryEnvelope(allocation,actualAad,envelope,initialization)
-            val bytes = material.openStorage(actualAad, envelope.nonce, envelope.ciphertext); plaintext = bytes
-            known(bytes.size in 1..SelfOwnedNativeHistoryWireV2.MAX_ANCHOR_BYTES)
-            val record = SelfOwnedNativeHistoryWireV2.decodeRecord(bytes)
-            if(initialization!=null) requireInitialRecord(record)
-            known(record.allocation.digest == allocation.digest &&
-                record.allocation.originalNativeBindingDigest == allocation.originalNativeBindingDigest)
-            requireOriginalMasterSdkAssociation(record, allocation, initialization)
-            record.nativeDatabase?.let { known(it.boundNamespaceDigest == namespace.historyNamespaceDigest()) }
-            verifyOriginalProofs(record)
-            val result = OriginalNativeHistorySnapshot(ownerIdentity,Any(),lifetimeId,binding,record,sha256(bytes))
-            material.assertOriginalDataKeys(); guard()
-            return result
-        } finally { plaintext?.fill(0); aad?.fill(0); envelope.clear() }
+        known(!ordinaryTransition || initialization == null)
+        // An existing-reader snapshot (no initialization) is bracketed by the full BEFORE proof
+        // here and the full AFTER proof below, which must authenticate the exact same journal
+        // state before any result escapes. Its interior steps keep environment/work currentness
+        // only. The initial-companion pathway keeps every full proof and is otherwise unchanged.
+        val interior = initialization == null
+        val before = guard()
+        val binding = before.originalBinding
+        var pendingEnvelopeDigest: PayloadDigest? = null
+        fun readInterior(): OriginalNativeHistorySnapshot {
+            val selected = signing.readHistoryEnvelope(binding, initialization, ordinaryTransition, observeEnvelope != null) {
+                namespace.readHistoryAnchorBytes() ?: uncertain()
+            }
+            val allocation = selected.allocation
+            val envelope = selected.envelope
+            var plaintext: ByteArray? = null
+            try {
+                val bytes = material.openStorage(selected.aad, envelope.nonce, envelope.ciphertext); plaintext = bytes
+                known(bytes.size in 1..SelfOwnedNativeHistoryWireV2.MAX_ANCHOR_BYTES)
+                val record = SelfOwnedNativeHistoryWireV2.decodeRecord(bytes)
+                if(initialization!=null) requireInitialRecord(record)
+                known(record.allocation.digest == allocation.digest &&
+                    record.allocation.originalNativeBindingDigest == allocation.originalNativeBindingDigest)
+                requireOriginalMasterSdkAssociation(record, allocation, initialization, fullProof = !interior)
+                record.nativeDatabase?.let { known(it.boundNamespaceDigest == namespace.historyNamespaceDigest()) }
+                verifyOriginalProofs(record, fullProof = !interior, verifiedAllocation = allocation.takeIf { ordinaryTransition })
+                val result = OriginalNativeHistorySnapshot(ownerIdentity, Any(), lifetimeId, binding, record, sha256(bytes), bytes.size)
+                material.assertOriginalDataKeys()
+                if (observeEnvelope != null) {
+                    // Defer envelope observation until after the postflight guard below.
+                    pendingEnvelopeDigest = checkNotNull(selected.encodedDigest)
+                }
+                return result
+            } finally { plaintext?.fill(0); selected.clear() }
+        }
+        val result = if (interior) owner.withJournalContinuityBracket { readInterior() } else readInterior()
+        val after = guard()
+        if (interior) requireSameJournalState(before, after)
+        observeEnvelope?.invoke(checkNotNull(pendingEnvelopeDigest), after)
+        return result
     }
 
     fun requireSameOriginalCut(expected: OriginalNativeHistorySnapshot): OriginalNativeHistorySnapshot {
         known(expected.ownerIdentity === ownerIdentity && expected.lifetimeId == lifetimeId)
         val actual = snapshotOriginal()
-        known(actual.record.generation == expected.record.generation && actual.recordDigest == expected.recordDigest &&
-            actual.record.denialGeneration == expected.record.denialGeneration)
+        requireOriginalCutMatch(expected, actual)
         return actual
     }
 
-    private fun verifyOriginalProofs(record: NativeHistoryAnchorRecordV2) {
+    private fun requireOriginalCutMatch(expected: OriginalNativeHistorySnapshot, actual: OriginalNativeHistorySnapshot) {
+        known(expected.ownerIdentity === actual.ownerIdentity && expected.lifetimeId == actual.lifetimeId)
+        known(actual.record.generation == expected.record.generation && actual.recordDigest == expected.recordDigest &&
+            actual.record.denialGeneration == expected.record.denialGeneration)
+    }
+
+    private fun verifyOriginalProofs(
+        record: NativeHistoryAnchorRecordV2,
+        fullProof: Boolean,
+        verifiedAllocation: OriginalAllocationCommitmentV2?,
+    ) {
         val attempt = record.attempt
         if (attempt != null) {
             val definition = requireNotNull(record.definition)
-            attempt.humanApproval?.let { signing.verifyOriginalHumanApproval(definition,attempt.facts,it) }
-            attempt.targetApproval?.let { signing.verifyOriginalTargetApproval(definition,attempt.facts,requireNotNull(attempt.humanApproval),it) }
+            val targetApproval = attempt.targetApproval
+            if (targetApproval != null) {
+                val human = requireNotNull(attempt.humanApproval)
+                if (verifiedAllocation == null) signing.verifyOriginalTargetApproval(definition, attempt.facts, human, targetApproval)
+                else signing.verifyRetainedHistoryTargetApproval(verifiedAllocation, definition, attempt.facts, human, targetApproval)
+            } else {
+                attempt.humanApproval?.let { signing.verifyOriginalHumanApproval(definition, attempt.facts, it) }
+            }
             record.receipt?.let { receipt ->
                 val first = requireNotNull(record.firstChild)
                 val expected = LocalBranchInstallationWireV2.acknowledgement(definition,attempt.facts,requireNotNull(attempt.approvals),receipt,first)
@@ -386,20 +492,21 @@ internal class AndroidSelfOwnedHistoryAnchor(
             }
         }
         record.issuerAcknowledgement?.let { signing.verifyOriginalAcknowledgement(it) }
-        guard()
+        if (fullProof) guard() else interiorGuard()
     }
 
     /** Authenticating the companion also joins its SDK original to these CURRENT exact
      * native allocation/application participants. C1 preparation, completion and recovered
      * closure all read through this path; legacy absence never authorizes SDK acquisition. */
     private fun requireOriginalMasterSdkAssociation(record: NativeHistoryAnchorRecordV2,
-        actualAllocation: OriginalAllocationCommitmentV2, initialization: AndroidOriginalCompanionInitialization?) {
+        actualAllocation: OriginalAllocationCommitmentV2, initialization: AndroidOriginalCompanionInitialization?,
+        fullProof: Boolean = true) {
         val original = record.masterSdkOriginal
         if (original == null) {
             known(record.recordFormat < SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT)
             return
         }
-        known(record.recordFormat == SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT &&
+        known(record.recordFormat >= SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT &&
             original.allocation.originalNativeBindingDigest == actualAllocation.originalNativeBindingDigest &&
             original.namesInstalledTarget(environment, owner.materialAtOpen))
         val actualBytes = LocalBranchInstallationWireV2.encodeAllocation(actualAllocation)
@@ -410,7 +517,7 @@ internal class AndroidSelfOwnedHistoryAnchor(
         // Only the first producer still holds a Kit. Existing readers never create one
         // just to turn persisted public DATA into evidence of current SDK custody.
         if (initialization != null) owner.requireInitialMasterSdkOriginalNative(initialization, original)
-        guard()
+        if (fullProof) guard() else interiorGuard()
     }
 
     /**
@@ -439,9 +546,14 @@ internal class AndroidSelfOwnedHistoryAnchor(
             .also { originalProposal = it }
     }
 
-    fun requireOriginalProposal(proposal: OriginalInstallationProposal): LocalBranchInstallationSnapshotV2 {
+    fun requireOriginalProposal(proposal: OriginalInstallationProposal): LocalBranchInstallationSnapshotV2 =
+        requireOriginalProposal(proposal, snapshotOriginal().record)
+
+    private fun requireOriginalProposal(
+        proposal: OriginalInstallationProposal,
+        actual: NativeHistoryAnchorRecordV2,
+    ): LocalBranchInstallationSnapshotV2 {
         known(proposal.ownerIdentity === ownerIdentity && proposal === originalProposal)
-        val actual = snapshotOriginal().record
         known(actual.parent == null && actual.pending == null && actual.nativeDatabase == null && actual.attempt == null &&
             actual.definition?.definitionDigest == proposal.snapshot.definitionDigest && actual.allocation.digest == proposal.snapshot.allocationDigest)
         known(actual.retiredAttempts.lastOrNull()?.issuerRetirementDigest != null || actual.retiredAttempts.isEmpty())
@@ -459,8 +571,9 @@ internal class AndroidSelfOwnedHistoryAnchor(
         proposal: OriginalInstallationProposal,
         admission: AndroidLocalCompanyInstallationAdmission,
     ): OriginalInstallationAttempt {
-        val snapshot = requireOriginalProposal(proposal)
-        val cut = snapshotOriginal(); val previous = cut.record
+        val cut = observeHistoryTransition()
+        val previous = cut.original.record
+        val snapshot = requireOriginalProposal(proposal, previous)
         known(previous.attempt == null && previous.retiredAttempts.size < SelfOwnedNativeHistoryWireV2.MAX_RETIRED_ATTEMPTS)
         requireInstallationReservation(previous,snapshot)
         val sequence = previous.retiredAttempts.size.toLong()+1
@@ -477,22 +590,69 @@ internal class AndroidSelfOwnedHistoryAnchor(
         val clock = owner.historyClockSampleNative()
         known(candidateId != clock.issuerContextId && candidateId != clock.moment.bootId)
         val now = clock.moment.elapsedMillis
-        val deadline = minOf(admission.deadlineElapsedMillis,work.currentDeadlineMillis())
+        // Android binds the signed attempt to the original ceremony's expiry.
+        // Its separate SQLite operations have their own native watchdog deadlines.
+        val deadline = when (environment.originalFormat()) {
+            SelfOwnedOriginalFormat.V1 -> admission.deadlineElapsedMillis
+            SelfOwnedOriginalFormat.V2 -> minOf(admission.deadlineElapsedMillis, work.currentDeadlineMillis())
+        }
+        work.requireActive()
         known(now >= 0 && deadline > now)
         // OS wall time is original audit information only. Cross-attempt UTC ordering is not
         // a purchasing schedule, cloud clock grant, startup condition or ceremony authority.
         val wall = System.currentTimeMillis(); known(wall >= 0)
         val facts = LocalInstallationAttemptFactsV2(candidateId,sequence,
-            clock.issuerContextId,lifetimeId,previous.generation,cut.recordDigest,admission.headAccountRevision,admission.headCredentialRevision,
+            clock.issuerContextId,lifetimeId,previous.generation,cut.original.recordDigest,admission.headAccountRevision,admission.headCredentialRevision,
             admission.installationPurposeRevision,admission.installationKeyRevision,admission.protectedHeadStateDigest,
-            cut.recordDigest,environment.bootCount,clock.moment.bootId,now,deadline,wall,null)
+            cut.original.recordDigest,environment.bootCount,clock.moment.bootId,now,deadline,wall,null)
         val attempt = NativeHistoryAttemptRecordV2(facts,NativeHistoryAttemptPhaseV2.PRE_SQL,previous.denialGeneration,null,null,null,null)
         // Atomic native conversion of the retained capacity reservation into this exact
         // attempt. A failed/unknown force cannot cancel either side or refund its budget.
-        retain(cut,next(previous,attempt=attempt,reservation=null))
+        val retained = retainObservedHistoryTransition(cut, next(previous, attempt = attempt, reservation = null))
         val value = OriginalInstallationAttempt(ownerIdentity,Any(),snapshot,facts,previous.denialGeneration)
         originalAttempt = value; originalProposal = null
-        requireOriginalAttemptForIssuance(value)
+        requireCurrentInstallationAttempt(value, retained.record)
+        return value
+    }
+
+    /**
+     * Additive attempt reservation for an independently enrolled additional-branch Master (serial > 1)
+     * whose company authority lives on another host. The returned attempt still requires the company's
+     * genuine INSTALLATION head signature before target signing and SQL arming can proceed.
+     */
+    fun reserveAdditionalBranchInstallationAttempt(
+        proposal: OriginalInstallationProposal,
+    ): OriginalInstallationAttempt {
+        val cut = observeHistoryTransition()
+        val previous = cut.original.record
+        val snapshot = requireOriginalProposal(proposal, previous)
+        known(previous.attempt == null && previous.retiredAttempts.size < SelfOwnedNativeHistoryWireV2.MAX_RETIRED_ATTEMPTS)
+        requireInstallationReservation(previous, snapshot)
+        val sequence = previous.retiredAttempts.size.toLong() + 1L
+        val candidateId = AndroidP256Primitives.newId()
+        val c = previous.allocation.coordinates; val h = snapshot.definition.human
+        val reserved = setOf(c.allocationId,c.scope.organizationId,c.scope.companyId,c.scope.branchId,c.installationId,
+            c.assignmentId,c.deviceId,c.storageInstanceId,c.storageKeyId,c.pepperKeyId,c.targetSigningKeyId,c.firstActorId,
+            h.rootId,h.rootKeyId,h.foundingActionId,h.headAuthorityId,h.headEnrollmentId,h.headInstallationKeyId,
+            snapshot.definition.originalRequestId,lifetimeId)
+        known(candidateId !in reserved && previous.retiredAttempts.none { it.facts.issuedAttemptId == candidateId })
+        val clock = owner.historyClockSampleNative()
+        known(candidateId != clock.issuerContextId && candidateId != clock.moment.bootId)
+        val now = clock.moment.elapsedMillis
+        val deadline = now + SelfOwnedInstallationProfileV1.PENDING_ACTION_MILLIS
+        work.requireActive()
+        known(now >= 0 && deadline > now)
+        val wall = System.currentTimeMillis(); known(wall >= 0)
+        val facts = LocalInstallationAttemptFactsV2(
+            candidateId, sequence, clock.issuerContextId, lifetimeId, previous.generation,
+            cut.original.recordDigest, 0L, 0L, 0L, 0L, cut.original.recordDigest, cut.original.recordDigest,
+            environment.bootCount, clock.moment.bootId, now, deadline, wall, null,
+        )
+        val attempt = NativeHistoryAttemptRecordV2(facts, NativeHistoryAttemptPhaseV2.PRE_SQL, previous.denialGeneration, null, null, null, null)
+        val retained = retainObservedHistoryTransition(cut, next(previous, attempt = attempt, reservation = null))
+        val value = OriginalInstallationAttempt(ownerIdentity, Any(), snapshot, facts, previous.denialGeneration)
+        originalAttempt = value; originalProposal = null
+        requireCurrentInstallationAttempt(value, retained.record)
         return value
     }
 
@@ -507,12 +667,16 @@ internal class AndroidSelfOwnedHistoryAnchor(
         return OriginalInstallationAttempt(ownerIdentity,Any(),definition,stored.facts,stored.denialGeneration).also { originalAttempt = it }
     }
     fun readOriginalInstallationAttempt(attempt: OriginalInstallationAttempt): OriginalInstallationAttempt {
-        requireHistoricalAttempt(attempt)
+        requireHistoricalAttempt(attempt, snapshotOriginal().record)
         return attempt
     }
 
     fun requireOriginalAttemptForIssuance(attempt: OriginalInstallationAttempt) {
-        val actual = requireHistoricalAttempt(attempt)
+        requireCurrentInstallationAttempt(attempt, snapshotOriginal().record)
+    }
+
+    private fun requireCurrentInstallationAttempt(attempt: OriginalInstallationAttempt, actual: NativeHistoryAnchorRecordV2) {
+        requireHistoricalAttempt(attempt, actual)
         known(actual.parent == null && actual.pending == null && actual.nativeDatabase == null &&
             actual.attempt?.phase == NativeHistoryAttemptPhaseV2.PRE_SQL && actual.denialGeneration == attempt.denialGeneration)
         val clock = owner.historyClockSampleNative(); val facts = attempt.facts
@@ -528,16 +692,17 @@ internal class AndroidSelfOwnedHistoryAnchor(
      * cannot replace a prior output, including after withdrawal/expiry/caller cancellation.
      */
     fun retainOriginalIssuerApproval(attempt: OriginalInstallationAttempt, proof: LocalInstallationSignedApprovalV2) {
-        val previous = requireHistoricalAttempt(attempt)
+        val cut = observeHistoryTransition()
+        val previous = cut.original.record
+        requireHistoricalAttempt(attempt, previous)
         val stored = requireNotNull(previous.attempt)
         signing.verifyOriginalHumanApproval(attempt.snapshot,attempt.facts,proof)
         stored.humanApproval?.let { known(it.digest == proof.digest); return }
         known(stored.phase == NativeHistoryAttemptPhaseV2.PRE_SQL && previous.denialGeneration == attempt.denialGeneration)
-        val cut = snapshotOriginal(); known(cut.record.generation == previous.generation)
         // A0b independently checks its retained claim against this exact original snapshot,
         // facts and signed HUMAN envelope. This field references that output, not claim absence.
         val updated = stored.copy(issuerClaimDigest=proof.digest,humanApproval=proof)
-        retain(cut,next(previous,attempt=updated))
+        retainObservedHistoryTransition(cut, next(previous, attempt = updated))
     }
 
     fun requireOriginalCompletion(completion: OriginalInstallationCompletion) {
@@ -590,25 +755,78 @@ internal class AndroidSelfOwnedHistoryAnchor(
         } finally { evidence.fill(0) }
     }
 
-    private fun requireHistoricalAttempt(value: OriginalInstallationAttempt): NativeHistoryAnchorRecordV2 {
+    private fun requireHistoricalAttempt(value: OriginalInstallationAttempt, record: NativeHistoryAnchorRecordV2) {
         known(value.ownerIdentity === ownerIdentity && value === originalAttempt)
-        val record = snapshotOriginal().record; val original = record.attempt ?: uncertain()
+        val original = record.attempt ?: uncertain()
         known(original.facts == value.facts && original.denialGeneration == value.denialGeneration &&
             record.definition?.definitionDigest == value.snapshot.definitionDigest && record.allocation.digest == value.snapshot.allocationDigest)
-        return record
     }
 
     /** Original-key force/replace/reread. Never an arbitrary generation/head reset. */
     private fun retain(previous: OriginalNativeHistorySnapshot, next: NativeHistoryAnchorRecordV2): OriginalNativeHistorySnapshot {
-        val current = requireSameOriginalCut(previous).record
+        return forceTransition(requireSameOriginalCut(previous).record, next)
+    }
+
+    /** One synchronous, authenticated anchor observation, consumed before the write. */
+    private class HistoryTransitionCut(
+        val original: OriginalNativeHistorySnapshot,
+        val envelopeDigest: PayloadDigest,
+        val journalState: SelfOwnedOriginalJournalState,
+        val ordinaryRoom: Boolean,
+    )
+
+    private fun isUntimedUnapprovedApply(
+        frame: SelfOwnedNativeRoomFrame,
+        intent: NativeHistoryOriginalIntentV2,
+    ): Boolean = frame.original.record.parent != null && frame.approvedOperationId == null &&
+        intent.purposeTag == 2 && intent.originalOperationId != null &&
+        intent.originalOperationId == intent.originalRequestId && intent.originalActorId != null
+
+    private fun observeHistoryTransition(ordinaryRoom: Boolean = false): HistoryTransitionCut {
+        environment.requireExistingOriginalObservation()
+        var envelopeDigest: PayloadDigest? = null
+        var journalState: SelfOwnedOriginalJournalState? = null
+        val original = readOriginal(null, ordinaryTransition = ordinaryRoom) { digest, state ->
+            envelopeDigest = digest
+            journalState = state
+        }
+        return HistoryTransitionCut(original, checkNotNull(envelopeDigest), checkNotNull(journalState), ordinaryRoom)
+    }
+
+    private fun retainObservedHistoryTransition(
+        selected: HistoryTransitionCut,
+        next: NativeHistoryAnchorRecordV2,
+    ): OriginalNativeHistorySnapshot {
+        val current = selected.original.record
+        known(selected.original.ownerIdentity === ownerIdentity && selected.original.lifetimeId == lifetimeId)
+        // The physical namespace reads the actual file and checks its identity. An exact
+        // envelope match carries the deterministic checks from this synchronous observation.
+        // Journal continuity and key possession are rechecked before the force.
+        environment.requireExistingOriginalObservation()
+        val before = guard()
+        requireSameJournalState(selected.journalState, before)
+        val actual = namespace.readHistoryAnchorBytes() ?: uncertain()
+        try { known(sha256(actual) == selected.envelopeDigest) } finally { actual.fill(0) }
+        current.nativeDatabase?.let { known(it.boundNamespaceDigest == namespace.historyNamespaceDigest()) }
+        material.assertOriginalDataKeys()
+        return forceTransition(current, next, before, ordinaryRoom = selected.ordinaryRoom)
+    }
+
+    private fun forceTransition(
+        current: NativeHistoryAnchorRecordV2,
+        next: NativeHistoryAnchorRecordV2,
+        originalJournalBefore: SelfOwnedOriginalJournalState? = null,
+        ordinaryRoom: Boolean = false,
+    ): OriginalNativeHistorySnapshot {
         // No writer exemption, including role/denial bookkeeping, repeated unknown cuts
         // or issuer joins. Only closed lifecycle progress can consume the reserved tail.
         NativeHistoryLifecycleCapacityV2.requireTransition(current,next)
-        writeRecord(next)
-        val actual = snapshotOriginal()
-        val bytes = SelfOwnedNativeHistoryWireV2.encodeRecord(next)
-        try { known(actual.record.generation == next.generation && actual.recordDigest == sha256(bytes)) }
-        finally { bytes.fill(0) }
+        val expectedDigest = writeRecord(next, originalJournalBefore = originalJournalBefore)
+        val actual = if (!ordinaryRoom) snapshotOriginal() else {
+            environment.requireExistingOriginalObservation()
+            readOriginal(null, ordinaryTransition = true)
+        }
+        known(actual.record.generation == next.generation && actual.recordDigest == expectedDigest)
         return actual
     }
 
@@ -623,7 +841,11 @@ internal class AndroidSelfOwnedHistoryAnchor(
             record.issuerAcknowledgement==null && record.installationReservation==null && record.finalDeadlineDecisions.isEmpty() &&
             record.protectedFinalDecisions.isEmpty() && record.businessPublicationObservations.isEmpty())
     }
-    private fun writeRecord(next: NativeHistoryAnchorRecordV2,initialization: AndroidOriginalCompanionInitialization? = null) {
+    private fun writeRecord(
+        next: NativeHistoryAnchorRecordV2,
+        initialization: AndroidOriginalCompanionInitialization? = null,
+        originalJournalBefore: SelfOwnedOriginalJournalState? = null,
+    ): PayloadDigest {
         if(initialization==null) environment.requireExistingOriginalObservation()
         else {
             initialization.requireAnchor(this); requireInitialRecord(next)
@@ -634,7 +856,12 @@ internal class AndroidSelfOwnedHistoryAnchor(
         var nonce: ByteArray? = null; var ciphertext: ByteArray? = null
         var signature: ByteArray? = null; var envelope: ByteArray? = null
         try {
-            guard()
+            // The reread must authenticate the exact canonical plaintext passed to sealing.
+            val recordDigest = sha256(plaintext)
+            // For the existing ordinary child, this full observation also closes the
+            // journal bracket around its reobserved envelope and native data keys.
+            val journalBeforeSealing = guard()
+            if (originalJournalBefore != null) requireSameJournalState(originalJournalBefore, journalBeforeSealing)
             // The original key requires randomized encryption. The native key store must
             // generate the 12-byte IV; a caller-selected IV is refused even when random.
             val sealed = material.sealStorage(aad, plaintext, SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
@@ -644,6 +871,7 @@ internal class AndroidSelfOwnedHistoryAnchor(
             val encoded = SelfOwnedNativeHistoryWireV2.encodeEnvelope(actualNonce, encrypted, signed); envelope = encoded
             namespace.retainHistoryAnchorBytes(encoded)
             if (initialization != null) requireOriginalMasterSdkAssociation(next, next.allocation, initialization)
+            return recordDigest
         } finally { plaintext.fill(0); aad.fill(0); nonce?.fill(0); ciphertext?.fill(0); signature?.fill(0); envelope?.fill(0) }
     }
 
@@ -672,6 +900,22 @@ internal class AndroidSelfOwnedHistoryAnchor(
         // obligations. The authenticated reservation survives unrelated writes/restart.
         val bytes = SelfOwnedNativeHistoryWireV2.encodeRecord(record)
         bytes.fill(0)
+    }
+    /** Interior step of a read already bracketed by full [guard] proofs: the same
+     * environment/work currentness, without re-authenticating the native journal. */
+    private fun interiorGuard() {
+        environment.requireCurrent()
+        work.requireActive()
+    }
+    /** Both full proofs of one read authenticated the identical journal state (format,
+     * revision, original binding and ceremony permission), compared by canonical bytes. */
+    private fun requireSameJournalState(before: SelfOwnedOriginalJournalState, after: SelfOwnedOriginalJournalState) {
+        known(before.format == after.format && before.revision == after.revision)
+        val expected = before.encode()
+        try {
+            val actual = after.encode()
+            try { known(expected.contentEquals(actual)) } finally { actual.fill(0) }
+        } finally { expected.fill(0) }
     }
     private fun guard(): SelfOwnedOriginalJournalState {
         environment.requireCurrent()

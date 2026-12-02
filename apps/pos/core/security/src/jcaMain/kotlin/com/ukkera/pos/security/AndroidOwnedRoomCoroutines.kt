@@ -214,7 +214,9 @@ internal class AndroidOwnedRoomCoroutines(
     }
 
     private fun actorLocked(context: CoroutineContext): Actor {
-        check(!uncertain.get() && invocation != null && jobs.size < MAX_RETAINED && tickets.size < MAX_RETAINED)
+        check(!uncertain.get() && invocation != null && tickets.size < MAX_RETAINED)
+        if (jobs.size >= MAX_RETAINED) retireCompletedForegroundJobsLocked()
+        check(jobs.size < MAX_RETAINED)
         val actual = checkNotNull(context[Job])
         check(actual !== NonCancellable && actual !== parent && actual !== roomSupervisor)
         val caller = work.roomToken(context)
@@ -224,6 +226,7 @@ internal class AndroidOwnedRoomCoroutines(
         if (caller != null) {
             val actor = checkNotNull(foreground)
             check(caller === invocation && actor.invocation === caller && (known == null || known === actor))
+            if (known == null) check(!actual.isCompleted)
             if (context[QueryKey] != null && fenced && known == null)
                 check(origin != null && origin in entries && origin.query && origin.actor === actor)
             jobs[actual] = actor
@@ -252,6 +255,22 @@ internal class AndroidOwnedRoomCoroutines(
         }
         jobs[actual] = actor
         return actor
+    }
+
+    /** Retire settled foreground scopes only. A completed coroutine can still
+     * have a queued dispatch or a live context restore tail. Keep those scopes
+     * and both kinds of root under the existing drain and capacity checks. */
+    private fun retireCompletedForegroundJobsLocked() {
+        val present = IdentityHashMap<Job, Unit>()
+        for (entry in entries) present[entry.job] = Unit
+        for (ticket in tickets) ticket.job?.let { present[it] = Unit }
+        val iterator = jobs.entries.iterator()
+        while (iterator.hasNext()) {
+            val (job, actor) = iterator.next()
+            if (actor.kind == Kind.FOREGROUND && job !== actor.root && job.isCompleted && job !in present) {
+                iterator.remove()
+            }
+        }
     }
 
     private fun contains(root: Job, selected: Job): Boolean {

@@ -76,6 +76,7 @@ internal suspend fun prepareLocalIntent(access: GatewayAccess, intent: LocalComm
         LocalAction.CASH_ADD_CLOSE_NOTE -> prepareCashCloseNote(access, intent)
         in safeFloatActions -> prepareSafeFloat(access, intent)
         LocalAction.RETURN_EXCHANGE_APPLY -> prepareExchange(access, intent)
+        in depositActions -> prepareDeposit(access, intent)
         LocalAction.PAYMENT_CLASSIFICATION_CORRECT -> preparePaymentCorrection(access, intent)
         LocalAction.ORDER_REASSIGN -> prepareManagerReassignment(access, intent)
         in cashActions -> prepareCash(access, intent)
@@ -102,6 +103,7 @@ internal suspend fun prepareLocalIntent(access: GatewayAccess, intent: LocalComm
         LocalAction.CASH_ADD_CLOSE_NOTE -> cashCloseNoteSummary(request)
         in safeFloatActions -> safeFloatSummary(request)
         LocalAction.RETURN_EXCHANGE_APPLY -> exchangeSummary(request)
+        in depositActions -> depositSummary(request)
         LocalAction.PAYMENT_CLASSIFICATION_CORRECT -> paymentCorrectionSummary(request)
         in foodActions -> foodIntentSummary(intent,
             if (intent.action == LocalAction.FOOD_CREATE_DRAFT) savedFoodDraft(request) ?: unavailable() else null)
@@ -158,6 +160,7 @@ internal val purchasingKeys: Set<CommandKey> = setOf(LocalPurchasingProfile.APPR
     LocalPurchasingProfile.RECORD_CREDIT, LocalSupplierSettlementProfile.ALLOCATE_ADVANCE, LocalOpeningSupplierObligationProfile.COMMAND)
 internal val returnCaseActions: Set<LocalAction> = setOf(LocalAction.RETURN_CASE_RECORD, LocalAction.RETURN_CASE_RECEIPT,
     LocalAction.RETURN_CASE_QUALIFY, LocalAction.RETURN_CASE_ACCEPT)
+internal val depositActions: Set<LocalAction> = setOf(LocalAction.DEPOSIT_COLLECT, LocalAction.DEPOSIT_RETURN)
 
 internal fun purchasingTarget(request: MutationRequest): DomainId = when (request.command) {
     LocalOpeningSupplierObligationProfile.COMMAND -> LocalOpeningSupplierObligationCodec.decodeRequest(request.payload).obligationId
@@ -204,6 +207,7 @@ internal fun normalizeLocalRequest(key: CommandKey, body: StoredBytes): StoredBy
     LocalCashCloseNoteCodec.COMMAND -> LocalCashCloseNoteCodec.normalize(body)
     LocalSafeFloatCodec.COMMAND -> LocalSafeFloatCodec.normalize(body)
     LocalExchangeCodec.COMMAND -> LocalExchangeCodec.normalize(body)
+    LocalDepositCodec.COMMAND -> LocalDepositCodec.normalize(body)
     LocalPaymentCorrectionCodec.COMMAND -> LocalPaymentCorrectionCodec.normalize(body)
     LocalFoodPaymentProfile.COMMAND -> LocalFoodPaymentCodec.normalize(body)
     LocalFoodRefundProfile.COMMAND -> LocalFoodRefundCodec.normalize(body)
@@ -302,6 +306,7 @@ internal fun actionMatches(action: LocalAction, request: MutationRequest): Boole
     LocalCashCloseNoteCodec.COMMAND -> request.actionApprovalId == null && action == LocalAction.CASH_ADD_CLOSE_NOTE &&
         LocalCashCloseNoteCodec.normalize(request.payload) == request.payload
     LocalExchangeCodec.COMMAND -> exchangeRequestValid(request, action)
+    LocalDepositCodec.COMMAND -> depositRequestValid(request, action)
     LocalSafeFloatCodec.COMMAND -> request.actionApprovalId == null && action in safeFloatActions &&
         LocalSafeFloatCodec.normalize(request.payload) == request.payload &&
         safeFloatAction(LocalSafeFloatCodec.decode(request.payload)) == action
@@ -341,7 +346,12 @@ internal fun actionMatches(action: LocalAction, request: MutationRequest): Boole
         is LocalStockRelationalCommand.Transfer -> value.operationId == request.operationId && action == LocalAction.WAREHOUSE_TRANSFER
         is LocalStockRelationalCommand.Recall -> action == LocalAction.STOCK_RECALL
         is LocalStockRelationalCommand.InitializeFresh -> value.operationId == request.operationId && action == LocalAction.STOCK_INITIALIZE
-        is LocalStockRelationalCommand.Expire -> false
+        is LocalStockRelationalCommand.Expire,
+        is LocalStockRelationalCommand.ActivateInterBranchRoute,
+        is LocalStockRelationalCommand.DispatchInterBranch,
+        is LocalStockRelationalCommand.ReceiveInterBranch,
+        is LocalStockRelationalCommand.RecordInterBranchReceipt,
+        is LocalStockRelationalCommand.SettleInterBranchShortage -> false
     }
     LocalFinancialJournalProfileV3.COLLECTION_COMMAND, LocalFinancialJournalProfileV3.RETURN_COMMAND,
     LocalRetailSupervisorCodecV1.COMMAND -> action in retailActions && retailRequestAction(request) == action
@@ -452,6 +462,8 @@ internal fun actionPermission(action: LocalAction): Permission? {
         in stockActions, in unpricedArrivalActions, LocalAction.COUNT_APPROVE_SURPLUS,
         LocalAction.RETURN_STOCK_POST -> SecurityAction.INVENTORY_ADJUST
         LocalAction.RETURN_EXCHANGE_APPLY -> SecurityAction.REFUND_RECORD
+        LocalAction.DEPOSIT_COLLECT -> SecurityAction.CASH_MOVE
+        LocalAction.DEPOSIT_RETURN -> SecurityAction.REFUND_RECORD
         in branchPriceActions -> SecurityAction.BRANCH_PRICE_EDIT
         in pricingAdministrationActions -> SecurityAction.CATALOG_ACTIVATE
         LocalAction.CATALOG_ACTIVATE, LocalAction.CATALOG_RELEASE_ACTIVATE, LocalAction.SERIAL_REGISTRATION_ACTIVATE, LocalAction.RETURN_RIGHTS_ACTIVATE,
@@ -485,6 +497,16 @@ internal suspend fun continuationHint(access: GatewayAccess, entry: StoredClient
         // Current adjustment is bound to the original transfer document, never a replacement
         // position/revision or a fresh normalized-profile read. Master authorization remains final.
         return access.allow(entry.localAction, saved.request.transferId)
+    }
+    if (access.installed.isLanBusiness && entry.localAction in setOf(LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST)) {
+        val original = entry.request()
+        if (!actionMatches(entry.localAction, original)) return false
+        val countId = when (val request = LocalStockRelationalCommandsV2.decode(original.payload)) {
+            is LocalStockRelationalCommand.CaptureCount -> request.request.countId
+            is LocalStockRelationalCommand.PostCount -> request.request.countId
+            else -> return false
+        }
+        return access.allow(entry.localAction, countId)
     }
     directoryConfigurationProfile(entry.localAction)?.let { profile ->
         val target = if (entry.isSupplierV2()) savedSupplierConfigurationRequestV2(entry).supplier.id
@@ -583,6 +605,12 @@ internal suspend fun continuationHint(access: GatewayAccess, entry: StoredClient
         // Continue only the saved original request; never rebuild it from a current page.
         return saved.command == LocalExchangeCodec.COMMAND && entry.actionApproval == null && actionMatches(entry.localAction, saved) &&
             access.allow(entry.localAction, LocalExchangeCodec.decode(saved.payload).returnId)
+    }
+    if (entry.localAction in depositActions) {
+        val saved = entry.request()
+        // Continue only the saved original request; never rebuild it from a current page.
+        return saved.command == LocalDepositCodec.COMMAND && entry.actionApproval == null && actionMatches(entry.localAction, saved) &&
+            access.allow(entry.localAction, depositActionTarget(LocalDepositCodec.decode(saved.payload)))
     }
     if (entry.localAction in safeFloatActions) {
         val saved = entry.request()
@@ -715,6 +743,7 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
     if (entry.localAction == LocalAction.CASH_ADD_CLOSE_NOTE) return cashCloseNoteRecorded(entry, reply)
     if (entry.localAction in safeFloatActions) return safeFloatRecorded(entry, reply)
     if (entry.localAction == LocalAction.RETURN_EXCHANGE_APPLY) return exchangeRecorded(entry, reply)
+    if (entry.localAction in depositActions) return depositRecorded(entry, reply)
     if (entry.localAction == LocalAction.PAYMENT_CLASSIFICATION_CORRECT) return paymentCorrectionRecorded(entry, reply)
     if (entry.localAction in cashActions) return cashRecorded(entry, reply)
     if (entry.localAction in physicalActions) return physicalRecordedUi(entry, reply)

@@ -10,7 +10,8 @@ import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.StockReadEvidenceCapacityExceeded
 import com.ukkera.pos.database.requireStockRelational
 import com.ukkera.pos.inventory.store.LocalStockPaymentObservations
-import com.ukkera.pos.inventory.store.observePaymentReservation
+import com.ukkera.pos.inventory.store.LocalStockPaymentCut
+import com.ukkera.pos.inventory.store.observeRetailPaymentReservation
 import com.ukkera.pos.inventory.CollectionExposure
 import com.ukkera.pos.inventory.InventoryPlanner
 import com.ukkera.pos.inventory.InventoryRejection
@@ -152,6 +153,12 @@ internal suspend fun prepareRetailPaymentStart(request: LocalCollectionRequestV3
 }
 
 /** Ordinary journal start on an exact qualified tender. UNKNOWN stock rows/claims/quantities remain untouched. */
+private sealed interface NormalizedPaymentStartRead {
+    data class Ready(val cut: LocalCollectionCut, val tender: Tender, val resources: Set<RecoveryResourceKey>,
+        val stock: LocalStockPaymentCut) : NormalizedPaymentStartRead
+    class Refused(val prepared: PreparedMutation) : NormalizedPaymentStartRead
+}
+
 private suspend fun prepareNormalizedRetailPaymentStart(request: LocalCollectionRequestV3.Start, view: CommandReadView,
     context: CommandContext, stock: LocalStockRepository, tenderSource: TransactionSalesTenderSource,
     participantsSource: TransactionRetailJournalParticipantsSource, initial: com.ukkera.pos.database.StoredAggregate): PreparedMutation {
@@ -163,39 +170,51 @@ private suspend fun prepareNormalizedRetailPaymentStart(request: LocalCollection
         request.expectedCollectionRevision, original.collectorId, request.amount, initialResources,
         retailUnavailable(LocalJournalUnavailableV3.CAPACITY_REQUIRED), true)
     try {
-        // The full current collection/order/cash/link reads are captured before any native callback.
-        reportLocalPaymentPreparation(LocalPaymentPreparationStage.COLLECTION_ENTERED)
-        val cut = readCollection(view, request.collectionId)
-        reportLocalPaymentPreparation(LocalPaymentPreparationStage.COLLECTION_RETURNED)
-        val collection = cut.collection.value
-        val base = collectionResources(cut)
-        if (request.sessionId != collection.cashSessionId) {
-            capture.discard()
-            return refusedRetailStart(context, SecurityAction.COLLECTION_ATTEST, collection.id, request.expectedCollectionRevision,
-                collection.collectorId, request.amount, base, retailRejected(SalesRule.OWNER_REQUIRED), true)
-        }
-        val tenderSnapshot = when (val selected = request.tender) {
-            LocalTenderSelectionV1.Cash -> null
-            is LocalTenderSelectionV1.External -> {
-                val traced = RetailTenderRead(view, selected.tenderId)
-                val current = try { tenderSource.current(traced, selected.tenderId, selected.expectedPolicyRevision) }
-                    finally { traced.close() }
-                if (current == null || !traced.complete || current.scope != view.scope ||
-                    current.tender.tenderId != selected.tenderId || current.tender.policyRevision != selected.expectedPolicyRevision ||
-                    current.recoveryResources != setOf(recordingAuthority(selected.tenderId))) {
-                    capture.discard()
-                    return refusedRetailStart(context, SecurityAction.COLLECTION_ATTEST, collection.id,
-                        request.expectedCollectionRevision, collection.collectorId, request.amount, base,
-                        retailUnavailable(LocalJournalUnavailableV3.SOURCE_REQUIRED), true)
+        suspend fun readSources(sources: CommandReadView): NormalizedPaymentStartRead {
+            // Keep the current document and availability proof on one owning loan.
+            // Current selectors and tender checks still run in their original order.
+            reportLocalPaymentPreparation(LocalPaymentPreparationStage.COLLECTION_ENTERED)
+            val cut = readCollection(sources, request.collectionId)
+            reportLocalPaymentPreparation(LocalPaymentPreparationStage.COLLECTION_RETURNED)
+            val collection = cut.collection.value
+            val base = collectionResources(cut)
+            if (request.sessionId != collection.cashSessionId) {
+                return NormalizedPaymentStartRead.Refused(refusedRetailStart(context, SecurityAction.COLLECTION_ATTEST,
+                    collection.id, request.expectedCollectionRevision, collection.collectorId, request.amount,
+                    base, retailRejected(SalesRule.OWNER_REQUIRED), true))
+            }
+            val tenderSnapshot = when (val selected = request.tender) {
+                LocalTenderSelectionV1.Cash -> null
+                is LocalTenderSelectionV1.External -> {
+                    val traced = RetailTenderRead(view, selected.tenderId)
+                    val current = try { tenderSource.current(traced, selected.tenderId, selected.expectedPolicyRevision) }
+                        finally { traced.close() }
+                    if (current == null || !traced.complete || current.scope != view.scope ||
+                        current.tender.tenderId != selected.tenderId || current.tender.policyRevision != selected.expectedPolicyRevision ||
+                        current.recoveryResources != setOf(recordingAuthority(selected.tenderId))) {
+                        return NormalizedPaymentStartRead.Refused(refusedRetailStart(context, SecurityAction.COLLECTION_ATTEST,
+                            collection.id, request.expectedCollectionRevision, collection.collectorId, request.amount,
+                            base, retailUnavailable(LocalJournalUnavailableV3.SOURCE_REQUIRED), true))
+                    }
+                    current
                 }
-                current
+            }
+            reportLocalPaymentPreparation(LocalPaymentPreparationStage.STOCK_ENTERED)
+            val stockCut = stock.observeRetailPaymentReservation(sources, collection.reservationId)
+            reportLocalPaymentPreparation(LocalPaymentPreparationStage.STOCK_RETURNED)
+            return NormalizedPaymentStartRead.Ready(cut, tenderSnapshot?.tender ?: Tender.Cash,
+                base + tenderSnapshot?.recoveryResources.orEmpty(), stockCut)
+        }
+        val owner = commerceSourceOwner(view)
+        val selected = if (owner == null) readSources(view) else owner.withReturnStockOriginals(::readSources)
+        val (cut, tender, financialResources, currentStock) = when (selected) {
+            is NormalizedPaymentStartRead.Ready -> selected
+            is NormalizedPaymentStartRead.Refused -> {
+                capture.discard()
+                return selected.prepared
             }
         }
-        val tender = tenderSnapshot?.tender ?: Tender.Cash
-        val financialResources = base + tenderSnapshot?.recoveryResources.orEmpty()
-        reportLocalPaymentPreparation(LocalPaymentPreparationStage.STOCK_ENTERED)
-        val currentStock = stock.observePaymentReservation(view, collection.reservationId)
-        reportLocalPaymentPreparation(LocalPaymentPreparationStage.STOCK_RETURNED)
+        val collection = cut.collection.value
         requireNormalizedCollectionReservation(collection, currentStock.header) { each -> for (allocation in currentStock.allocations) each(allocation) }
         requireNormalizedPaymentDemand(collection, currentStock)
         val items = currentStock.items.map { LocalSalesStockRevisionV1(it.skuId, checkNotNull(it.storageRevision)) }
@@ -301,8 +320,14 @@ private suspend fun prepareNormalizedRetailPaymentStart(request: LocalCollection
 
 internal suspend fun prepareRetailRefundStart(request: LocalReturnRequestV3.Start, view: CommandReadView,
     context: CommandContext, participantsSource: TransactionRetailJournalParticipantsSource): PreparedMutation {
-    // Full original sale/claim/CASE qualification, entitlement, accepted-return and custody are read unchanged.
-    val cut = readAcceptedReturn(view, request.saleId, request.claimId, request.returnId)
+    suspend fun acceptedReturn(sources: CommandReadView): LocalReturnCut =
+        readAcceptedReturn(sources, request.saleId, request.claimId, request.returnId)
+    // Share completed immutable producer proofs during this one read. The
+    // return, entitlement, claim and cash selectors all still read current state.
+    val owner = commerceSourceOwner(view)
+    val cut = if (owner != null && owner.returnPaymentOriginals == null && !context.actionApprovalRequested)
+        owner.withReturnStockOriginals(::acceptedReturn)
+    else acceptedReturn(view)
     val cash = LocalSalesStorage.cash(view, request.sessionId)
     val resources = returnCashResources(cut, cash)
     val tender = cut.accepted.value.tenderObligations.singleOrNull { it.originalPaymentId == request.originalPaymentId }?.tender

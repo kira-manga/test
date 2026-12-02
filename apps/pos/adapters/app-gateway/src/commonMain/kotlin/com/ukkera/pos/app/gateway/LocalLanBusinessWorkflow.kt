@@ -3,6 +3,7 @@ package com.ukkera.pos.app.gateway
 import com.ukkera.pos.app.*
 import com.ukkera.pos.database.LocalMasterLanBusinessRpcKeysV1
 import com.ukkera.pos.database.MutationRequest
+import com.ukkera.pos.inventory.store.LocalStockRelationalProfileV2
 import com.ukkera.pos.sales.store.LocalSalesStoreProfile
 
 /** Display/dispatch hints only. Every route still needs its installed Master typed opt-in. */
@@ -11,6 +12,7 @@ internal val lanBusinessActions: Set<LocalAction> = cashActions + safeFloatActio
         LocalAction.WAREHOUSE_CONFIGURE, LocalAction.TENDER_CONFIGURE, LocalAction.SALES_ROUTE_CONFIGURE,
         LocalAction.SUPPLIER_CREATE, LocalAction.SUPPLIER_UPDATE, LocalAction.RECEIVING_APPROVE,
         LocalAction.CATALOG_ACTIVATE, LocalAction.WAREHOUSE_TRANSFER, LocalAction.FOOD_ASSIGN_TABLE,
+        LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST,
         LocalAction.CASH_ADD_CLOSE_NOTE,
         LocalAction.PAYMENT_CLASSIFICATION_CORRECT, LocalAction.RETAIL_CUSTOMER_RECEIPT,
         LocalAction.SUPPLIER_INVOICE_CAPTURE, LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE,
@@ -54,6 +56,8 @@ internal fun requireLanBusinessMutation(action: LocalAction, request: MutationRe
         in foodCheckActions -> foodCheckRequest(action, request)
         in foodCashFinancialActions -> foodCashFinancialRequest(action, request)
         LocalAction.FOOD_ASSIGN_TABLE -> foodTableAssignmentRequest(action, request)
+        LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST -> if (request.command != LocalStockRelationalProfileV2.COMMAND)
+            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
         LocalAction.WAREHOUSE_TRANSFER -> normalizedStockTransferRequest(action, request)
         LocalAction.PAYMENT_CLASSIFICATION_CORRECT -> requirePaymentCorrectionMutation(action, request)
         LocalAction.RETAIL_CUSTOMER_RECEIPT -> customerReceiptRequest(action, request)

@@ -76,6 +76,16 @@ public class AndroidOriginalLocalClient internal constructor(
     public suspend fun originalConsumedPhysicalEmployees(): LocalCompanyAuthorityResult<List<OriginalPhysicalEmployeeEnrollment>> =
         service.originalConsumedPhysicalEmployees(this)
 
+    /**
+     * Provider-issued rooted ancestry/event verification for a persisted shadow discovery root
+     * at this exact current original owner lifetime. Performs zero SQL/anchor writes and confers
+     * no discovery omission, clearing, deletion, or financial authority.
+     */
+    public suspend fun verifySettledOriginalAncestry(
+        query: NativeOriginalSettledAncestryQuery,
+    ): NativeOriginalSettledAncestryVerification =
+        service.verifySettledOriginalAncestry(this, query)
+
     /** Explicit COMPLETE policy data only; no inferred role/grants and no employee password. */
     public suspend fun prepareEmployeeEnrollment(requestId: DomainId, definition: LocalAccountProvisioning,
         credentialWasProvided: Boolean): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction> =
@@ -149,6 +159,14 @@ public class AndroidOriginalLocalClient internal constructor(
     public suspend fun prepareSdkBoundDevicePairing(requestId: DomainId, sdkIdentity: LocalDevicePairingSdkIdentityV2):
         LocalCompanyAuthorityResult<LocalDevicePairingAction> =
         service.prepareDevicePairing(this, requestId, sdkIdentity.target, sdkIdentity)
+    /** Exact explicit readmission DATA from the current original native/protected census. */
+    public suspend fun prepareDeviceReadmissionData(requestId: DomainId, retiredDeviceId: DomainId,
+        sdkIdentity: LocalDevicePairingSdkIdentityV2, mode: LocalDeviceReadmissionModeV1):
+        LocalCompanyAuthorityResult<LocalDeviceReadmissionDefinitionV1> =
+        service.prepareDeviceReadmissionData(this, requestId, retiredDeviceId, sdkIdentity, mode)
+    /** The native owner independently qualifies the full source before preparing this purpose. */
+    public suspend fun prepareDeviceReadmission(requested: LocalDeviceReadmissionDefinitionV1):
+        LocalCompanyAuthorityResult<LocalDevicePairingAction> = service.prepareDeviceReadmission(this, requested)
     public suspend fun proveDevicePairingTarget(action: LocalDevicePairingAction, possession: LocalDevicePairingPossession):
         LocalCompanyAuthorityResult<LocalDevicePairingAction> = service.proveDevicePairingTarget(this, action, possession)
     /** Fresh named-head consent to this ONE new purpose/action. The secret array is cleared;
@@ -220,6 +238,15 @@ public class AndroidSelfOwnedMasterService private constructor(
     private val historyProducer: RuntimeHistoryBusinessProducer?,
     private val installationOnly: Boolean,
     private val originalMaterial: SelfOwnedNativeMaterialView,
+    private val retailCashierPreview: Boolean,
+    // Held qualification only; FULL_HISTORY except through the named issue-cut qualification route.
+    private val retailReturnIssueHistory: RetailReturnIssueHistoryProfile,
+    // Held qualification only; null except through the named deadline-archive qualification hooks.
+    private val nativeDeadlineArchive: RuntimeNativeDeadlineArchiveProfileV1? = null,
+    // Held qualification only; NONE except through the named qualification routes' explicit hook.
+    private val retailReturnEntitlementWitness: RetailReturnEntitlementWitnessProfile,
+    // Separate held reader switch; FULL_WALK except through the named qualification routes' hook.
+    private val retailReturnEntitlementReplay: RetailReturnEntitlementReplayProfile,
 ) {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Default)
     private val watchdog=Executors.newSingleThreadExecutor { command ->
@@ -251,11 +278,19 @@ public class AndroidSelfOwnedMasterService private constructor(
     // Presentation/dispatch state only. The native owner retains and validates the actual
     // completion capability; this snapshot cannot grant an ACK or stand in for the full scan.
     private var reopenedAcknowledgement: OriginalNativeHistorySnapshot?=null
+    // Populated ONLY when an otherwise completely intact original history scan is held solely
+    // for FINITE_PURCHASE_APPROVAL_FINAL_DECISION_UNAVAILABLE. Grants zero writer/RUN authority.
+    @Volatile private var heldSourceSnapshot: RuntimeHistoryHeldSourceSnapshot? = null
+    private var heldSourceEvaluator: RuntimeHistoryHeldSourceEvaluator? = null
+    public val heldSourceClassification: LocalMasterHeldSourceClassification?
+        get() = if (life.value == LocalMasterLifecycleMode.UNRESOLVED && closing.get() == null && heldSourceSnapshot != null)
+            LocalMasterHeldSourceClassification.FINITE_PURCHASE_APPROVAL_FINAL_DECISION_UNAVAILABLE
+        else null
     public val localConnectionId: DomainId? get() = if(life.value==LocalMasterLifecycleMode.OPERATIONAL) peer?.connectionId else null
     public val client: LocalMasterClient? get() = if(life.value==LocalMasterLifecycleMode.OPERATIONAL) composition?.endpoint else null
-    public val enrollment: LocalMasterEnrollmentClient? get() = if(life.value==LocalMasterLifecycleMode.OPERATIONAL) composition?.endpoint else null
-    public val administration: LocalMasterAdministrationClient? get() = if(life.value==LocalMasterLifecycleMode.OPERATIONAL) composition?.endpoint else null
-    public val approvals: LocalMasterApprovalClient? get() = if(life.value==LocalMasterLifecycleMode.OPERATIONAL) composition?.endpoint else null
+    public val enrollment: LocalMasterEnrollmentClient? get() = if(!retailCashierPreview && life.value==LocalMasterLifecycleMode.OPERATIONAL) composition?.endpoint else null
+    public val administration: LocalMasterAdministrationClient? get() = if(!retailCashierPreview && life.value==LocalMasterLifecycleMode.OPERATIONAL) composition?.endpoint else null
+    public val approvals: LocalMasterApprovalClient? get() = if(!retailCashierPreview && life.value==LocalMasterLifecycleMode.OPERATIONAL) composition?.endpoint else null
     public val physicalActions: LocalMasterPhysicalActions? get() = composition?.endpoint?.physicalActions?.takeIf {
         life.value==LocalMasterLifecycleMode.OPERATIONAL
     }
@@ -284,9 +319,15 @@ public class AndroidSelfOwnedMasterService private constructor(
                 installed.targetSigningKeyId == coordinates.targetSigningKeyId && installed.firstActorId == coordinates.firstActorId)
             return synchronized(lifecycleGate) {
                 check(life.value == LocalMasterLifecycleMode.OPERATIONAL && closing.get() == null && actualPeer.isCurrent())
+                val commandKeys = handlers.mapTo(mutableSetOf()) { it.key }
+                val readKeys = reads.mapTo(mutableSetOf()) { it.key }
+                if (retailCashierPreview) {
+                    commandKeys.retainAll(ROOTED_COMMIT_PHASE_COMMANDS)
+                    readKeys.retainAll(RETAIL_CASHIER_PREVIEW_READS)
+                }
                 AndroidOriginalLocalClient(this, actualPeer, serviceIncarnationId,
                     custody.compositionProfile.mode, originalMaterial, receipt,
-                    company.companyName, endpoint, endpoint, handlers.map { it.key }.toSet(), reads.map { it.key }.toSet())
+                    company.companyName, endpoint, endpoint, commandKeys, readKeys)
                     .also { originalClient = it }
             }
         } finally { installationSlot.release() }
@@ -300,7 +341,7 @@ public class AndroidSelfOwnedMasterService private constructor(
 
     internal fun retainRpcHostResource(original: AndroidOriginalLocalClient,
         resource: LocalMasterRpcHostResource): AndroidOriginalRpcHostRegistration = synchronized(lifecycleGate) {
-        check(ownsOriginalClient(original) && original.belongsToOwner(ownerToken)) { "Original Master is unavailable" }
+        check(!retailCashierPreview && ownsOriginalClient(original) && original.belongsToOwner(ownerToken)) { "Original Master is unavailable" }
         check(rpcHostRegistration == null) { "An original RPC Host resource is already retained" }
         AndroidOriginalRpcHostRegistration(this, original, resource).also { rpcHostRegistration = it }
     }
@@ -328,11 +369,43 @@ public class AndroidSelfOwnedMasterService private constructor(
 
     internal suspend fun originalBusinessPublications(value: AndroidOriginalLocalClient): LocalCompanyBusinessPublications? {
         currentCoroutineContext().ensureActive()
-        if (!ownsOriginalClient(value)) return null
+        if (retailCashierPreview || !ownsOriginalClient(value)) return null
         val retained = custody.readOriginalBusinessPublications()
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(value)) return null
         return (retained as? LocalCompanyAuthorityResult.Value<LocalCompanyBusinessPublications>)?.value
+    }
+
+    internal suspend fun verifySettledOriginalAncestry(
+        original: AndroidOriginalLocalClient,
+        query: NativeOriginalSettledAncestryQuery,
+    ): NativeOriginalSettledAncestryVerification {
+        currentCoroutineContext().ensureActive()
+        val owner = synchronized(lifecycleGate) {
+            if (!ownsOriginalClient(original)) null else roomOwner?.takeIf { it.operational }
+        } ?: return NativeOriginalSettledAncestryVerification.Refused(
+            NativeOriginalSettledAncestryVerification.Reason.OWNER_UNAVAILABLE)
+        val retailInterpreters = buildMap<NativeOriginalDomain, NativeOriginalImportInterpreter> {
+            for (domain in listOf(NativeOriginalDomain.RETAIL_PAYMENT_V3, NativeOriginalDomain.RETAIL_REFUND_V3)) {
+                imports.singleOrNull { it.domain == domain }?.let { put(domain, it) }
+            }
+        }
+        val result = owner.verifySettledOriginalAncestry(
+            query = query,
+            retailInterpreters = retailInterpreters,
+            ownerToken = original,
+            isCurrentOwner = { ownsOriginalClient(original) },
+            serviceIncarnationId = serviceIncarnationId,
+        )
+        currentCoroutineContext().ensureActive()
+        val stillCurrentOwner = synchronized(lifecycleGate) {
+            ownsOriginalClient(original) && roomOwner === owner && owner.operational
+        }
+        if (!stillCurrentOwner) {
+            return NativeOriginalSettledAncestryVerification.Refused(
+                NativeOriginalSettledAncestryVerification.Reason.OWNER_UNAVAILABLE)
+        }
+        return result
     }
 
     internal fun ownsEmployeeEnrollment(value: AndroidLocalEmployeeEnrollmentConnection): Boolean = synchronized(lifecycleGate) {
@@ -384,7 +457,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
         if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
-        return launchEmployeeOwned(EmployeeConnectionRecoveryWork(original, originalActionId))
+        return launchEmployeeOwned(EmployeeConnectionRecoveryWork(original, originalActionId), awaitActualWork = true)
     }
     internal suspend fun reviewEmployeeEnrollment(original: AndroidOriginalLocalClient, originalActionId: DomainId):
         LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction> {
@@ -459,6 +532,41 @@ public class AndroidSelfOwnedMasterService private constructor(
     }
 
     // BEGIN isolated device-pairing service work V1. Existing worker is scheduling only.
+    /** Internal original-owner DATA read for the forthcoming readmission producer.
+     * Does not expose custody to UI/RPC or issue any native action/approval/permit. */
+    internal suspend fun readDeviceAdmissionDataForReadmission(original: AndroidOriginalLocalClient):
+        LocalCompanyAuthorityResult<NativeDeviceAdmissionReadV1> {
+        currentCoroutineContext().ensureActive()
+        if (!ownsOriginalClient(original)) return devicePairingUnavailable()
+        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        return launchEmployeeOwned(DeviceAdmissionReadWork(original))
+    }
+
+    internal suspend fun prepareDeviceReadmissionData(original: AndroidOriginalLocalClient, requestId: DomainId,
+        retiredDeviceId: DomainId, sdk: LocalDevicePairingSdkIdentityV2, mode: LocalDeviceReadmissionModeV1):
+        LocalCompanyAuthorityResult<LocalDeviceReadmissionDefinitionV1> {
+        currentCoroutineContext().ensureActive()
+        if (!ownsOriginalClient(original) || sdk.target.admission.scope != original.peer.scope) return devicePairingUnavailable()
+        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        return launchEmployeeOwned(DeviceReadmissionDataWork(original, requestId, retiredDeviceId, sdk, mode))
+    }
+
+    internal suspend fun qualifyDeviceReadmissionHistorySource(original: AndroidOriginalLocalClient):
+        LocalCompanyAuthorityResult<OriginalNativeHistorySnapshot> {
+        currentCoroutineContext().ensureActive()
+        if (!ownsOriginalClient(original)) return devicePairingUnavailable()
+        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        return launchEmployeeOwned(DeviceReadmissionHistorySourceWork(original))
+    }
+
+    internal suspend fun prepareDeviceReadmission(original: AndroidOriginalLocalClient,
+        requested: LocalDeviceReadmissionDefinitionV1): LocalCompanyAuthorityResult<LocalDevicePairingAction> {
+        currentCoroutineContext().ensureActive()
+        if (!ownsOriginalClient(original) || requested.request.scope != original.peer.scope) return devicePairingUnavailable()
+        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        return launchEmployeeOwned(DeviceReadmissionPrepareWork(original, requested))
+    }
+
     internal suspend fun prepareDevicePairing(original: AndroidOriginalLocalClient, requestId: DomainId,
         target: LocalDevicePairingTargetDescriptor, sdkIdentity: LocalDevicePairingSdkIdentityV2? = null):
         LocalCompanyAuthorityResult<LocalDevicePairingAction> {
@@ -546,7 +654,8 @@ public class AndroidSelfOwnedMasterService private constructor(
             val native = LocalCompanyDevicePairings.acquireOriginal(custody)
             check(native is LocalCompanyAuthorityResult.Value && native.value.belongsTo(custody))
             check(ownsOriginalClient(original) && owner === roomOwner)
-            RoomSelfOwnedDevicePairings(owner, custody, native.value).also { devicePairingBridge = it }
+            RoomSelfOwnedDevicePairings(owner, custody, native.value, historyProducer, stockProjection)
+                .also { devicePairingBridge = it }
         }
     }
     private abstract inner class DevicePairingWork<T>(final override val original: AndroidOriginalLocalClient):
@@ -716,6 +825,32 @@ public class AndroidSelfOwnedMasterService private constructor(
             return LocalCompanyAuthorityResult.Value(association)
         }
     }
+    private inner class DeviceAdmissionReadWork(original: AndroidOriginalLocalClient):
+        DevicePairingWork<NativeDeviceAdmissionReadV1>(original) {
+        override suspend fun perform(): LocalCompanyAuthorityResult<NativeDeviceAdmissionReadV1> =
+            LocalCompanyAuthorityResult.Value(sameDevicePairingBridge(original).readAdmissionDataForReadmission()).also {
+                check(ownsOriginalClient(original))
+            }
+    }
+    private inner class DeviceReadmissionDataWork(original: AndroidOriginalLocalClient, val requestId: DomainId,
+        val retiredDeviceId: DomainId, val sdk: LocalDevicePairingSdkIdentityV2, val mode: LocalDeviceReadmissionModeV1):
+        DevicePairingWork<LocalDeviceReadmissionDefinitionV1>(original) {
+        override suspend fun perform(): LocalCompanyAuthorityResult<LocalDeviceReadmissionDefinitionV1> =
+            sameDevicePairingBridge(original).prepareReadmissionData(requestId, retiredDeviceId, sdk, mode).also {
+                check(ownsOriginalClient(original))
+            }
+    }
+    private inner class DeviceReadmissionHistorySourceWork(original: AndroidOriginalLocalClient):
+        DevicePairingWork<OriginalNativeHistorySnapshot>(original) {
+        override suspend fun perform(): LocalCompanyAuthorityResult<OriginalNativeHistorySnapshot> =
+            LocalCompanyAuthorityResult.Value(sameDevicePairingBridge(original)
+                .qualifyReadmissionHistorySource(historyProducer, stockProjection)).also { check(ownsOriginalClient(original)) }
+    }
+    private inner class DeviceReadmissionPrepareWork(original: AndroidOriginalLocalClient,
+        val requested: LocalDeviceReadmissionDefinitionV1): DevicePairingWork<LocalDevicePairingAction>(original) {
+        override suspend fun perform(): LocalCompanyAuthorityResult<LocalDevicePairingAction> =
+            sameDevicePairingBridge(original).prepareReadmission(requested).also { check(ownsOriginalClient(original)) }
+    }
     private inner class DevicePairingPrepareWork(original: AndroidOriginalLocalClient, val requestId: DomainId,
         val target: LocalDevicePairingTargetDescriptor, val sdkIdentity: LocalDevicePairingSdkIdentityV2?):
         DevicePairingWork<LocalDevicePairingAction>(original) {
@@ -759,10 +894,18 @@ public class AndroidSelfOwnedMasterService private constructor(
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return LocalCredentialAdministrationResult.Unavailable
         val requested = approval.requested
+        val readmission = requested.readmission
+        // Shape selection only. The same original/native bridge still requires actual
+        // consumed-source/withdrawal history, current census, possession and fresh head.
+        val revisionEligible = when (readmission?.mode) {
+            null, LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL -> requested.admission.revision == Revision(0)
+            LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL -> requested.admission.revision == readmission.admission.revision &&
+                requested.admission.revision.value >= 2L && requested.admission.revision.value % 2L == 0L
+        }
         if (requested.request.scope != original.peer.scope || requested.sdkIdentity == null ||
             requested.request.action != LocalProvisioningAction.ADMIT_DEVICE ||
             requested.admission.scope != original.peer.scope || !requested.admission.admitted ||
-            requested.admission.revision != Revision(0) || requested.admission.deviceId == original.peer.deviceId)
+            !revisionEligible || requested.admission.deviceId == original.peer.deviceId)
             return LocalCredentialAdministrationResult.Denied
         if (!installationSlot.tryAcquire()) return LocalCredentialAdministrationResult.Busy
         return launchEmployeeOwned(DeviceAdmissionWork(original, approval))
@@ -777,9 +920,9 @@ public class AndroidSelfOwnedMasterService private constructor(
     private suspend fun sameDeviceAdmissionBridge(original: AndroidOriginalLocalClient): RoomSelfOwnedDeviceAdmissions {
         // Reuse the actual original pairing producer and composition, never another
         // credential service, protected reader, native owner or generic authority.
-        val native = sameDevicePairingBridge(original).native
-        check(ownsOriginalClient(original) && native.belongsTo(custody))
-        return checkNotNull(composition).originalDeviceAdmissions(native)
+        val pairings = sameDevicePairingBridge(original)
+        check(ownsOriginalClient(original) && pairings.native.belongsTo(custody))
+        return checkNotNull(composition).originalDeviceAdmissions(pairings)
     }
     private inner class DeviceAdmissionWork(override val original: AndroidOriginalLocalClient,
         val approval: LocalDevicePairingApproval): EmployeeWork<LocalCredentialAdministrationResult> {
@@ -842,14 +985,14 @@ public class AndroidSelfOwnedMasterService private constructor(
         currentCoroutineContext().ensureActive()
         if (!ownsEmployeeEnrollment(value)) return employeeAuthorityUnavailable()
         if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
-        return launchEmployeeOwned(EmployeeCustodyWork(value))
+        return launchEmployeeOwned(EmployeeCustodyWork(value), awaitActualWork = true)
     }
     internal suspend fun acquireEmployeeJournalAction(value: AndroidEmployeeClientCustody, action: NativeEmployeeClientJournalAction):
         LocalCompanyAuthorityResult<NativeEmployeeJournalAllocation> {
         currentCoroutineContext().ensureActive()
         if (!ownsEmployeeClient(value)) return employeeAuthorityUnavailable()
         if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
-        return launchEmployeeOwned(EmployeeJournalActionWork(value, action))
+        return launchEmployeeOwned(EmployeeJournalActionWork(value, action), awaitActualWork = true)
     }
 
     /** Closed service-owned tasks share the ACTUAL installation slot/job joined by close.
@@ -858,6 +1001,7 @@ public class AndroidSelfOwnedMasterService private constructor(
     private suspend fun <T> launchEmployeeOwned(task: EmployeeWork<T>, awaitActualWork: Boolean = false): T {
         var launched = false
         try {
+            if (retailCashierPreview) return task.unavailable()
             val response = CompletableDeferred<T>()
             val work = synchronized(lifecycleGate) {
                 if (!ownsOriginalClient(task.original)) return task.unavailable()
@@ -879,7 +1023,13 @@ public class AndroidSelfOwnedMasterService private constructor(
                 // This owns no lifecycle gate or native/Room loan and accepts no cleanup flag.
                 if (awaitActualWork) withContext(NonCancellable) { work.join() }
             }
-            if (awaitActualWork) currentCoroutineContext().ensureActive()
+            if (awaitActualWork) {
+                currentCoroutineContext().ensureActive()
+            } else {
+                // A caller may immediately submit the next phase with this result.
+                // The result is usable only after this job has released the service slot.
+                work.join()
+            }
             return result
         } finally { if (!launched) { try { task.clearInput() } finally { installationSlot.release() } } }
     }
@@ -895,9 +1045,19 @@ public class AndroidSelfOwnedMasterService private constructor(
         override fun unavailable(): LocalCompanyAuthorityResult<T> = employeeAuthorityUnavailable()
         override fun busy(): LocalCompanyAuthorityResult<T> = employeeAuthorityUnavailable(busy = true)
     }
+    /** Employee custody has the same native worker as the Room importer. Serialize
+     * only the native call, leaving endpoint/Room calls outside this loan. */
+    private suspend fun <T> employeeCustodyWork(original: AndroidOriginalLocalClient, work: suspend () -> T): T {
+        val owner = checkNotNull(roomOwner)
+        return owner.serialPublicationLoan {
+            check(ownsOriginalClient(original) && owner === roomOwner)
+            val result = work()
+            check(ownsOriginalClient(original) && owner === roomOwner)
+            result
+        }
+    }
     private suspend fun sameEmployeeBridge(original: AndroidOriginalLocalClient): RoomSelfOwnedEmployeeEnrollments {
-        check(ownsOriginalClient(original))
-        val native = custody.readOriginalEmployeeEnrollments()
+        val native = employeeCustodyWork(original) { custody.readOriginalEmployeeEnrollments() }
         check(native is LocalCompanyAuthorityResult.Value)
         check(ownsOriginalClient(original))
         return checkNotNull(composition).originalEmployeeEnrollments(native.value)
@@ -1003,7 +1163,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         EmployeeAuthorityWork<AndroidLocalEmployeeEnrollmentConnection>(original) {
         override suspend fun perform(): LocalCompanyAuthorityResult<AndroidLocalEmployeeEnrollmentConnection> {
             val bridge = sameEmployeeBridge(original)
-            return when (val retained = bridge.native.recoverConnection(originalActionId)) {
+            return when (val retained = employeeCustodyWork(original) { bridge.native.recoverConnection(originalActionId) }) {
                 is LocalCompanyAuthorityResult.Value -> {
                     check(retained.value.originalActionId == originalActionId)
                     publishEmployeeApproval(original, bridge, retained.value, permitsProvisioning = false)
@@ -1095,7 +1255,10 @@ public class AndroidSelfOwnedMasterService private constructor(
     private inner class EmployeeCustodyWork(val value: AndroidLocalEmployeeEnrollmentConnection): EmployeeAuthorityWork<AndroidEmployeeClientCustody>(value.original) {
         override suspend fun perform(): LocalCompanyAuthorityResult<AndroidEmployeeClientCustody> {
             check(ownsEmployeeEnrollment(value))
-            val native = value.bridge.native.acquireConsumedEmployee(value.originalRequestId)
+            val native = employeeCustodyWork(original) {
+                check(ownsEmployeeEnrollment(value))
+                value.bridge.native.acquireConsumedEmployee(value.originalRequestId)
+            }
             check(native.request == value.requested.request && native.originalActionId == value.originalActionId && native.actorId == value.actorId &&
                 native.deviceId == original.peer.deviceId && native.scope == original.peer.scope &&
                 native.installationId == original.material.coordinates.installationId && native.enrollmentDefinitionDigest == value.requested.definitionDigest)
@@ -1112,8 +1275,10 @@ public class AndroidSelfOwnedMasterService private constructor(
     private inner class EmployeeJournalActionWork(val value: AndroidEmployeeClientCustody, val action: NativeEmployeeClientJournalAction):
         EmployeeAuthorityWork<NativeEmployeeJournalAllocation>(value.enrollment.original) {
         override suspend fun perform(): LocalCompanyAuthorityResult<NativeEmployeeJournalAllocation> {
-            check(ownsEmployeeClient(value))
-            val allocation = value.native.acquireJournalAction(action)
+            val allocation = employeeCustodyWork(original) {
+                check(ownsEmployeeClient(value))
+                value.native.acquireJournalAction(action)
+            }
             check(ownsEmployeeClient(value) && allocation.isCurrent())
             return LocalCompanyAuthorityResult.Value(allocation)
         }
@@ -1123,20 +1288,29 @@ public class AndroidSelfOwnedMasterService private constructor(
             if (busy) SelfOwnedInstallationFailureV1.BUSY else SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
 
     private suspend fun start() {
-        when(val selected=AndroidRuntimeHistoryStartup.select(platform,custody,historyProducer,stockProjection)) {
+        val selection = if (retailCashierPreview) AndroidRuntimeHistoryStartup.selectSettledCheckpointRetailCashierPreview(
+            platform, custody, historyProducer, stockProjection)
+        else AndroidRuntimeHistoryStartup.select(platform, custody, historyProducer, stockProjection)
+        when (selection) {
             is AndroidRuntimeHistoryStartup.Selection.Allocation -> life.value=LocalMasterLifecycleMode.ALLOCATION_ONLY
-            is AndroidRuntimeHistoryStartup.Selection.Held -> life.value=LocalMasterLifecycleMode.UNRESOLVED
+            is AndroidRuntimeHistoryStartup.Selection.Held -> {
+                val snapshot = if (!installationOnly && !retailCashierPreview) selection.heldFinitePurchaseApprovalSource else null
+                heldSourceSnapshot = snapshot
+                heldSourceEvaluator = snapshot?.let(::RuntimeHistoryHeldSourceEvaluator)
+                life.value=LocalMasterLifecycleMode.UNRESOLVED
+            }
             is AndroidRuntimeHistoryStartup.Selection.AcknowledgementPending -> {
-                reopenedAcknowledgement=selected.original
+                reopenedAcknowledgement=selection.original
                 life.value=LocalMasterLifecycleMode.INSTALLATION_ACK_PENDING
             }
             is AndroidRuntimeHistoryStartup.Selection.Opened -> {
-                val composed=compose(selected.owner)
-                installedReceipt=checkNotNull(selected.owner.originalRecord.record.receipt)
+                val composed=compose(selection.owner)
+                check(selection.owner.retailCashierPreview == retailCashierPreview)
+                installedReceipt=checkNotNull(selection.owner.originalRecord.record.receipt)
                 // A completely verified installation can be inspected while the desired
                 // master role is STOP. Receipt display never grants RUN or business ingress.
                 if(installationOnly) life.value=LocalMasterLifecycleMode.INSTALLED_RUNTIME_HELD
-                else if(selected.owner.operational) {
+                else if(selection.owner.operational) {
                     activate(composed); life.value=LocalMasterLifecycleMode.OPERATIONAL
                 } else life.value=LocalMasterLifecycleMode.POLICY_HELD
             }
@@ -1159,7 +1333,111 @@ public class AndroidSelfOwnedMasterService private constructor(
             // keep this audit clock without promoting it to qualified serial time.
             override fun qualifiedSerialRegistrationTime(): QualifiedSerialRegistrationTime? = null
         },
-            LocalMasterRetirement { retire() },watchdog,Dispatchers.Default,physical,imports,stockProjection,historyProducer)
+            LocalMasterRetirement { retire() },watchdog,Dispatchers.Default,physical,imports,stockProjection,historyProducer,
+            retailReturnIssueHistory, nativeDeadlineArchive, retailReturnEntitlementWitness, retailReturnEntitlementReplay)
+    }
+
+    /**
+     * Bounded read-only current-authority response on a held Master classified solely as
+     * [LocalMasterHeldSourceClassification.FINITE_PURCHASE_APPROVAL_FINAL_DECISION_UNAVAILABLE].
+     * Opens no Room writer and performs zero SQLite/native writes.
+     */
+    public suspend fun readHeldUnavailableSource(
+        login: LocalLoginIdentifier,
+        password: CharArray,
+        request: ReadRequest,
+    ): ReadReply = withHeldSourceAuthority(
+        denied = ReadReply.Unavailable(ReadFailure.AUTHORIZATION_DENIED),
+        authenticate = { evaluator, actualPeer, observation ->
+            evaluator.authenticatePassword(actualPeer, login, password, custody.runtimeSecurity.passwords, observation.moment)
+        },
+        action = { evaluator, actor ->
+            evaluator.evaluateHeldRead(actor, request, reads, UtcInstant(Clock.System.now()))
+        },
+    )
+
+    public suspend fun readHeldUnavailableSource(
+        credentials: LocalGatewayCredentials,
+        request: ReadRequest,
+    ): ReadReply = withHeldSourceAuthority(
+        denied = ReadReply.Unavailable(ReadFailure.AUTHORIZATION_DENIED),
+        authenticate = { evaluator, actualPeer, observation ->
+            evaluator.authenticateCredentials(actualPeer, credentials, observation.issuerContextId, observation.moment)
+        },
+        action = { evaluator, actor ->
+            evaluator.evaluateHeldRead(actor, request, reads, UtcInstant(Clock.System.now()))
+        },
+    )
+
+    /**
+     * Bounded read-only current-authority deferral on a held Master classified solely as
+     * [LocalMasterHeldSourceClassification.FINITE_PURCHASE_APPROVAL_FINAL_DECISION_UNAVAILABLE].
+     * Enforces current authorization (including full-claim monetary limits) and defers as
+     * [DeferredReason.CURRENT_SOURCE_UNAVAILABLE] with zero SQLite/native writes.
+     */
+    public suspend fun deferHeldUnavailableSourceMutation(
+        login: LocalLoginIdentifier,
+        password: CharArray,
+        request: MutationRequest,
+    ): MutationReply = withHeldSourceAuthority(
+        denied = MutationReply.Deferred(request.operationId, DeferredReason.AUTHORIZATION_DENIED),
+        authenticate = { evaluator, actualPeer, observation ->
+            evaluator.authenticatePassword(actualPeer, login, password, custody.runtimeSecurity.passwords, observation.moment)
+        },
+        action = { evaluator, actor ->
+            evaluator.evaluateHeldDeferredMutation(actor, request, handlers)
+        },
+    )
+
+    public suspend fun deferHeldUnavailableSourceMutation(
+        credentials: LocalGatewayCredentials,
+        request: MutationRequest,
+    ): MutationReply = withHeldSourceAuthority(
+        denied = MutationReply.Deferred(request.operationId, DeferredReason.AUTHORIZATION_DENIED),
+        authenticate = { evaluator, actualPeer, observation ->
+            evaluator.authenticateCredentials(actualPeer, credentials, observation.issuerContextId, observation.moment)
+        },
+        action = { evaluator, actor ->
+            evaluator.evaluateHeldDeferredMutation(actor, request, handlers)
+        },
+    )
+
+    private suspend fun <T> withHeldSourceAuthority(
+        denied: T,
+        authenticate: suspend (RuntimeHistoryHeldSourceEvaluator, LocalAuthenticatedPeer, LocalAuthenticationObservation) -> RuntimeHistoryHeldSourceEvaluator.AuthenticatedActor?,
+        action: suspend (RuntimeHistoryHeldSourceEvaluator, RuntimeHistoryHeldSourceEvaluator.AuthenticatedActor) -> T,
+    ): T {
+        currentCoroutineContext().ensureActive()
+        if (installationOnly || retailCashierPreview || closing.get() != null ||
+            life.value != LocalMasterLifecycleMode.UNRESOLVED || heldSourceSnapshot == null
+        ) return denied
+        if (!installationSlot.tryAcquire()) return denied
+        try {
+            val snapshot = heldSourceSnapshot ?: return denied
+            val evaluator = heldSourceEvaluator ?: return denied
+            if (closing.get() != null || life.value != LocalMasterLifecycleMode.UNRESOLVED ||
+                roomOwner != null || composition != null
+            ) return denied
+            val liveOriginal = custody.snapshotOriginal()
+            if (liveOriginal.recordDigest != snapshot.originalRecordDigest ||
+                liveOriginal.record.roleIntent?.role != NativeHistoryDesiredRoleV2.RUN ||
+                liveOriginal.record.issuerAcknowledgement == null ||
+                !sameCoordinates(originalMaterial.coordinates, liveOriginal.record.allocation.coordinates)
+            ) return denied
+            val actualPeer = custody.originalLocalPeer()
+            if (!actualPeer.isCurrent()) return denied
+            val observation = custody.runtimeSecurity.environment.observe() ?: return denied
+            val actor = authenticate(evaluator, actualPeer, observation) ?: return denied
+            currentCoroutineContext().ensureActive()
+            if (closing.get() != null || !actualPeer.isCurrent()) return denied
+            return action(evaluator, actor)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            return denied
+        } finally {
+            installationSlot.release()
+        }
     }
 
     /**
@@ -1199,6 +1477,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         request: LocalMasterLifecycleRequest, heldStopRecovery: Boolean,
         diagnostics: OriginalLifecycleDiagnostics): LocalMasterLifecycleResult {
         currentCoroutineContext().ensureActive()
+        if (retailCashierPreview) return LocalMasterLifecycleResult.Denied(LocalMasterLifecycleDenial.WRONG_STATE)
         if (password.size !in 4..1024) return LocalMasterLifecycleResult.Denied(LocalMasterLifecycleDenial.AUTHENTICATION_REFUSED)
         val held = request.action == LocalMasterLifecycleAction.RESUME || heldStopRecovery
         val required = if (held) LocalMasterLifecycleMode.INSTALLED_RUNTIME_HELD
@@ -1243,7 +1522,7 @@ public class AndroidSelfOwnedMasterService private constructor(
      */
     public suspend fun captureFullStateSnapshot(destinationPath: String): LocalMasterStateCapture? {
         currentCoroutineContext().ensureActive()
-        if (life.value != LocalMasterLifecycleMode.OPERATIONAL || closing.get() != null) return null
+        if (retailCashierPreview || life.value != LocalMasterLifecycleMode.OPERATIONAL || closing.get() != null) return null
         if (!installationSlot.tryAcquire()) return null
         try {
             if (life.value != LocalMasterLifecycleMode.OPERATIONAL || closing.get() != null) return null
@@ -1388,6 +1667,109 @@ public class AndroidSelfOwnedMasterService private constructor(
             check(life.value==LocalMasterLifecycleMode.ALLOCATION_ONLY)
             return snapshot
         } finally { installationSlot.release() }
+    }
+
+    /**
+     * Additive definition preparation for an independently enrolled additional-branch Master
+     * (serial > 1) whose company head enrollment reference comes from the company authority.
+     */
+    public suspend fun prepareAdditionalBranchDefinition(
+        human: LocalInstallationHumanReferenceV2,
+        firstAccount: LocalAccountProvisioning,
+        authorityEpoch: Revision,
+    ): LocalBranchInstallationSnapshotV2 {
+        currentCoroutineContext().ensureActive()
+        check(installationSlot.tryAcquire()) { "Original installation work is busy" }
+        try {
+            check(life.value == LocalMasterLifecycleMode.ALLOCATION_ONLY)
+            val original = custody.snapshotOriginal()
+            val record = original.record
+            check(record.definition == null && record.database == null && record.parent == null &&
+                record.pending == null && record.attempt == null && record.retiredAttempts.isEmpty())
+            val c = record.allocation.coordinates
+            val admission = LocalDeviceAdmission(
+                c.scope, c.deviceId, Revision(0), true,
+                c.targetSigningKeyId.value, originalMaterial.targetSigningFingerprint, emptySet(),
+            )
+            val snapshot = LocalBranchInstallationCodecV2.snapshotDefinition(
+                LocalBranchInstallationDefinitionV2(record.allocation, DomainId.random(), authorityEpoch, human, firstAccount, admission),
+            )
+            LocalBranchInstallationCodecV2.preflight(snapshot).clear()
+            check(life.value == LocalMasterLifecycleMode.ALLOCATION_ONLY)
+            return snapshot
+        } finally { installationSlot.release() }
+    }
+
+    /**
+     * Additive installation for an independently enrolled additional-branch Master (serial > 1):
+     * obtains genuine INSTALLATION head approval and ROOT acknowledgement from the company
+     * authority while keeping all target signing, storage and Room database custody on this Master.
+     */
+    public suspend fun installAdditionalBranch(
+        definition: LocalBranchInstallationDefinitionV2,
+        authorizer: AdditionalBranchInstallationAuthorizerV2,
+        headLogin: String,
+        headSecret: CharArray,
+        firstEmployeePassword: CharArray,
+    ): LocalMasterInstallationOutcome {
+        currentCoroutineContext().ensureActive()
+        if (headLogin.length !in 1..128 || headSecret.size !in 4..1024 || firstEmployeePassword.size !in 4..1024 ||
+            life.value != LocalMasterLifecycleMode.ALLOCATION_ONLY
+        ) return LocalMasterInstallationOutcome.Unresolved
+        if (!installationSlot.tryAcquire()) return LocalMasterInstallationOutcome.Busy
+        var head: CharArray? = null; var password: CharArray? = null; var launched = false
+        try {
+            val snapshot = LocalBranchInstallationCodecV2.snapshotDefinition(definition)
+            head = headSecret.copyOf(); password = firstEmployeePassword.copyOf()
+            val ownedHead = checkNotNull(head); val ownedPassword = checkNotNull(password)
+            val response = CompletableDeferred<LocalMasterInstallationOutcome>()
+            val work = synchronized(lifecycleGate) {
+                if (closing.get() != null || life.value != LocalMasterLifecycleMode.ALLOCATION_ONLY)
+                    return LocalMasterInstallationOutcome.Unresolved
+                check(installation.get() == null)
+                scope.launch(start = CoroutineStart.LAZY) {
+                    var prepared: RoomSelfOwnedInstallationVerifier? = null
+                    try {
+                        val approved = RoomSelfOwnedInstallationVerifier.prepareAdditionalBranch(
+                            custody, snapshot.definition, authorizer, headLogin, ownedHead, ownedPassword,
+                        )
+                        prepared = approved
+                        val owner = AndroidRuntimeHistoryStartup.openFirst(platform, custody)
+                        val composed = compose(owner)
+                        val receipt = composed.initializer.settle(approved)
+                        check(composed.owner.hasUnacknowledgedOriginalInstallation &&
+                            composed.owner.originalRecord.record.receipt?.digest == receipt.digest)
+                        val acknowledgedReceipt = composed.owner.resumeAdditionalBranchInstallationAcknowledgement(authorizer)
+                        response.complete(completeInstallation(composed, acknowledgedReceipt))
+                    } catch (failure: Throwable) {
+                        reportMasterFailure(platform.diagnostics, "Additional-branch installation refused", failure)
+                        response.complete(originalInstallationFailure())
+                    } finally {
+                        ownedHead.fill('\u0000'); ownedPassword.fill('\u0000'); prepared?.clear(); installationSlot.release()
+                    }
+                }.also {
+                    installation.set(it)
+                    life.value = LocalMasterLifecycleMode.INSTALLING
+                    launched = true
+                }
+            }
+            work.start()
+            return response.await()
+        } finally {
+            if (!launched) { head?.fill('\u0000'); password?.fill('\u0000'); installationSlot.release() }
+        }
+    }
+
+    public suspend fun originalTargetPublicKeyHex(): String = custody.originalTargetPublicKeyHex()
+
+    public suspend fun originalCompanyRootIdentity(): OriginalCompanyRootIdentityV1 =
+        custody.originalCompanyRootIdentity()
+
+    /** Signs a canonical inter-branch transfer commit message with this Master's native P-256 target key. */
+    public suspend fun signInterBranchTransferCommit(message: ByteArray): String {
+        check(life.value == LocalMasterLifecycleMode.OPERATIONAL && closing.get() == null)
+        val sig = custody.signInterBranchTransferCommit(message)
+        return try { sig.toHexString() } finally { sig.fill(0) }
     }
 
     /** One bounded clean installation work item. Input secrets are copied only after admission.
@@ -1624,6 +2006,8 @@ public class AndroidSelfOwnedMasterService private constructor(
         }
         if(!startClose) return completion.await()
         (physical as? PhysicalRecordingOwnedExecutionGate)?.denyNewWork()
+        heldSourceSnapshot = null
+        heldSourceEvaluator = null
         composition?.deny()
         scope.launch {
             try {
@@ -1677,13 +2061,89 @@ public class AndroidSelfOwnedMasterService private constructor(
             historyProducer: RuntimeHistoryBusinessProducer? = null): AndroidSelfOwnedMasterOpenResult =
             open(application,selfOwnedMasterPlatform(application),context,handlers,reads,physical,nativeOriginalImports,stockProjection,historyProducer,installationOnly=false)
 
+        /**
+         * Held real-fixture qualification only: [fromOriginalContext] on the actual owned store with
+         * ordinary Returns selecting RetailReturnIssueHistoryProfile.SETTLED_WRITER_CUT_HELD (the
+         * before/warm pass that writes the progressive Return history). Internal; never public
+         * startup, RPC or request data. Unchanged originals, effects, read/write trace and audit.
+         */
+        internal suspend fun fromOriginalContextIssueCutQualification(application: SelfOwnedMasterHostOwner,
+            context: SelfOwnedLocalSecurityContext, handlers: List<MasterCommandHandler>, reads: List<MasterReadHandler>,
+            physical: PhysicalRecordingExecutionGate, nativeOriginalImports: List<NativeOriginalImportInterpreter>,
+            stockProjection: StockCanonicalProjectionV2, historyProducer: RuntimeHistoryBusinessProducer,
+            /** Held financial witness hook; NONE keeps this route's existing behavior exactly. */
+            retailReturnEntitlementWitness: RetailReturnEntitlementWitnessProfile = RetailReturnEntitlementWitnessProfile.NONE,
+            /** Separate held replay hook; FULL_WALK keeps this route's existing behavior exactly. */
+            retailReturnEntitlementReplay: RetailReturnEntitlementReplayProfile = RetailReturnEntitlementReplayProfile.FULL_WALK,
+        ): AndroidSelfOwnedMasterOpenResult = open(application, selfOwnedMasterPlatform(application), context, handlers,
+            reads, physical, nativeOriginalImports, stockProjection, historyProducer, installationOnly = false,
+            retailReturnIssueHistory = RetailReturnIssueHistoryProfile.SETTLED_WRITER_CUT_HELD,
+            retailReturnEntitlementWitness = retailReturnEntitlementWitness, retailReturnEntitlementReplay = retailReturnEntitlementReplay)
+
+        /** Held real Master route for hosted qualification of the timed native deadline archive.
+         * Identical to [fromOriginalContext] except for the explicit, non-null archive profile. */
+        internal suspend fun fromOriginalContextDeadlineArchiveQualification(application: SelfOwnedMasterHostOwner,
+            context: SelfOwnedLocalSecurityContext, handlers: List<MasterCommandHandler>, reads: List<MasterReadHandler>,
+            physical: PhysicalRecordingExecutionGate, nativeOriginalImports: List<NativeOriginalImportInterpreter>,
+            stockProjection: StockCanonicalProjectionV2, historyProducer: RuntimeHistoryBusinessProducer,
+            nativeDeadlineArchive: RuntimeNativeDeadlineArchiveProfileV1,
+        ): AndroidSelfOwnedMasterOpenResult = open(application, selfOwnedMasterPlatform(application), context, handlers,
+            reads, physical, nativeOriginalImports, stockProjection, historyProducer, installationOnly = false,
+            nativeDeadlineArchive = nativeDeadlineArchive)
+
+        /** Held real Master route for hosted qualification of settled cashier reopen. */
+        internal suspend fun fromSettledCheckpointRetailCashierPreview(application: SelfOwnedMasterHostOwner,
+            context: SelfOwnedLocalSecurityContext, handlers: List<MasterCommandHandler>, reads: List<MasterReadHandler>,
+            physical: PhysicalRecordingExecutionGate, nativeOriginalImports: List<NativeOriginalImportInterpreter>,
+            stockProjection: StockCanonicalProjectionV2, historyProducer: RuntimeHistoryBusinessProducer,
+            /** Held deadline-archive hook; null keeps this route's existing behavior exactly. */
+            nativeDeadlineArchive: RuntimeNativeDeadlineArchiveProfileV1? = null,
+        ): AndroidSelfOwnedMasterOpenResult = open(application, selfOwnedMasterPlatform(application), context, handlers,
+            reads, physical, nativeOriginalImports, stockProjection, historyProducer,
+            installationOnly = false, retailCashierPreview = true, nativeDeadlineArchive = nativeDeadlineArchive)
+
+        /**
+         * Held real-fixture qualification only: the SAME settled-checkpoint cashier route on the
+         * actual owned store, with ordinary Returns selecting the held settled-writer issue cut
+         * (RetailReturnIssueHistoryProfile.SETTLED_WRITER_CUT_HELD). Internal, not RPC- or
+         * request-selectable, never used by public startup. Read capture / physical trace keep
+         * the unchanged full issue history; every original, effect and audit row is unchanged.
+         */
+        internal suspend fun fromSettledCheckpointRetailCashierIssueCutQualification(application: SelfOwnedMasterHostOwner,
+            context: SelfOwnedLocalSecurityContext, handlers: List<MasterCommandHandler>, reads: List<MasterReadHandler>,
+            physical: PhysicalRecordingExecutionGate, nativeOriginalImports: List<NativeOriginalImportInterpreter>,
+            stockProjection: StockCanonicalProjectionV2, historyProducer: RuntimeHistoryBusinessProducer,
+            /** Held financial witness hook; NONE keeps this route's existing behavior exactly. */
+            retailReturnEntitlementWitness: RetailReturnEntitlementWitnessProfile = RetailReturnEntitlementWitnessProfile.NONE,
+            /** Separate held replay hook; FULL_WALK keeps this route's existing behavior exactly. */
+            retailReturnEntitlementReplay: RetailReturnEntitlementReplayProfile = RetailReturnEntitlementReplayProfile.FULL_WALK,
+        ): AndroidSelfOwnedMasterOpenResult = open(application, selfOwnedMasterPlatform(application), context, handlers,
+            reads, physical, nativeOriginalImports, stockProjection, historyProducer,
+            installationOnly = false, retailCashierPreview = true,
+            retailReturnIssueHistory = RetailReturnIssueHistoryProfile.SETTLED_WRITER_CUT_HELD,
+            retailReturnEntitlementWitness = retailReturnEntitlementWitness, retailReturnEntitlementReplay = retailReturnEntitlementReplay)
+
         /** Shared open path. [ownerToken] is compared by identity only; [platform] carries the
          * platform's genuine security owner/builder/diagnostics, never an accepting default. */
         internal suspend fun open(ownerToken: Any,platform: SelfOwnedMasterPlatform,context: SelfOwnedLocalSecurityContext,
             handlers: List<MasterCommandHandler>,reads: List<MasterReadHandler>,physical: PhysicalRecordingExecutionGate,
             nativeOriginalImports: List<NativeOriginalImportInterpreter>,stockProjection: StockCanonicalProjectionV2?,
             historyProducer: RuntimeHistoryBusinessProducer?,
-            installationOnly: Boolean): AndroidSelfOwnedMasterOpenResult {
+            installationOnly: Boolean, retailCashierPreview: Boolean = false,
+            retailReturnIssueHistory: RetailReturnIssueHistoryProfile = RetailReturnIssueHistoryProfile.FULL_HISTORY,
+            nativeDeadlineArchive: RuntimeNativeDeadlineArchiveProfileV1? = null,
+            retailReturnEntitlementWitness: RetailReturnEntitlementWitnessProfile = RetailReturnEntitlementWitnessProfile.NONE,
+            retailReturnEntitlementReplay: RetailReturnEntitlementReplayProfile = RetailReturnEntitlementReplayProfile.FULL_WALK,
+        ): AndroidSelfOwnedMasterOpenResult {
+            require(!retailCashierPreview || (!installationOnly && stockProjection != null && historyProducer != null))
+            require(retailReturnIssueHistory == RetailReturnIssueHistoryProfile.FULL_HISTORY ||
+                (!installationOnly && stockProjection != null && historyProducer != null))
+            require(nativeDeadlineArchive == null || (!installationOnly && stockProjection != null && historyProducer != null))
+            require(retailReturnEntitlementWitness == RetailReturnEntitlementWitnessProfile.NONE ||
+                (!installationOnly && stockProjection != null && historyProducer != null))
+            // Replay is meaningful only where new Accepts keep writing deltas.
+            require(retailReturnEntitlementReplay == RetailReturnEntitlementReplayProfile.FULL_WALK ||
+                retailReturnEntitlementWitness == RetailReturnEntitlementWitnessProfile.COMMIT_WITNESS_HELD)
             val claim=platform.nativeOwner.claimOriginalHistoryCustody(context)
             if(claim !is SelfOwnedNativeHistoryClaimResult.Claimed) return AndroidSelfOwnedMasterOpenResult.Unresolved(
                 (claim as SelfOwnedNativeHistoryClaimResult.Unresolved).reason)
@@ -1691,7 +2151,8 @@ public class AndroidSelfOwnedMasterService private constructor(
             var delivered=false
             try {
                 val candidate=AndroidSelfOwnedMasterService(ownerToken,platform,claim.custody,handlers.toList(),reads.toList(),physical,
-                    nativeOriginalImports.toList(),stockProjection,historyProducer,installationOnly,context.materialAtOpen)
+                    nativeOriginalImports.toList(),stockProjection,historyProducer,installationOnly,context.materialAtOpen,
+                    retailCashierPreview,retailReturnIssueHistory, nativeDeadlineArchive, retailReturnEntitlementWitness, retailReturnEntitlementReplay)
                 service=candidate
                 candidate.start()
                 currentCoroutineContext().ensureActive()
@@ -1725,6 +2186,10 @@ private fun reportMasterFailure(diagnostics: SelfOwnedMasterDiagnostics, phase: 
         }.take(6).joinToString(" <- ") {
             "${it.className}.${it.methodName}:${it.lineNumber}"
         }
-        diagnostics.warn("$phase: ${failure.javaClass.simpleName}; $locations")
+        val reason = when (failure) {
+            is NativeHistoryUnavailable -> failure.reason.name
+            else -> "none"
+        }
+        diagnostics.warn("$phase: ${failure.javaClass.simpleName}; nativeReason=$reason; $locations")
     } catch (_: Throwable) { /* No diagnostic failure may change the protected outcome. */ }
 }

@@ -3,6 +3,9 @@
 package com.ukkera.pos.app.gateway.setup.ipc
 
 import com.ukkera.pos.app.*
+import com.ukkera.pos.catalog.CatalogUnit
+import com.ukkera.pos.catalog.ProductUnitConversion
+import com.ukkera.pos.catalog.VariantValue
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 import com.ukkera.pos.rpc.LocalSetupPolicyTransferV1
@@ -30,6 +33,10 @@ internal object DesktopMasterEmployeeData {
         private var depth = 0
         private fun node(tag: Int, vararg fields: Any?): JsonArray =
             JsonArray(listOf(JsonPrimitive(tag)) + fields.map(::write))
+        // Keep the exact existing encoding when the optional deposit is absent.
+        private fun skuNode(tag: Int, deposit: LocalCompanyContainerDepositDraft?, vararg fields: Any?): JsonArray =
+            if (deposit == null) node(tag, *fields) else node(tag, *fields, deposit)
+
         fun write(v: Any?): JsonElement {
             require(++count <= MAX_NODES && ++depth <= MAX_DEPTH)
             try { return when (v) {
@@ -87,9 +94,18 @@ internal object DesktopMasterEmployeeData {
             is com.ukkera.pos.app.LocalCompanyProductPreview -> node(142, v.revision, v.definition)
             is com.ukkera.pos.app.LocalCompanyPublicationReviewData -> node(143, v.originalActionId, v.proposal, v.signingKeyId, v.rootFingerprint, v.companyName, v.headName, v.headLogin)
             is com.ukkera.pos.app.LocalCompanyReturnPromiseDraft -> node(144, v.policyId, v.policyRevision, v.categoryCode, v.englishTerms, v.arabicTerms, v.changeOfMindReceiptWindowDays, v.defectiveReceiptWindowDays, v.defectiveResolutionDays)
-            is com.ukkera.pos.app.LocalCompanySkuDraft -> node(145, v.publicationId, v.skuId, v.productId, v.baseUnitId, v.priceRuleId, v.taxPolicyId, v.englishName, v.arabicName, v.code, v.barcodes, v.unitPriceEgp, v.taxCategory, v.taxPercent, v.taxInclusion, v.canPurchase, v.quantityScale, v.tracking, v.requiresExpiry, v.returnPromise, v.unitDefinitions, v.conversions, v.productDefinition, v.variantValues)
+            is LocalCompanySkuDraft -> skuNode(145, v.containerDeposit,
+                v.publicationId, v.skuId, v.productId, v.baseUnitId, v.priceRuleId, v.taxPolicyId,
+                v.englishName, v.arabicName, v.code, v.barcodes, v.unitPriceEgp, v.taxCategory, v.taxPercent,
+                v.taxInclusion, v.canPurchase, v.quantityScale, v.tracking, v.requiresExpiry, v.returnPromise,
+                v.unitDefinitions, v.conversions, v.productDefinition, v.variantValues)
             is com.ukkera.pos.app.LocalCompanySkuFulfillment -> node(146, v.name)
-            is com.ukkera.pos.app.LocalCompanySkuPreview -> node(147, v.publicationId, v.skuId, v.productId, v.baseUnitId, v.catalogRevision, v.skuRevision, v.englishName, v.arabicName, v.code, v.barcodes, v.unitPriceEgp, v.taxCategory, v.taxPercent, v.taxInclusion, v.taxPolicyId, v.priceRuleId, v.effectiveFrom, v.canPurchase, v.quantityScale, v.tracking, v.requiresExpiry, v.fulfillment, v.canSell, v.returnPromise, v.unitDefinitions, v.conversions, v.productDefinition, v.variantValues)
+            is LocalCompanySkuPreview -> skuNode(147, v.containerDeposit,
+                v.publicationId, v.skuId, v.productId, v.baseUnitId, v.catalogRevision, v.skuRevision,
+                v.englishName, v.arabicName, v.code, v.barcodes, v.unitPriceEgp, v.taxCategory, v.taxPercent,
+                v.taxInclusion, v.taxPolicyId, v.priceRuleId, v.effectiveFrom, v.canPurchase, v.quantityScale,
+                v.tracking, v.requiresExpiry, v.fulfillment, v.canSell, v.returnPromise, v.unitDefinitions,
+                v.conversions, v.productDefinition, v.variantValues)
             is com.ukkera.pos.app.LocalCompanyStockTracking -> node(148, v.name)
             is com.ukkera.pos.app.LocalField -> node(149, v.name)
             is com.ukkera.pos.app.LocalFoodConfigurationActivity -> node(150, v.name)
@@ -305,6 +321,7 @@ internal object DesktopMasterEmployeeData {
             is com.ukkera.pos.types.Revision -> node(360, v.value)
             is com.ukkera.pos.types.UnitConversionRate -> node(361, v.canonicalString())
             is com.ukkera.pos.types.UtcInstant -> node(362, v.canonicalString())
+            is LocalCompanyContainerDepositDraft -> node(363, v.amountPerContainer.minor, v.liabilityMappingId, v.taxCategoryId)
                 else -> error("Unsupported desktop employee DATA")
             } } finally { depth-- }
         }
@@ -374,9 +391,70 @@ internal object DesktopMasterEmployeeData {
                 142 -> { require(a.size == 3); com.ukkera.pos.app.LocalCompanyProductPreview(revision = read(a[1]) as com.ukkera.pos.types.Revision, definition = read(a[2]) as com.ukkera.pos.app.LocalCompanyProductDraft) }
                 143 -> { require(a.size == 8); com.ukkera.pos.app.LocalCompanyPublicationReviewData(originalActionId = read(a[1]) as com.ukkera.pos.types.DomainId, proposal = read(a[2]) as com.ukkera.pos.security.CompanyBusinessPublicationProposal, signingKeyId = read(a[3]) as com.ukkera.pos.types.DomainId, rootFingerprint = read(a[4]) as String, companyName = read(a[5]) as String, headName = read(a[6]) as String, headLogin = read(a[7]) as String) }
                 144 -> { require(a.size == 9); com.ukkera.pos.app.LocalCompanyReturnPromiseDraft(policyId = read(a[1]) as com.ukkera.pos.types.DomainId, policyRevision = read(a[2]) as com.ukkera.pos.types.Revision, categoryCode = read(a[3]) as String, englishTerms = read(a[4]) as String, arabicTerms = read(a[5]) as String, changeOfMindReceiptWindowDays = read(a[6]) as Int?, defectiveReceiptWindowDays = read(a[7]) as Int?, defectiveResolutionDays = read(a[8]) as Int?) }
-                145 -> { require(a.size == 24); com.ukkera.pos.app.LocalCompanySkuDraft(publicationId = read(a[1]) as com.ukkera.pos.types.DomainId, skuId = read(a[2]) as com.ukkera.pos.types.DomainId, productId = read(a[3]) as com.ukkera.pos.types.DomainId, baseUnitId = read(a[4]) as com.ukkera.pos.types.DomainId, priceRuleId = read(a[5]) as com.ukkera.pos.types.DomainId, taxPolicyId = read(a[6]) as com.ukkera.pos.types.DomainId, englishName = read(a[7]) as String, arabicName = read(a[8]) as String, code = read(a[9]) as String, barcodes = read(a[10]) as List<String>, unitPriceEgp = read(a[11]) as String, taxCategory = read(a[12]) as String, taxPercent = read(a[13]) as String, taxInclusion = read(a[14]) as com.ukkera.pos.app.LocalCompanyPriceTaxInclusion, canPurchase = read(a[15]) as Boolean, quantityScale = read(a[16]) as Int, tracking = read(a[17]) as com.ukkera.pos.app.LocalCompanyStockTracking, requiresExpiry = read(a[18]) as Boolean, returnPromise = read(a[19]) as com.ukkera.pos.app.LocalCompanyReturnPromiseDraft?, unitDefinitions = read(a[20]) as List<com.ukkera.pos.catalog.CatalogUnit>?, conversions = read(a[21]) as List<com.ukkera.pos.catalog.ProductUnitConversion>, productDefinition = read(a[22]) as com.ukkera.pos.app.LocalCompanyProductDraft?, variantValues = read(a[23]) as List<com.ukkera.pos.catalog.VariantValue>) }
+                145 -> {
+                    require(a.size == 24 || a.size == 25)
+                    LocalCompanySkuDraft(
+                        publicationId = read(a[1]) as DomainId,
+                        skuId = read(a[2]) as DomainId,
+                        productId = read(a[3]) as DomainId,
+                        baseUnitId = read(a[4]) as DomainId,
+                        priceRuleId = read(a[5]) as DomainId,
+                        taxPolicyId = read(a[6]) as DomainId,
+                        englishName = read(a[7]) as String,
+                        arabicName = read(a[8]) as String,
+                        code = read(a[9]) as String,
+                        barcodes = read(a[10]) as List<String>,
+                        unitPriceEgp = read(a[11]) as String,
+                        taxCategory = read(a[12]) as String,
+                        taxPercent = read(a[13]) as String,
+                        taxInclusion = read(a[14]) as LocalCompanyPriceTaxInclusion,
+                        canPurchase = read(a[15]) as Boolean,
+                        quantityScale = read(a[16]) as Int,
+                        tracking = read(a[17]) as LocalCompanyStockTracking,
+                        requiresExpiry = read(a[18]) as Boolean,
+                        returnPromise = read(a[19]) as LocalCompanyReturnPromiseDraft?,
+                        unitDefinitions = read(a[20]) as List<CatalogUnit>?,
+                        conversions = read(a[21]) as List<ProductUnitConversion>,
+                        productDefinition = read(a[22]) as LocalCompanyProductDraft?,
+                        variantValues = read(a[23]) as List<VariantValue>,
+                        containerDeposit = a.getOrNull(24)?.let { read(it) as LocalCompanyContainerDepositDraft },
+                    )
+                }
                 146 -> { require(a.size == 2); com.ukkera.pos.app.LocalCompanySkuFulfillment.valueOf(string(a[1])) }
-                147 -> { require(a.size == 29); com.ukkera.pos.app.LocalCompanySkuPreview(publicationId = read(a[1]) as com.ukkera.pos.types.DomainId, skuId = read(a[2]) as com.ukkera.pos.types.DomainId, productId = read(a[3]) as com.ukkera.pos.types.DomainId, baseUnitId = read(a[4]) as com.ukkera.pos.types.DomainId, catalogRevision = read(a[5]) as com.ukkera.pos.types.Revision, skuRevision = read(a[6]) as com.ukkera.pos.types.Revision, englishName = read(a[7]) as String, arabicName = read(a[8]) as String, code = read(a[9]) as String, barcodes = read(a[10]) as List<String>, unitPriceEgp = read(a[11]) as String, taxCategory = read(a[12]) as String, taxPercent = read(a[13]) as String, taxInclusion = read(a[14]) as com.ukkera.pos.app.LocalCompanyPriceTaxInclusion, taxPolicyId = read(a[15]) as com.ukkera.pos.types.DomainId, priceRuleId = read(a[16]) as com.ukkera.pos.types.DomainId, effectiveFrom = read(a[17]) as com.ukkera.pos.types.UtcInstant, canPurchase = read(a[18]) as Boolean, quantityScale = read(a[19]) as Int, tracking = read(a[20]) as com.ukkera.pos.app.LocalCompanyStockTracking, requiresExpiry = read(a[21]) as Boolean, fulfillment = read(a[22]) as com.ukkera.pos.app.LocalCompanySkuFulfillment, canSell = read(a[23]) as Boolean, returnPromise = read(a[24]) as com.ukkera.pos.app.LocalCompanyReturnPromiseDraft?, unitDefinitions = read(a[25]) as List<com.ukkera.pos.catalog.CatalogUnit>?, conversions = read(a[26]) as List<com.ukkera.pos.catalog.ProductUnitConversion>, productDefinition = read(a[27]) as com.ukkera.pos.app.LocalCompanyProductPreview?, variantValues = read(a[28]) as List<com.ukkera.pos.catalog.VariantValue>?) }
+                147 -> {
+                    require(a.size == 29 || a.size == 30)
+                    LocalCompanySkuPreview(
+                        publicationId = read(a[1]) as DomainId,
+                        skuId = read(a[2]) as DomainId,
+                        productId = read(a[3]) as DomainId,
+                        baseUnitId = read(a[4]) as DomainId,
+                        catalogRevision = read(a[5]) as Revision,
+                        skuRevision = read(a[6]) as Revision,
+                        englishName = read(a[7]) as String,
+                        arabicName = read(a[8]) as String,
+                        code = read(a[9]) as String,
+                        barcodes = read(a[10]) as List<String>,
+                        unitPriceEgp = read(a[11]) as String,
+                        taxCategory = read(a[12]) as String,
+                        taxPercent = read(a[13]) as String,
+                        taxInclusion = read(a[14]) as LocalCompanyPriceTaxInclusion,
+                        taxPolicyId = read(a[15]) as DomainId,
+                        priceRuleId = read(a[16]) as DomainId,
+                        effectiveFrom = read(a[17]) as UtcInstant,
+                        canPurchase = read(a[18]) as Boolean,
+                        quantityScale = read(a[19]) as Int,
+                        tracking = read(a[20]) as LocalCompanyStockTracking,
+                        requiresExpiry = read(a[21]) as Boolean,
+                        fulfillment = read(a[22]) as LocalCompanySkuFulfillment,
+                        canSell = read(a[23]) as Boolean,
+                        returnPromise = read(a[24]) as LocalCompanyReturnPromiseDraft?,
+                        unitDefinitions = read(a[25]) as List<CatalogUnit>?,
+                        conversions = read(a[26]) as List<ProductUnitConversion>,
+                        productDefinition = read(a[27]) as LocalCompanyProductPreview?,
+                        variantValues = read(a[28]) as List<VariantValue>?,
+                        containerDeposit = a.getOrNull(29)?.let { read(it) as LocalCompanyContainerDepositDraft },
+                    )
+                }
                 148 -> { require(a.size == 2); com.ukkera.pos.app.LocalCompanyStockTracking.valueOf(string(a[1])) }
                 149 -> { require(a.size == 2); com.ukkera.pos.app.LocalField.valueOf(string(a[1])) }
                 150 -> { require(a.size == 2); com.ukkera.pos.app.LocalFoodConfigurationActivity.valueOf(string(a[1])) }
@@ -592,6 +670,11 @@ internal object DesktopMasterEmployeeData {
                 360 -> { require(a.size == 2); Revision(long(a[1])) }
                 361 -> { require(a.size == 2); UnitConversionRate.parseCanonical(string(a[1])) }
                 362 -> { require(a.size == 2); UtcInstant.parseCanonical(string(a[1])) }
+                363 -> {
+                    require(a.size == 4)
+                    LocalCompanyContainerDepositDraft(
+                        Money(Currency.EGP, read(a[1]) as Long), read(a[2]) as DomainId, read(a[3]) as DomainId)
+                }
                     else -> error("Unknown desktop employee DATA tag")
                 }
             } finally { depth-- }

@@ -49,8 +49,8 @@ public class LocalNormalizedPaymentHistoryProducer(
             LocalFinancialResultCodecV3.decode(original.result) !is LocalFinancialResultV3.AttemptStarted) return false
         val slot = requireNormalizedPaymentStartOriginal(original, tenderPolicies) // Entire original AFTER envelope/business shape.
         check(slot.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION)
-        val observed = command.requireLegacyReadEvidence() ?: return false
-        qualifySources(command, observed, stock = true)
+        val observed = LocalStockPaymentHistorySources.requireOriginals(command) ?: return false
+        val returnPolicies = qualifySources(command, observed, stock = true)
         val collection = collection(command, request.collectionId)
         val order = order(command, collection.orderId)
         val cash = cash(command, collection.cashSessionId)
@@ -58,7 +58,7 @@ public class LocalNormalizedPaymentHistoryProducer(
         requireNormalizedPaymentDemand(collection, literalStock)
         val tenderResources = startTenderResources(command, observed, slot.domain.tender)
         check(collection.stockRequirements.normalized && slot.domain.financialResources.toSet() ==
-            financialResources(command, observed, collection, order, cash) + tenderResources)
+            financialResources(returnPolicies, collection, order, cash) + tenderResources)
         command.requireRequirement(salesAuthorizationRequirement(SecurityAction.COLLECTION_ATTEST, command.scope, collection.id,
             request.expectedCollectionRevision, command.operationId, command.semanticDigest, "collection.attempt.start",
             collection.collectorId, request.amount))
@@ -270,7 +270,7 @@ public class LocalNormalizedPaymentHistoryProducer(
             appliedAction = retailPaymentAction(retailPaymentObservation(fact.value)), financialRevisions = application.financialRevisions,
             financialProof = proof) && retailApplicationWriteV3(application, before.source.row).payload == write.payload)
         val observed = command.requireLegacyReadEvidence() ?: return false
-        qualifySources(command, observed, stock = false)
+        val returnPolicies = qualifySources(command, observed, stock = false)
         val collection = collection(command, fact.value.target.documentId)
         val order = order(command, collection.orderId)
         val cash = cash(command, fact.value.target.sessionId)
@@ -280,16 +280,20 @@ public class LocalNormalizedPaymentHistoryProducer(
             command.scope, collection.id, collection.revision, command.operationId, command.semanticDigest,
             "financial.journal.payment.apply", fact.slot.value.actorId, fact.slot.value.domain.amount))
         command.requireLegacyEffects(literalEffects(command, original, null), fact.slot.value.domain.financialResources.toSet() +
-            financialResources(command, observed, collection, order, cash) + retailJournalAuthorityResources(fact.slot.value.requirement()) + recordingAuthority(command.actorId))
+            financialResources(returnPolicies, collection, order, cash) + retailJournalAuthorityResources(fact.slot.value.requirement()) + recordingAuthority(command.actorId))
         return true
     }
 
-    private suspend fun qualifySources(command: RuntimeHistoricalCommand, observed: StockReadObservations, stock: Boolean) {
-        if (stock) LocalStockPaymentHistorySources.requireOriginals(command, observed)
-        else check(observed.sources.none { it is StreamedSourceObservationV2.StockMember || it is StreamedSourceObservationV2.StockRange ||
+    private suspend fun qualifySources(command: RuntimeHistoricalCommand, observed: StockReadObservations,
+        stock: Boolean): Map<AggregateKey, LocalSalesReturnPolicyCaptureV2> {
+        if (!stock) check(observed.sources.none { it is StreamedSourceObservationV2.StockMember || it is StreamedSourceObservationV2.StockRange ||
             it is StreamedSourceObservationV2.Current && it.key.kind in StockRelationalKindsV2.all ||
             it is StreamedSourceObservationV2.Claim && it.key.namespace in com.ukkera.pos.inventory.store.LocalStockStoreProfile.inventoryClaimNamespaces })
+        val returnPolicies = mutableMapOf<AggregateKey, LocalSalesReturnPolicyCaptureV2>()
         for (source in observed.sources.filterIsInstance<StreamedSourceObservationV2.Current>()) {
+            // Stock already matched these exact literal fields and each
+            // original write against this same chronological command.
+            if (stock && source.key.kind in StockRelationalKindsV2.all) continue
             val paired = required(command, source.key)
             check(paired.row.revision == source.generation && paired.row.schema == source.schema && paired.row.payload == source.payload && paired.row.digest == source.payloadHash)
             if (source.key.kind in setOf(LocalSalesStoreProfile.ORDER_KIND, LocalSalesStoreProfile.COLLECTION_KIND)) {
@@ -323,8 +327,12 @@ public class LocalNormalizedPaymentHistoryProducer(
                 check(paired.original === quote && price.normalizedStock)
                 requireNormalizedPaymentQuoteRequest(quote.evidence, price.orderId, price.quoteRevision)
             }
-            if (source.key.kind == LocalSalesReturnPolicyCaptureCodecV2.KIND) returnPolicyCapture(command, observed, source)
+            if (source.key.kind == LocalSalesReturnPolicyCaptureCodecV2.KIND) {
+                val capture = returnPolicyCapture(command, observed, source, paired)
+                check(returnPolicies.put(source.key, capture) == null)
+            }
         }
+        return returnPolicies
     }
 
     /** The actual Start's observed policy bytes match its genuine native BEFORE source.
@@ -377,13 +385,10 @@ public class LocalNormalizedPaymentHistoryProducer(
             SalesSnapshotCodec.decodeCashSession(it.text(), SalesSnapshotBinding(SalesSnapshotKind.CASH_SESSION, command.scope, id, it.domainRevision()))
         }
     private suspend fun returnPolicyCapture(command: RuntimeHistoricalCommand, observed: StockReadObservations,
-        source: StreamedSourceObservationV2.Current): LocalSalesReturnPolicyCaptureV2 {
+        source: StreamedSourceObservationV2.Current, paired: RuntimeHistoricalAggregateSource): LocalSalesReturnPolicyCaptureV2 {
         val projection = requirePaymentReturnPolicySource(observed, source)
-        val paired = required(command, source.key)
         val price = required(command, projection.priceSource.key)
-        check(paired.row.revision == source.generation && paired.row.schema == source.schema &&
-            paired.row.payload == source.payload && paired.row.digest == source.payloadHash &&
-            price.row.revision == projection.priceSource.generation && price.row.schema == projection.priceSource.schema &&
+        check(price.row.revision == projection.priceSource.generation && price.row.schema == projection.priceSource.schema &&
             price.row.payload == projection.priceSource.payload && price.row.digest == projection.priceSource.payloadHash)
         val capture = projection.capture
         // Both native BEFORE companions name the SAME earlier, already fully joined whole
@@ -395,11 +400,13 @@ public class LocalNormalizedPaymentHistoryProducer(
         return capture
     }
 
-    private suspend fun financialResources(command: RuntimeHistoricalCommand, observed: StockReadObservations,
+    private fun financialResources(returnPolicies: Map<AggregateKey, LocalSalesReturnPolicyCaptureV2>,
         collection: CollectionLock, order: OwnedOrder, cash: CashSession): Set<RecoveryResourceKey> {
         val capture = order.returnPolicySourceReference?.let { reference ->
-            val source = observed.current(AggregateKey(LocalSalesReturnPolicyCaptureCodecV2.KIND, reference.id)) ?: unavailable()
-            returnPolicyCapture(command, observed, source).also { check(it.orderId == order.id) }
+            // These exact key captures have already closed their literal writes
+            // and earlier quote on this one live chronological command.
+            val key = AggregateKey(LocalSalesReturnPolicyCaptureCodecV2.KIND, reference.id)
+            (returnPolicies[key] ?: unavailable()).also { check(it.orderId == order.id) }
         }
         return setOf(orderResource(collection.id), orderResource(order.id), orderResource(order.ownerId), cashResource(cash.id),
             cashResource(cash.drawerId), cashResource(cash.custodianId)) + priceSourcesResources(order.priceSourceReference) +

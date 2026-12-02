@@ -157,17 +157,17 @@ public object LocalSafeFloatCodec {
 }
 
 @Serializable
-private data class SafeFloatRecordV1(val scope: LocalSalesScope, val view: LocalSafeFloatViewV1)
+internal data class SafeFloatRecordV1(val scope: LocalSalesScope, val view: LocalSafeFloatViewV1)
 
 /** Per-safe ledger; the safe's own receipt row is never rewritten by a float. */
 @Serializable
-private data class SafeFloatLedgerRecordV1(
+internal data class SafeFloatLedgerRecordV1(
     val scope: LocalSalesScope, val safeId: DomainId, val revision: Revision,
     val issued: Money, val recalled: Money, val awaiting: List<DomainId>,
 )
 
 @Serializable
-private data class SafeFloatSessionIndexV1(val scope: LocalSalesScope, val sessionId: DomainId, val floatIds: List<DomainId>)
+internal data class SafeFloatSessionIndexV1(val scope: LocalSalesScope, val sessionId: DomainId, val floatIds: List<DomainId>)
 
 private fun floatClaim(id: DomainId): ClaimKey = LocalSalesStoreProfile.unique("safe_float", id)
 private fun floatKey(id: DomainId): AggregateKey = LocalSalesStoreProfile.key(LocalSafeFloatCodec.FLOAT_KIND, id)
@@ -177,11 +177,11 @@ private fun indexKey(id: DomainId): AggregateKey = LocalSalesStoreProfile.key(Lo
 private fun LocalCashActorEvidenceV1.domain(): CashierEvidence = CashierEvidence(evidenceId, actorId, occurredAt.value)
 private fun CashierEvidence.local(): LocalCashActorEvidenceV1 = LocalCashActorEvidenceV1(evidenceId, actorId, UtcInstant(occurredAt))
 
-private fun LocalSafeFloatViewV1.domain(scope: LocalSalesScope): SafeFloat = SafeFloat.restore(id, scope.value(), revision, safeId,
+internal fun LocalSafeFloatViewV1.domain(scope: LocalSalesScope): SafeFloat = SafeFloat.restore(id, scope.value(), revision, safeId,
     safeCustodianId, sessionId, drawerId, receivingCustodianId, amount, issue.domain(), SafeFloatStatus.valueOf(status.name),
     receipt?.domain(), recall?.domain(), recallReason)
 
-private fun SafeFloat.view(issueOperationId: OperationId, issuedAt: UtcInstant): LocalSafeFloatViewV1 = LocalSafeFloatViewV1(
+internal fun SafeFloat.view(issueOperationId: OperationId, issuedAt: UtcInstant): LocalSafeFloatViewV1 = LocalSafeFloatViewV1(
     id, revision, safeId, safeCustodianId, sessionId, drawerId, receivingCustodianId, amount, issueEvidence.local(),
     issueOperationId, issuedAt, LocalSafeFloatStatusV1.valueOf(status.name), receipt?.local(), recall?.local(), recallReason)
 
@@ -205,7 +205,7 @@ private suspend fun ledger(view: CommandReadView, safe: LocalSafeState): LocalSa
     return LocalSalesRow(row, value)
 }
 
-private fun SafeFloatLedgerRecordV1.domain(): SafeFloatLedger = SafeFloatLedger(scope.value(), safeId, revision, issued, recalled)
+internal fun SafeFloatLedgerRecordV1.domain(): SafeFloatLedger = SafeFloatLedger(scope.value(), safeId, revision, issued, recalled)
 
 private suspend fun sessionIndex(view: CommandReadView, sessionId: DomainId): LocalSalesRow<SafeFloatSessionIndexV1>? {
     val row = view.aggregate(indexKey(sessionId)) ?: return null
@@ -216,7 +216,7 @@ private suspend fun sessionIndex(view: CommandReadView, sessionId: DomainId): Lo
     return LocalSalesRow(row, value)
 }
 
-private fun refusal(rule: SalesRule, receiving: Boolean): LocalSafeFloatRefusalV1 = when (rule) {
+internal fun safeFloatRuleRefusal(rule: SalesRule, receiving: Boolean): LocalSafeFloatRefusalV1 = when (rule) {
     SalesRule.REVISION_CONFLICT -> LocalSafeFloatRefusalV1.STALE
     SalesRule.OWNER_REQUIRED -> LocalSafeFloatRefusalV1.NOT_CUSTODIAN
     SalesRule.PERMISSION_DENIED -> LocalSafeFloatRefusalV1.NOT_AUTHORIZED
@@ -234,7 +234,7 @@ private fun refuse(reason: LocalSafeFloatRefusalV1): ProposedOutcome =
 private inline fun domainOutcome(receiving: Boolean, block: () -> ProposedOutcome): ProposedOutcome = try {
     block()
 } catch (violation: SalesRuleViolation) {
-    refuse(refusal(violation.rule, receiving))
+    refuse(safeFloatRuleRefusal(violation.rule, receiving))
 }
 
 /**
@@ -356,13 +356,13 @@ private suspend fun issue(request: LocalSafeFloatRequestV1.Issue, view: CommandR
                     request.amount, request.evidence.domain(context.originalActorId))
                 val issued = transition.value
                 check(transition.command == command && transition.effects == listOf(SafeFloatIssued(issued.float, issued.ledger)))
-                issueOutcome(issued.float, issued.ledger, stored, index, cut.session.value.scope, context.operationId, now)
+                safeFloatIssueOutcome(issued.float, issued.ledger, stored, index, cut.session.value.scope, context.operationId, now)
             }
         }
     }
 }
 
-private fun issueOutcome(float: SafeFloat, after: SafeFloatLedger, stored: LocalSalesRow<SafeFloatLedgerRecordV1>?,
+internal fun safeFloatIssueOutcome(float: SafeFloat, after: SafeFloatLedger, stored: LocalSalesRow<SafeFloatLedgerRecordV1>?,
     index: LocalSalesRow<SafeFloatSessionIndexV1>?, scope: com.ukkera.pos.security.BranchScope, operationId: OperationId,
     recordedAt: UtcInstant): ProposedOutcome.Apply {
     val local = LocalSalesScope.from(scope)

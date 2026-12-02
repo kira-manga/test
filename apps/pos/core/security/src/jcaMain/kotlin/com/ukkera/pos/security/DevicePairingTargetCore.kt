@@ -143,8 +143,8 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
     private fun approvedMasterEvidenceName(index: Int = responseCycle) = F.responseRole(index, F.APPROVED_MASTER_EVIDENCE)
     private fun allocationBytes(index: Int = responseCycle): ByteArray =
         if (index == 0) snapshotBytes(F.IDENTITY) else snapshotBytes(allocationReadyName(index))
-    private fun allocatedResponseId(): DomainId = slot().allocation?.responseId ?: checkNotNull(identity).responseId
-    private fun allocatedNonce(): SelfOwnedOctetsV1 = slot().allocation?.nonce ?: checkNotNull(identity).nonce
+    private fun allocatedResponseId(): DomainId = slot().readmissionAllocation?.responseId ?: slot().allocation?.responseId ?: checkNotNull(identity).responseId
+    private fun allocatedNonce(): SelfOwnedOctetsV1 = slot().readmissionAllocation?.nonce ?: slot().allocation?.nonce ?: checkNotNull(identity).nonce
     private fun keyIds(): Pair<DomainId, DomainId> = checkNotNull(identity).let { it.preparationId to it.keyId }
 
     fun lastKnownOriginalNoIo(): LocalDevicePairingTargetReference? = lastKnown
@@ -246,10 +246,13 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
             if (index > 0) slots[index] = TargetResponseSlot()
             responseCycle = index
             if (index > 0) {
-                slot().allocation = allocation?.let { TargetWire.decodeAllocation(it, variant) }
+                if (allocation != null && TargetWire.isReadmissionAllocation(allocation, variant))
+                    slot().readmissionAllocation = TargetWire.decodeReadmissionAllocation(allocation, variant)
+                else slot().allocation = allocation?.let { TargetWire.decodeAllocation(it, variant) }
                 updateReference(LocalDevicePairingTargetPhase.RESPONSE_ALLOCATION_SIGNING_INTENT)
                 validateAllocationIntent()
-                slot().allocationReady = allocated?.let { TargetWire.decodeAllocationReady(it, variant) }
+                slot().allocationReady = allocated?.let { if (slot().readmissionAllocation != null)
+                    TargetWire.decodeReadmissionAllocationReady(it, variant) else TargetWire.decodeAllocationReady(it, variant) }
                 slot().allocationReady?.let { validateAllocationReady(); updateReference(LocalDevicePairingTargetPhase.RESPONSE_ALLOCATION_READY) }
                 known(slot().allocationReady != null || intent == null && completed == null && masterImport == null && masterEvidence == null)
             }
@@ -271,6 +274,19 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
     }
 
     fun original(): LocalDevicePairingTargetReference { requireReadable(); return checkNotNull(lastKnown) }
+    /** Existing completed/imported original only. Selecting it never changes the current
+     * response allocation or adopts its admission as current transport authority. */
+    fun recoverApprovedReference(originalPairingActionId: DomainId): LocalDevicePairingTargetReference {
+        requireReadable()
+        return withResponseCycle(responseCycleForAction(originalPairingActionId)) {
+            val approved = validateApprovedMaster()
+            val original = checkNotNull(identity)
+            LocalDevicePairingTargetReference(original.preparationId, original.deviceId, original.keyId,
+                LocalDevicePairingTargetPhase.RESPONSE_COMPLETED, allocatedResponseId(),
+                approved.originalPairingActionId, approved.challengeDigest,
+                checkNotNull(sdkAcquisition).acquisitionId, approved.targetSdkIdentity.descriptorDigest)
+        }
+    }
     fun descriptor(): LocalDevicePairingTargetDescriptor {
         requireReadable(); validateReady()
         val bytes = TargetWire.decodeReadyMessage(checkNotNull(ready).message, variant).descriptor.copyBytes()
@@ -409,6 +425,111 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
             } finally { message.fill(0); signature.fill(0) }
         } finally { challengeBytes.fill(0) }
     }
+    /** Explicit same-original ceremony. Imported/signed originals cannot enter the
+     * old known-unsigned allocation path. Fresh metadata appends under the existing
+     * actual native key/SDK and binds the exact prior imported approval and request. */
+    fun respondReadmission(challenge: LocalDevicePairingChallenge): LocalDevicePairingPossession {
+        requireReadable(); validateReady(); requireAllocationReady(); requireOwnDescriptor(challenge)
+        val input = challenge.requested.readmission ?: selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        known(input.mode == LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL)
+        val approvedIndex = responseCycleForAction(input.previousOriginal.originalActionId)
+        requireReadmissionChallenge(challenge, approvedIndex)
+        if (slot().readmissionAllocation?.challengeDigest == challenge.challengeDigest ||
+            complete != null && retainedChallenge().challengeDigest == challenge.challengeDigest)
+            return respond(challenge) // Exact existing response/ready allocation only.
+        if (responseIntent == null && complete == null) {
+            // An already known-unsigned append still needs its own genuine terminal link.
+            requireChallengeRetirementLink(challenge)
+            return respond(challenge)
+        }
+        known(approvedIndex == responseCycle && complete != null && slot().approvedMasterEvidence != null &&
+            challenge.body.previousUnsignedRetirementDigest == null)
+        requireSdkForNewResponse(challenge)
+        val prior = responseCycle
+        if (prior >= F.MAXIMUM_RESPONSE_CYCLES - 1) selfOwnedFail(SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED)
+        val forbidden = retainedTargetIds(prior) + challenge.body.origin.reservedOriginalIds() +
+            listOf(challenge.originalActionId, challenge.requested.request.requestId)
+        val id = JvmP256Primitives.newId(); known(id !in forbidden)
+        val nonce = JvmP256Primitives.randomBytes(32)
+        val allocation = try { TargetReadmissionResponseAllocation(prior + 1, id, SelfOwnedOctetsV1(nonce, 32), identityDigest(),
+            sha256(allocationBytes(prior)), sha256(snapshotBytes(responseIntentName(prior))), sha256(snapshotBytes(completeName(prior))),
+            sha256(snapshotBytes(approvedMasterImportIntentName(prior))), sha256(snapshotBytes(approvedMasterEvidenceName(prior))),
+            input.previousOriginal.originalActionId, input.previousOriginal.authorityDigest, challenge.originalActionId,
+            challenge.requested.request.requestId, challenge.challengeDigest, challenge.requested.definitionDigest, native.boot(), native.clock()) }
+        finally { nonce.fill(0) }
+        val encoded = TargetWire.readmissionAllocation(allocation, variant)
+        try {
+            val readyBound = snapshotBytes(F.READY).size.toLong() + encoded.size + 4096L
+            known(readyBound <= DevicePairingTargetLimitsV1.ALLOCATION_READY_MAX)
+            requireAppendBytes(encoded.size + readyBound + 8192L)
+            slots[allocation.index] = TargetResponseSlot(readmissionAllocation = allocation); responseCycle = allocation.index
+            updateReference(LocalDevicePairingTargetPhase.RESPONSE_ALLOCATION_SIGNING_INTENT)
+            native.forceNew(allocationIntentName(), encoded)
+        } finally { encoded.fill(0) }
+        validateReadmissionAllocationIntent()
+        val message = TargetWire.readmissionAllocationReadyMessage(snapshotBytes(F.READY), snapshotBytes(allocationIntentName()), variant)
+        val signature = try { requireSdkForNewResponse(challenge); signChecked(message) }
+        catch (failure: Throwable) { message.fill(0); throw failure }
+        try {
+            checkedKey(); validateReadmissionAllocationIntent(); requireSdkForNewResponse(challenge)
+            val point = keyPoint()
+            try { known(JvmP256Primitives.verify(point, message, signature)) } finally { point.fill(0) }
+            val ready = TargetAllocationReady(SelfOwnedOctetsV1(message, DevicePairingTargetLimitsV1.ALLOCATION_READY_MAX - 1024),
+                SelfOwnedOctetsV1(signature, 64))
+            val bytes = TargetWire.readmissionAllocationReady(ready, variant)
+            try { native.forceNew(allocationReadyName(), bytes) } finally { bytes.fill(0) }
+            slot().allocationReady = ready; validateAllocationReady()
+            updateReference(LocalDevicePairingTargetPhase.RESPONSE_ALLOCATION_READY)
+        } finally { message.fill(0); signature.fill(0) }
+        return respond(challenge)
+    }
+
+    private fun requireReadmissionChallenge(challenge: LocalDevicePairingChallenge, previousIndex: Int) {
+        val input = challenge.requested.readmission ?: selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        known(input.mode == LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL)
+        withResponseCycle(previousIndex) {
+            val approved = validateApprovedMaster()
+            val previous = approvedMasterRecord(checkNotNull(slot().approvedMasterEvidence))
+            known(input.previousOriginal.originalActionId == approved.originalPairingActionId &&
+                input.previousOriginal.originalRequestId == approved.originalRequestId &&
+                input.previousOriginal.authorityDigest == approved.approvalCertificateDigest &&
+                LocalMasterSdkOriginal.same(input.masterSdkOriginal, approved.masterSdkOriginal))
+            val old = LocalDeviceAdmissionPlaintextCodecV1.encode(previous.body.requested().admission)
+            val selected = LocalDeviceAdmissionPlaintextCodecV1.encode(input.previousOriginal.admission)
+            val sdk = approved.targetSdkIdentity.copyWireBytes(); val supplied = input.sdkIdentity.copyWireBytes()
+            try { known(old.contentEquals(selected) && sdk.contentEquals(supplied)) }
+            finally { old.fill(0); selected.fill(0); sdk.fill(0); supplied.fill(0) }
+            requireSameRetainedOrigin(previous.body.origin, challenge.body.origin)
+        }
+    }
+
+    private fun validateReadmissionAllocationIntent() {
+        val allocation = slot().readmissionAllocation ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        known(slot().allocation == null && responseCycle > 0)
+        val bytes = TargetWire.readmissionAllocation(allocation, variant)
+        try { known(native.snapshot(allocationIntentName())?.contentEquals(bytes) == true) } finally { bytes.fill(0) }
+        val previous = responseCycle - 1
+        known(allocation.index == responseCycle && allocation.identityDigest == identityDigest() && slots.containsKey(previous) &&
+            allocation.parentAllocationDigest == sha256(allocationBytes(previous)) &&
+            allocation.previousIntentDigest == sha256(snapshotBytes(responseIntentName(previous))) &&
+            allocation.previousCompleteDigest == sha256(snapshotBytes(completeName(previous))) &&
+            allocation.previousMasterImportDigest == sha256(snapshotBytes(approvedMasterImportIntentName(previous))) &&
+            allocation.previousMasterEvidenceDigest == sha256(snapshotBytes(approvedMasterEvidenceName(previous))) &&
+            allocation.osBoot >= checkNotNull(identity).osBoot && allocation.osBoot <= native.boot())
+        withResponseCycle(previous) {
+            val approved = validateApprovedMaster()
+            known(approved.originalPairingActionId == allocation.previousPairingActionId &&
+                approved.approvalCertificateDigest == allocation.previousApprovalDigest)
+        }
+        val oldIds = retainedTargetIds(previous)
+        known(allocation.responseId !in oldIds && allocation.originalActionId !in oldIds && allocation.originalRequestId !in oldIds)
+    }
+
+    fun recoverChallenge(id: DomainId): LocalDevicePairingChallenge {
+        requireReadable()
+        return withResponseCycle(responseCycleForAction(id)) { validateComplete(); retainedChallenge() }
+    }
+
     fun recoverPossession(id: DomainId): LocalDevicePairingPossession {
         requireReadable()
         val index = slots.keys.singleOrNull { cycle -> withResponseCycle(cycle) {
@@ -671,6 +792,10 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
         if (includeSdk) sdkAcquisition?.let { ids.add(it.acquisitionId) }
         for (index in slots.keys.filter { it <= upTo }) {
             slots[index]?.allocation?.responseId?.let { ids.add(it) }
+            slots[index]?.readmissionAllocation?.let { allocation ->
+                ids.addAll(listOf(allocation.responseId, allocation.previousPairingActionId,
+                    allocation.originalActionId, allocation.originalRequestId))
+            }
             allocationProof(index)?.let {
                 if (includeSdk) ids.addAll(it.record.nativeIds())
                 else { ids.addAll(it.record.ownedIds()); ids.add(it.record.body.requested().admission.deviceId)
@@ -688,6 +813,13 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
     }
     private fun requireAllocationReady() { if (responseCycle > 0) validateAllocationReady() }
     private fun requireChallengeRetirementLink(challenge: LocalDevicePairingChallenge) {
+        slot().readmissionAllocation?.let { allocation ->
+            known(challenge.body.previousUnsignedRetirementDigest == null && challenge.challengeDigest == allocation.challengeDigest &&
+                challenge.originalActionId == allocation.originalActionId && challenge.requested.request.requestId == allocation.originalRequestId &&
+                challenge.requested.definitionDigest == allocation.definitionDigest)
+            requireReadmissionChallenge(challenge, responseCycle - 1)
+            return
+        }
         val proof = allocationProof()
         known(challenge.body.previousUnsignedRetirementDigest == proof?.dispositionDigest)
         if (proof != null) requireSameRetainedOrigin(proof.record.body.origin, challenge.body.origin)
@@ -747,6 +879,7 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
             SelfOwnedInstallationFailureV1.STATE_UNCERTAIN else SelfOwnedInstallationFailureV1.CONFLICT)
     }
     private fun validateAllocationIntent() {
+        if (slot().readmissionAllocation != null) { validateReadmissionAllocationIntent(); return }
         val allocation = slot().allocation ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         val encoded = TargetWire.allocation(allocation, variant)
         try { known(native.snapshot(allocationIntentName())?.contentEquals(encoded) == true) } finally { encoded.fill(0) }
@@ -766,8 +899,11 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
         val signed = slot().allocationReady ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         if (responseCycle in verifiedAllocationCycles) return
         validateAllocationIntent()
-        val fields = TargetWire.decodeAllocationReadyMessage(signed.message, variant)
-        val encoded = TargetWire.allocationReady(signed, variant)
+        val fields = if (slot().readmissionAllocation != null)
+            TargetWire.decodeReadmissionAllocationReadyMessage(signed.message, variant)
+            else TargetWire.decodeAllocationReadyMessage(signed.message, variant)
+        val encoded = if (slot().readmissionAllocation != null) TargetWire.readmissionAllocationReady(signed, variant)
+            else TargetWire.allocationReady(signed, variant)
         try { known(native.snapshot(allocationReadyName())?.contentEquals(encoded) == true) } finally { encoded.fill(0) }
         known(fields.ready.same(snapshotBytes(F.READY)) && fields.allocation.same(snapshotBytes(allocationIntentName())))
         val point = keyPoint(); val message = signed.message.copyBytes(); val signature = signed.signature.copyBytes()
@@ -793,13 +929,14 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
         known(native.snapshot(responseIntentName()) == null || responseIntent != null)
         known(native.snapshot(completeName()) == null || complete != null)
         for ((index, response) in slots) {
+            known(response.allocation == null || response.readmissionAllocation == null)
             known((native.snapshot(approvedMasterImportIntentName(index)) != null) == (response.approvedMasterImportIntent != null))
             known((native.snapshot(approvedMasterEvidenceName(index)) != null) == (response.approvedMasterEvidence != null))
             known(response.approvedMasterImportIntent == null || response.responseIntent != null && response.complete != null)
             known(response.approvedMasterEvidence == null || response.approvedMasterImportIntent != null)
         }
         if (responseCycle > 0) {
-            known(native.snapshot(allocationIntentName()) == null || slot().allocation != null)
+            known(native.snapshot(allocationIntentName()) == null || ((slot().allocation != null) != (slot().readmissionAllocation != null)))
             known(native.snapshot(allocationReadyName()) == null || slot().allocationReady != null)
         }
         if (ready != null) checkedKey()
@@ -963,7 +1100,8 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
         val descriptor = challenge.requested.target
         known(proof.originalActionId == challenge.originalActionId && proof.challengeDigest == challenge.challengeDigest &&
             proof.deviceId == descriptor.admission.deviceId && proof.keyId == descriptor.keyId && proof.descriptorDigest == descriptor.descriptorDigest &&
-            proof.sdkIdentityDigest == challenge.requested.sdkIdentity?.descriptorDigest)
+            proof.sdkIdentityDigest == challenge.requested.sdkIdentity?.descriptorDigest &&
+            proof.value.readmission == (challenge.requested.readmission != null))
         checkedKey()
         val point = keyPoint(); val message = signed.message.copyBytes(); val signature = signed.signature.copyBytes()
         val possessionMessage = NativeDevicePairingWireV1.possessionMessage(challenge); val possessionSignature = proof.copySignature()
@@ -1019,7 +1157,7 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
         identity = null; keyIntent = null; ready = null
         sdkAcquisition = null; sdkSigningIntent = null; sdkReady = null
         credentialAllocation = null; preparedHere = false
-        slots.values.forEach { it.responseIntent = null; it.complete = null
+        slots.values.forEach { it.readmissionAllocation = null; it.responseIntent = null; it.complete = null
             it.approvedMasterImportIntent = null; it.approvedMasterEvidence = null }
         phase = Phase.CLOSED
     }

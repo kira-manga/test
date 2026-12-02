@@ -110,7 +110,8 @@ internal fun decodeReservation(key: AggregateKey, schema: String, payload: Store
 }
 
 internal suspend fun CommandReadView.reservedOperation(operationId: OperationId): FutureOperationReservation? {
-    val row = aggregate(ReservedOperations.key(operationId)) ?: return null
+    val key = ReservedOperations.key(operationId)
+    val row = (if (this is TransactionView) settledReservationAggregate(key) else aggregate(key)) ?: return null
     check(row.revision == Revision(1)) { "Future operation reservation was replaced" }
     return decodeReservation(row.key, row.schema, row.payload)
 }

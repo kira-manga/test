@@ -40,9 +40,11 @@ internal class RoomLocalAuthenticationService(
             val attemptId = freshAuthenticationId(entropy)
             val captured = writer {
                 val configuration = store.transaction { transaction ->
-                    val device = transaction.readAdmission(scope, peer.deviceId) ?: return@transaction null
-                    if (!device.admitted || !peer.matchesAdmission(device) || !peer.isCurrent()) return@transaction null
-                    transaction.resolveLogin(scope, login)
+                    transaction.withSettledAuthReads {
+                        val device = transaction.readAdmission(scope, peer.deviceId) ?: return@withSettledAuthReads null
+                        if (!device.admitted || !peer.matchesAdmission(device) || !peer.isCurrent()) return@withSettledAuthReads null
+                        transaction.resolveLogin(scope, login)
+                    }
                 } ?: return@writer null
                 val throttle = RoomPersistentThrottleStore.capture(store, scope, configuration.actorId, peer.deviceId,
                     attemptId, configuration) ?: return@writer null
@@ -120,8 +122,10 @@ internal class RoomLocalAuthenticationService(
                     val previous = old.refresh ?: return@transaction null
                     if (!LocalRefreshEligibility.matchesCurrentFacts(previous, old.access, old.account, old.admission,
                             old.configuration, observe().publicValue())) return@transaction null
-                    val next = issue(transaction, old.configuration, old.policy, old.admission, generated,
-                        explicitDeviceMove = false, previous = previous, eventId = eventId)
+                    val next = transaction.withCurrentFrameAuthReads {
+                        issue(transaction, old.configuration, old.policy, old.admission, generated,
+                            explicitDeviceMove = false, previous = previous, eventId = eventId)
+                    }
                     if (next is AuthenticationCommit.Issued) {
                         transaction.ensureAuthorizationHealthy()
                         if (!peer.isCurrent() || !next.value.eligible(observe())) transaction.refuse()
@@ -141,7 +145,7 @@ internal class RoomLocalAuthenticationService(
     }
 
     override suspend fun current(credentials: LocalGatewayCredentials): LocalSessionViewResult = bounded(LocalSessionViewResult.Unavailable, LocalSessionViewResult.StorageUncertain, LocalSessionViewResult.Busy) {
-        val current = readCurrentAuthentication(credentials) ?: return@bounded LocalSessionViewResult.Denied
+        val current = readCurrentAuthentication(credentials, settledReadOnly = true) ?: return@bounded LocalSessionViewResult.Denied
         LocalSessionViewResult.Current(current.issued.view())
     }
 
@@ -178,18 +182,22 @@ internal class RoomLocalAuthenticationService(
             else RoomRpcBindingResult.Authenticated(RoomRpcBindingIdentity(principal, remaining, began))
         }
 
-    private suspend fun readCurrentAuthentication(credentials: LocalGatewayCredentials): CurrentAuthentication? {
+    private suspend fun readCurrentAuthentication(credentials: LocalGatewayCredentials,
+        settledReadOnly: Boolean = false): CurrentAuthentication? {
         val bearer = credentials.bearer.useBytes(LocalAuthenticationBearer::parse) ?: return null
         try {
             if (bearer.refresh) return null
             val peer = capturePeer(credentials.connectionId) ?: return null
             return writer {
                 val value = store.transaction { transaction ->
+                    val currentCut = if (settledReadOnly) transaction.settledCurrentAuthenticationCut() else null
                     val current = readSession(transaction, bearer, peer) ?: return@transaction null
                     val issued = current.projection() ?: return@transaction null
                     transaction.ensureAuthorizationHealthy()
                     if (!peer.isCurrent() || !issued.eligible(observe())) return@transaction null
-                    transaction.attachAuthenticationFrame(RoomLocalAuthenticationFrame.session(authorization,peer,currentCoroutineContext(),issued))
+                    transaction.attachAuthenticationFrame(
+                        RoomLocalAuthenticationFrame.session(authorization, peer, currentCoroutineContext(), issued, currentCut),
+                    )
                     issued
                 } ?: return@writer null
                 if (!finish(peer, value)) return@writer null
@@ -205,26 +213,31 @@ internal class RoomLocalAuthenticationService(
             val eventId = freshAuthenticationId(entropy)
             val result = writer {
                 val revoked = store.transaction { transaction ->
-                    // Expired access/work/service contexts may ONLY revoke that original identity.
-                    val access = transaction.readIssuance(scope, bearer.sessionId) ?: return@transaction false
-                    val refresh = if (bearer.refresh) transaction.readRefresh(scope, bearer.sessionId) else null
-                    if (!bearer.matches(access, refresh) || access.deviceId != peer.deviceId) return@transaction false
-                    val device = transaction.readAdmission(scope, peer.deviceId) ?: return@transaction false
-                    if (!device.admitted || !peer.matchesAdmission(device) || !peer.isCurrent()) return@transaction false
-                    val account = transaction.readProtectedAccount(scope, access.actorId) ?: return@transaction false
-                    val session = account.state.sessions.singleOrNull { it.sessionId == access.sessionId }
-                        ?: transaction.readSessionArchive(scope, access.sessionId)?.session ?: return@transaction false
-                    if (session.actorId != access.actorId || session.deviceId != peer.deviceId || session.generation != access.generation ||
-                        session.authenticationPurpose != AuthenticationPurpose.INTERACTIVE) return@transaction false
+                    val (access, account, session) = transaction.withSettledAuthReads {
+                        // Expired access/work/service contexts may ONLY revoke that original identity.
+                        val access = transaction.readIssuance(scope, bearer.sessionId) ?: return@withSettledAuthReads null
+                        val refresh = if (bearer.refresh) transaction.readRefresh(scope, bearer.sessionId) else null
+                        if (!bearer.matches(access, refresh) || access.deviceId != peer.deviceId) return@withSettledAuthReads null
+                        val device = transaction.readAdmission(scope, peer.deviceId) ?: return@withSettledAuthReads null
+                        if (!device.admitted || !peer.matchesAdmission(device) || !peer.isCurrent()) return@withSettledAuthReads null
+                        val account = transaction.readProtectedAccount(scope, access.actorId) ?: return@withSettledAuthReads null
+                        val session = account.state.sessions.singleOrNull { it.sessionId == access.sessionId }
+                            ?: transaction.readSessionArchive(scope, access.sessionId)?.session ?: return@withSettledAuthReads null
+                        if (session.actorId != access.actorId || session.deviceId != peer.deviceId || session.generation != access.generation ||
+                            session.authenticationPurpose != AuthenticationPurpose.INTERACTIVE) return@withSettledAuthReads null
+                        Triple(access, account, session)
+                    } ?: return@transaction false
                     if (session.status == SessionStatus.ACTIVE) {
-                        val now = observe()
-                        val history = transaction.beginHistoryAuthentication(scope, access.actorId, peer.deviceId, eventId,
-                            RuntimeAuthenticationActionV1.LOGOUT, now, null, session.sessionId, false)
-                        val transition = LocalSessions.revoke(account.state, session.sessionId) as? SessionTransition.Applied ?: transaction.refuse()
-                        if (!transaction.replaceAccount(account.state.revision, transition.state)) transaction.refuse()
-                        transaction.insertAuthEvent(LocalAuthEvent(scope, eventId, LocalAuthEventKind.LOGGED_OUT, access.actorId,
-                            access.actorId, access.sessionId, transition.state.revision, now.moment, null))
-                        transaction.completeHistoryAuthentication(history)
+                        transaction.withCurrentFrameAuthReads {
+                            val now = observe()
+                            val history = transaction.beginHistoryAuthentication(scope, access.actorId, peer.deviceId, eventId,
+                                RuntimeAuthenticationActionV1.LOGOUT, now, null, session.sessionId, false)
+                            val transition = LocalSessions.revoke(account.state, session.sessionId) as? SessionTransition.Applied ?: transaction.refuse()
+                            if (!transaction.replaceAccount(account.state.revision, transition.state)) transaction.refuse()
+                            transaction.insertAuthEvent(LocalAuthEvent(scope, eventId, LocalAuthEventKind.LOGGED_OUT, access.actorId,
+                                access.actorId, access.sessionId, transition.state.revision, now.moment, null))
+                            transaction.completeHistoryAuthentication(history)
+                        }
                     }
                     transaction.historyPurpose(RuntimeWritePurposeV2.SESSION_LOGOUT,access.actorId,eventId)
                     transaction.attachAuthenticationFrame(RoomLocalAuthenticationFrame.logout(authorization,peer,currentCoroutineContext(),access))
@@ -289,16 +302,17 @@ internal class RoomLocalAuthenticationService(
     }
 
     private suspend fun readSession(transaction: RoomLocalSecurityTransaction, bearer: LocalAuthenticationBearer,
-        peer: RoomLocalAccessPeerBinding): AuthenticationSession? {
-        val access = transaction.readIssuance(scope, bearer.sessionId) ?: return null
-        val refresh = transaction.readRefresh(scope, bearer.sessionId)
-        if (access.deviceId != peer.deviceId || !bearer.matches(access, refresh)) return null
-        val admission = transaction.readAdmission(scope, peer.deviceId) ?: return null
-        if (!admission.admitted || !peer.matchesAdmission(admission) || !peer.isCurrent()) return null
-        return AuthenticationSession(access, refresh,
-            transaction.readProtectedAccount(scope, access.actorId) ?: return null, admission,
-            transaction.readAuthConfiguration(scope, access.actorId) ?: return null,
-            transaction.readPolicy(scope, access.actorId) ?: return null)
+        peer: RoomLocalAccessPeerBinding): AuthenticationSession? = transaction.withSettledAuthReads {
+        val (access, refresh) = if (bearer.refresh) {
+            val access = transaction.readIssuance(scope, bearer.sessionId) ?: return@withSettledAuthReads null
+            access to transaction.readRefresh(scope, bearer.sessionId)
+        } else transaction.readAuthenticationIssuances(scope, bearer.sessionId) ?: return@withSettledAuthReads null
+        if (access.deviceId != peer.deviceId || !bearer.matches(access, refresh)) return@withSettledAuthReads null
+        val admission = transaction.readAdmission(scope, peer.deviceId) ?: return@withSettledAuthReads null
+        if (!admission.admitted || !peer.matchesAdmission(admission) || !peer.isCurrent()) return@withSettledAuthReads null
+        val (account, configuration, policy) = transaction.readAuthenticationAccount(scope, access.actorId)
+            ?: return@withSettledAuthReads null
+        AuthenticationSession(access, refresh, account, admission, configuration, policy)
     }
     private suspend fun capturePeer(id: DomainId): RoomLocalAccessPeerBinding? = peers.capture(id)?.takeIf {
         it.scope == scope && it.connectionId == id && it.isCurrent()

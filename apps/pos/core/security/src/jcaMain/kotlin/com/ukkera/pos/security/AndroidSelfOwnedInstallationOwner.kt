@@ -6,8 +6,10 @@ import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlin.time.TimeSource
 
 /**
  * Shared original native target owner over a platform's native custody. Neither entry point opens
@@ -18,6 +20,17 @@ import kotlinx.coroutines.withContext
 internal object SelfOwnedInstallationOwnerCore {
     suspend fun prepare(platform: SelfOwnedOriginalPlatform, profile: SelfOwnedNativeProfileV1): SelfOwnedNativeOpenResult =
         acquire(platform, preparation = true, profile = profile)
+
+    /**
+     * Additive company-rooted preparation for an independently enrolled additional-branch Master
+     * (serial > 1) on a separate installed target. The supplied packet is DATA until its root,
+     * delegation, issuer grant signature chain and OS-observed target identity are verified here.
+     */
+    suspend fun prepareAdditionalBranch(
+        platform: SelfOwnedOriginalPlatform,
+        profile: SelfOwnedNativeProfileV1,
+        packet: SelfOwnedPreparationPacketV2,
+    ): SelfOwnedNativeOpenResult = acquire(platform, preparation = true, profile = profile, additionalBranchPacket = packet)
 
     /** Existing-only: refusal is unresolved, never a safe-absence or create-new-company permission. */
     suspend fun open(platform: SelfOwnedOriginalPlatform, profile: SelfOwnedNativeProfileV1): SelfOwnedNativeOpenResult =
@@ -36,7 +49,8 @@ internal object SelfOwnedInstallationOwnerCore {
             .yieldExistingMasterSdkForHost(expectedCurrentSnapshot)
 
     private suspend fun acquire(platform: SelfOwnedOriginalPlatform, preparation: Boolean,
-        profile: SelfOwnedNativeProfileV1): SelfOwnedNativeOpenResult {
+        profile: SelfOwnedNativeProfileV1,
+        additionalBranchPacket: SelfOwnedPreparationPacketV2? = null): SelfOwnedNativeOpenResult {
         val lease = AndroidProvisionerProcessLease.acquire(profile)
             ?: return SelfOwnedNativeOpenResult.Unresolved(SelfOwnedInstallationFailureV1.BUSY)
         val work = try { AndroidOwnedInstallationWork(lease, platform.process) } catch (_: Throwable) {
@@ -52,7 +66,7 @@ internal object SelfOwnedInstallationOwnerCore {
             return when (val result = work.run {
                 object : AndroidOwnedTask<AndroidSelfOwnedInstallationLifetime> {
                     override fun execute(): AndroidSelfOwnedInstallationLifetime {
-                        if (preparation) lifetime.prepareOriginalNative() else lifetime.openOriginalNative()
+                        if (preparation) lifetime.prepareOriginalNative(additionalBranchPacket) else lifetime.openOriginalNative()
                         return lifetime
                     }
                     override fun discard(value: AndroidSelfOwnedInstallationLifetime) { value.closeNative() }
@@ -93,7 +107,8 @@ internal class AndroidSelfOwnedInstallationLifetime(
     SelfOwnedPurchasingPoliciesOwner, SelfOwnedOriginalRoomCloseOwner,
     SelfOwnedEmployeeEnrollmentsOwner, NativeLocalEmployeeEnrollmentController, SelfOwnedEmployeeProvisioningOwner,
     SelfOwnedEmployeePolicyActivationsOwner, NativeLocalEmployeePolicyActivationController, SelfOwnedEmployeePolicyActivationFrameOwner,
-    NativeLocalDevicePairingController, NativeLocalDeviceAdmissionController, SelfOwnedDeviceAdmissionFrameOwner {
+    NativeLocalDevicePairingController, NativeLocalDeviceAdmissionController, SelfOwnedDeviceAdmissionFrameOwner,
+    SelfOwnedDeviceAdmissionReadOwnerV1, SelfOwnedDeviceReadmissionPairingOwnerV1 {
     override val compositionProfile: LocalCompositionSdkProfileV1 get() = profile.sdkProfile
     private val ownerToken = Any()
     private val ceremoniesDenied = AtomicBoolean(false)
@@ -125,12 +140,22 @@ internal class AndroidSelfOwnedInstallationLifetime(
     private var receiptMembershipInstallationSettlement: SelfOwnedNativeRoomSettlement? = null
     private var historyPager: AndroidSelfOwnedHistoryReadStorage.RollbackPager? = null
     private var historyClose: SelfOwnedNativeHistoryReadClosed? = null
+    private var checkpointHistoryClose: SelfOwnedNativeHistoryCheckpointReadClosed? = null
     private var roomDriver: AndroidSelfOwnedRoomDriver? = null
     private class OriginalRoomOpen(val driver: AndroidSelfOwnedRoomDriver, val invocation: Any)
     private var originalRoomOpen: OriginalRoomOpen? = null
     private var roomFrame: SelfOwnedNativeRoomFrame? = null
+    private var deviceAdmissionRead: NativeDeviceAdmissionReadV1? = null
+    private var deviceReadmissionHistoryStorage: AndroidSelfOwnedHistoryReadStorage? = null
+    private var deviceReadmissionHistoryRead: NativeDeviceReadmissionHistoryReadV1? = null
+    private var deviceReadmissionHistoryClose: SelfOwnedNativeHistoryReadClosed? = null
     private var runtimeAdapters: SelfOwnedRuntimeSecurity? = null
     private var admittedRoomRead: OriginalNativeHistorySnapshot? = null
+    private var admittedCheckpointRoomRead: SelfOwnedNativeCheckpointReadDelivery? = null
+    private val checkpointRoomAdmissionHeld = AtomicBoolean(false)
+    // Set only from the consumed delivery at one-shot Room driver open. True only for the
+    // separately named settled-checkpoint retail cashier preview custody.
+    private val checkpointRoomRetailCashierPreview = AtomicBoolean(false)
     private var originalPeer: LocalAuthenticatedPeer? = null
     private var initialCompanion: AndroidOriginalCompanionInitialization? = null
     // The fresh companion producer retains the actual partial Kit owner before creation.
@@ -166,13 +191,15 @@ internal class AndroidSelfOwnedInstallationLifetime(
     private var historyBusinessPublicationDelivery: NativeBusinessPublicationHistorySelection? = null
     private var historyDeviceAdmissionDelivery: NativeDeviceAdmissionHistorySelection? = null
     private var historyReceiptMembershipDelivery: SelfOwnedNativeReceiptMembershipData? = null
+    private var checkpointHistoryDelivery: SelfOwnedNativeCheckpointReadDelivery? = null
 
     override val materialAtOpen: SelfOwnedNativeMaterialView get() = requireNotNull(acquisitionView)
 
-    fun prepareOriginalNative(): Unit = acquireNative(preparation = true)
-    fun openOriginalNative(): Unit = acquireNative(preparation = false)
+    fun prepareOriginalNative(additionalBranchPacket: SelfOwnedPreparationPacketV2? = null): Unit =
+        acquireNative(preparation = true, additionalBranchPacket = additionalBranchPacket)
+    fun openOriginalNative(): Unit = acquireNative(preparation = false, additionalBranchPacket = null)
 
-    private fun acquireNative(preparation: Boolean) {
+    private fun acquireNative(preparation: Boolean, additionalBranchPacket: SelfOwnedPreparationPacketV2?) {
         check(acquisitionKind == null && environment == null && namespace == null && !opened.get() && !nativeCloseStarted)
         work.requireActive()
         acquisitionKind = if (preparation) AcquisitionKind.PREPARATION else AcquisitionKind.EXISTING_ORIGINAL
@@ -182,7 +209,10 @@ internal class AndroidSelfOwnedInstallationLifetime(
         environment = actualEnvironment
         // This local value never leaves this one synchronous admitted invocation. Parsed UI
         // documents cannot enter this path, and ordinary reopen does not enter P1 at all.
-        val approval = if (preparation) readOriginalPreparation(actualEnvironment) else null
+        val approval = if (preparation) {
+            if (additionalBranchPacket != null) verifySuppliedAdditionalBranchPacket(actualEnvironment, additionalBranchPacket)
+            else readOriginalPreparation(actualEnvironment)
+        } else null
         val ownedNamespace = platform.databaseNamespace(actualEnvironment, work, ownerToken)
         namespace = ownedNamespace
         ownedNamespace.openNative(approval)
@@ -312,6 +342,38 @@ internal class AndroidSelfOwnedInstallationLifetime(
         requireInitialCompanion(initialization)
     }
 
+    private fun verifySuppliedAdditionalBranchPacket(
+        actualEnvironment: SelfOwnedOriginalEnvironment,
+        packet: SelfOwnedPreparationPacketV2,
+    ): SelfOwnedOriginalApproval {
+        if (actualEnvironment.originalFormat() != SelfOwnedOriginalFormat.V2) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+        }
+        val prep = packet.preparation.preparation
+        if (prep.serial <= 1L) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        val rootBytes = packet.root.body()
+        val rootBody = try { SelfOwnedInstallationWireV1.decodeRoot(rootBytes) } finally { rootBytes.fill(0) }
+        val rootPoint = rootBody.rootPublicKey.copyBytes()
+        val delegationBytes = packet.delegation.body()
+        val delegation = try { SelfOwnedInstallationWireV1.decodeDelegation(delegationBytes) } finally { delegationBytes.fill(0) }
+        val issuerPoint = delegation.issuerPublicKey.copyBytes()
+        val signedBody = packet.preparation.signedBody.copyWireBytes()
+        val grantSig = packet.preparation.copySignature()
+        try {
+            if (!JvmP256Primitives.verifyDocument(packet.root, rootPoint) ||
+                !JvmP256Primitives.verifyDocument(packet.delegation, rootPoint) ||
+                !JvmP256Primitives.verify(issuerPoint, signedBody, grantSig)
+            ) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        } finally {
+            rootPoint.fill(0); issuerPoint.fill(0); signedBody.fill(0); grantSig.fill(0)
+        }
+        val source = SelfOwnedOriginalSource.V2(SelfOwnedNativeSourceV2(packet))
+        if (!source.namesTarget(actualEnvironment)) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        actualEnvironment.requireCurrent()
+        work.requireActive()
+        return SelfOwnedOriginalApproval(ownerToken, source, actualEnvironment.bootMark, work.currentDeadlineMillis())
+    }
+
     private fun readOriginalPreparation(actualEnvironment: SelfOwnedOriginalEnvironment): SelfOwnedOriginalApproval {
         val format = actualEnvironment.originalFormat()
         val registry = platform.provisionerRegistry(actualEnvironment, work)
@@ -390,6 +452,16 @@ internal class AndroidSelfOwnedInstallationLifetime(
             } }) {
                 is AndroidOwnedResult.Value -> result.value
                 is AndroidOwnedResult.Unavailable -> SelfOwnedNativeReadResultV2.Unresolved(result.reason)
+            }
+        } finally { finishContextAction() }
+    }
+
+    override suspend fun readOriginalCompanyRootIdentity(): OriginalCompanyRootIdentityV1 {
+        beginContextAction()?.let { selfOwnedFail(it) }
+        return try {
+            when (val result = work.run { metadataTask { readOriginalCompanyRootIdentityNative() } }) {
+                is AndroidOwnedResult.Value -> result.value
+                is AndroidOwnedResult.Unavailable -> selfOwnedFail(result.reason)
             }
         } finally { finishContextAction() }
     }
@@ -534,7 +606,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
             historyPager == null && peer.isCurrent())
         val actual = requireNotNull(historyAnchor).requireSameOriginalCut(expectedCurrentSnapshot)
         val record = actual.record
-        if (record.recordFormat != SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT ||
+        if (record.recordFormat < SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT ||
             record.masterSdkOriginal == null)
             selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
         check(record.pending == null && record.issuerAcknowledgement != null && record.nativeDatabase != null &&
@@ -553,8 +625,10 @@ internal class AndroidSelfOwnedInstallationLifetime(
                 override fun execute(): SelfOwnedNativeHistoryReadSession {
                     requireNotNull(environment).requireExistingOriginalObservation()
                     requireDataNative(); check(historyClaimed.get())
-                    if(historyStorage!=null || historyPager!=null || receiptMembershipConstructionEntered ||
-                        synchronized(historyDeliveryGate) { historyDelivery!=null })
+                    if(historyStorage!=null || historyClose!=null || checkpointHistoryClose!=null || historyPager!=null || receiptMembershipConstructionEntered ||
+                        synchronized(historyDeliveryGate) {
+                            historyDelivery!=null || checkpointHistoryDelivery!=null || admittedRoomRead!=null || admittedCheckpointRoomRead!=null
+                        })
                         selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
                     val ownedAnchor=requireNotNull(historyAnchor)
                     val original=ownedAnchor.snapshotOriginal()
@@ -584,8 +658,181 @@ internal class AndroidSelfOwnedInstallationLifetime(
     }
 
     fun historyReadActuallyClosedNative(storage: AndroidSelfOwnedHistoryReadStorage,close: SelfOwnedNativeHistoryReadClosed) {
-        check(historyStorage===storage && storage.ownsClose(close) && historyClose==null)
+        check(historyStorage===storage && storage.ownsClose(close) && historyClose==null && checkpointHistoryClose==null)
         historyClose=close
+    }
+
+    override suspend fun openSettledCheckpointReadOnly(): SelfOwnedNativeHistoryCheckpointReadSession {
+        val result = work.run {
+            object : AndroidOwnedTask<SelfOwnedNativeHistoryCheckpointReadSession> {
+                override fun execute(): SelfOwnedNativeHistoryCheckpointReadSession {
+                    requireNotNull(environment).requireExistingOriginalObservation()
+                    requireDataNative(); check(historyClaimed.get())
+                    if (historyStorage != null || historyClose != null || checkpointHistoryClose != null ||
+                        historyPager != null || historyPagerClose != null || receiptMembershipConstructionEntered ||
+                        roomDriver != null || roomFrame != null ||
+                        synchronized(historyDeliveryGate) {
+                            historyDelivery != null || checkpointHistoryDelivery != null ||
+                                admittedRoomRead != null || admittedCheckpointRoomRead != null
+                        })
+                        selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
+                    val ownedAnchor = requireNotNull(historyAnchor)
+                    val original = ownedAnchor.snapshotOriginal()
+                    val record = original.record
+                    if (record.database == null || record.parent == null || record.pending != null ||
+                        record.firstChild == null || record.receipt == null || record.issuerAcknowledgement == null ||
+                        record.attempt?.phase != NativeHistoryAttemptPhaseV2.COMPLETED ||
+                        record.retiredAttempts.any { it.issuerRetirementDigest == null }) {
+                        selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+                    }
+                    val additionalBranch = isAdditionalBranchInstallation()
+                    if (additionalBranch) {
+                        check(original.record.businessPublicationObservations.isEmpty() && original.record.pending?.businessPublications == null)
+                        requireAdditionalBranchOriginVerified()
+                    }
+                    val companyContainer = if (additionalBranch) {
+                        false
+                    } else {
+                        val registry = sameOriginalIssuerRegistryNeutral()
+                        val holds = registry.holdsCompanyContainer()
+                        // One authenticated original-only issuer state proves there is no
+                        // external ledger container. Repeat that proof after the actual close.
+                        if (!holds) requireOriginalBusinessPublicationAbsenceNative(registry, original)
+                        holds
+                    }
+                    val employees = if (companyContainer) selectOriginalEmployeeHistoryNative(original) else null
+                    val policies = if (companyContainer) selectOriginalPolicyHistoryNative(original) else null
+                    val publications = if (companyContainer) selectOriginalBusinessPublicationHistoryNative(original) else null
+                    val admissions = if (companyContainer) selectOriginalDeviceAdmissionHistoryNative(original) else null
+                    val candidate = AndroidSelfOwnedHistoryReadStorage(
+                        owner = this@AndroidSelfOwnedInstallationLifetime,
+                        work = work,
+                        environment = requireNotNull(environment),
+                        namespace = requireNotNull(namespace),
+                        anchor = ownedAnchor,
+                        material = requireNotNull(material),
+                        ownerIdentity = ownerToken,
+                        original = original,
+                        employeeSelection = employees,
+                        policySelection = policies,
+                        businessPublicationSelection = publications,
+                        deviceAdmissionSelection = admissions,
+                        frameRead = null,
+                        readMode = AndroidSelfOwnedHistoryReadStorage.ReadMode.SETTLED_CHECKPOINT,
+                    )
+                    historyStorage = candidate
+                    candidate.openNative()
+                    return SelfOwnedNativeHistoryCheckpointReadSession(
+                        candidate, original, employees, policies, publications, admissions,
+                    )
+                }
+                override fun discard(value: SelfOwnedNativeHistoryCheckpointReadSession) {
+                    denyDataUse(); requestHistoryLifetimeClose()
+                }
+                override fun clearInputs() = Unit
+            }
+        }
+        return when (result) {
+            is AndroidOwnedResult.Value -> result.value
+            is AndroidOwnedResult.Unavailable -> {
+                if (result.reason != SelfOwnedInstallationFailureV1.BUSY) {
+                    denyDataUse(); requestHistoryLifetimeClose()
+                }
+                throw NativeHistoryUnavailable(result.reason)
+            }
+        }
+    }
+
+    fun checkpointHistoryReadActuallyClosedNative(
+        storage: AndroidSelfOwnedHistoryReadStorage,
+        close: SelfOwnedNativeHistoryCheckpointReadClosed,
+    ) {
+        check(historyStorage === storage && storage.ownsCheckpointClose(close) &&
+            historyClose == null && checkpointHistoryClose == null)
+        checkpointHistoryClose = close
+    }
+
+    override suspend fun reobserveCheckpointReadAfterActualClose(
+        close: SelfOwnedNativeHistoryCheckpointReadClosed,
+    ): OriginalNativeHistorySnapshot = reobserveCheckpointRead(close, retainDelivery = false).original
+
+    override suspend fun reobserveCheckpointReadForAdmissionAfterActualClose(
+        close: SelfOwnedNativeHistoryCheckpointReadClosed,
+    ): SelfOwnedNativeCheckpointReadDelivery = reobserveCheckpointRead(close, retainDelivery = true)
+
+    private suspend fun reobserveCheckpointRead(
+        close: SelfOwnedNativeHistoryCheckpointReadClosed,
+        retainDelivery: Boolean,
+    ): SelfOwnedNativeCheckpointReadDelivery = historyOperation {
+        work.roomCoroutines.traceStage("history-checkpoint-read-reobserve-started")
+        val storage = requireNotNull(historyStorage)
+        check(roomDriver == null && roomFrame == null &&
+            synchronized(historyDeliveryGate) {
+                historyDelivery == null && checkpointHistoryDelivery == null &&
+                    admittedRoomRead == null && admittedCheckpointRoomRead == null
+            })
+        check(checkpointHistoryClose === close && historyClose == null && storage.ownsCheckpointClose(close) &&
+            close.ownerIdentity === ownerToken && !close.consumed && close.completeBoundedSelection &&
+            receiptMembershipData == null)
+        val actual = requireNotNull(historyAnchor).requireSameOriginalCut(close.original)
+        storage.reobserveOriginalFileAfterActualCheckpointClose(close)
+        val employees = close.employeeSelection
+        val policies = close.policySelection
+        val publications = close.businessPublicationSelection
+        val admissions = close.deviceAdmissionSelection
+        check(employees === storage.employeeSelection && policies === storage.policySelection &&
+            publications === storage.businessPublicationSelection && admissions === storage.deviceAdmissionSelection)
+        if (isAdditionalBranchInstallation()) {
+            check(employees == null && policies == null && publications == null && admissions == null)
+            check(close.original.record.businessPublicationObservations.isEmpty() && close.original.record.pending?.businessPublications == null)
+            requireAdditionalBranchOriginVerified()
+        } else if (employees == null && policies == null && publications == null && admissions == null) {
+            requireOriginalBusinessPublicationAbsenceNative(requireNotNull(provisionerCandidate), close.original)
+        } else {
+            if (employees != null) requireNotNull(employeeEnrollmentsNative).reobserveOriginalHistory(employees, close.original)
+            else requireOriginalOnlyIssuerNative(requireNotNull(provisionerCandidate))
+            if (policies != null) requireNotNull(employeePolicyActivationsNative).reobserveOriginalHistory(policies, close.original)
+            else requireOriginalOnlyIssuerNative(requireNotNull(provisionerCandidate))
+            if (publications != null) requireNotNull(businessPublicationsNative).reobserveOriginalHistory(publications, close.original)
+            else requireOriginalBusinessPublicationAbsenceNative(requireNotNull(provisionerCandidate), close.original)
+            if (admissions != null) requireNotNull(deviceAdmissionsNative).reobserveOriginalHistory(admissions, close.original)
+            else requireOriginalOnlyIssuerNative(requireNotNull(provisionerCandidate))
+        }
+        close.consumed = true
+        historyStorage = null; checkpointHistoryClose = null
+        val delivery = SelfOwnedNativeCheckpointReadDelivery(
+            ownerIdentity = ownerToken,
+            deliveryIdentity = Any(),
+            original = actual,
+            employeeSelection = employees,
+            policySelection = policies,
+            businessPublicationSelection = publications,
+            deviceAdmissionSelection = admissions,
+        )
+        synchronized(historyDeliveryGate) {
+            if (dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+            check(historyDelivery == null && checkpointHistoryDelivery == null &&
+                admittedRoomRead == null && admittedCheckpointRoomRead == null)
+            if (retainDelivery) {
+                checkpointHistoryDelivery = delivery
+            } else {
+                delivery.consumed = true
+            }
+        }
+        work.roomCoroutines.traceStage("history-checkpoint-read-reobserve-returned")
+        delivery
+    }
+
+    override fun abandonCheckpointReadDelivery(delivery: SelfOwnedNativeCheckpointReadDelivery) {
+        synchronized(historyDeliveryGate) {
+            work.requireActive()
+            if (dataUseDeniedNoIo() || checkpointHistoryDelivery !== delivery || delivery.consumed ||
+                delivery.ownerIdentity !== ownerToken) {
+                selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+            }
+            delivery.consumed = true
+            checkpointHistoryDelivery = null
+        }
     }
 
     override suspend fun openReceiptMembershipData(session: SelfOwnedNativeHistoryReadSession): SelfOwnedNativeReceiptMembershipData {
@@ -603,8 +850,9 @@ internal class AndroidSelfOwnedInstallationLifetime(
             val candidate = checkNotNull(receiptMembershipData)
             synchronized(historyDeliveryGate) {
                 check(!dataUseDeniedNoIo() && historyDelivery === afterClose && afterClose.ownerIdentity === ownerToken &&
+                    checkpointHistoryDelivery == null && admittedCheckpointRoomRead == null &&
                     historyReceiptMembershipDelivery === data && receiptMembershipDataHandle === data && data.controller === candidate &&
-                    historyStorage == null && historyClose == null && roomDriver == null)
+                    historyStorage == null && historyClose == null && checkpointHistoryClose == null && roomDriver == null)
             }
             candidate.reopenAfterClosedReadNative()
         }
@@ -617,7 +865,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
                 settlement.disposition == SelfOwnedNativeSqlDisposition.COMMITTED && settlement.original.ownerIdentity === ownerToken &&
                 settlement.original.record.pending == null && settlement.original.record.parent?.historySequence == 1L &&
                 settlement.original.record.receipt != null && settlement.original.record.firstChild != null &&
-                roomFrame == null && historyStorage == null && historyClose == null &&
+                roomFrame == null && historyStorage == null && historyClose == null && checkpointHistoryClose == null &&
                 !receiptMembershipConstructionEntered && receiptMembershipData == null && receiptMembershipDataHandle == null)
             requireNotNull(historyAnchor).requireSameOriginalCut(settlement.original)
             try { registerReceiptMembershipDataNative(null) }
@@ -639,7 +887,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
         val token = work.roomToken(currentCoroutineContext())
             ?: throw NativeHistoryUnavailable(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
         work.requireWatchedRoom(token); work.requireActive()
-        return try { historyOperation(body) }
+        return try { historyOperation(body = body) }
         catch (failure: Throwable) {
             // No public facade may have been returned yet. The registered partial owner
             // must park its known handles here, including failures of the final custody
@@ -654,21 +902,29 @@ internal class AndroidSelfOwnedInstallationLifetime(
     }
 
     internal fun requireReceiptMembershipDataNative(candidate: SelfOwnedReceiptMembershipStore) {
-        requireNotNull(environment).requireExistingOriginalObservation()
-        requireDataNative()
         check(historyClaimed.get() && receiptMembershipData === candidate && receiptMembershipDataHandle?.controller === candidate)
-        when (candidate.stateNative) {
+        val state = candidate.stateNative
+        val readIdentity = if (state == SelfOwnedReceiptMembershipState.OPENING ||
+            state == SelfOwnedReceiptMembershipState.BUILDING) candidate.readIdentityNative else null
+        if (readIdentity == null) {
+            requireNotNull(environment).requireExistingOriginalObservation()
+            requireDataNative()
+        } else {
+            // This retained reader's guard already authenticates the same
+            // installation and journal, and additionally checks its database pin.
+            checkNotNull(historyStorage).requireReceiptMembershipReadNative(readIdentity)
+        }
+        when (state) {
             SelfOwnedReceiptMembershipState.OPENING,
             SelfOwnedReceiptMembershipState.BUILDING -> {
-                val identity = candidate.readIdentityNative
-                if (identity != null) checkNotNull(historyStorage).requireReceiptMembershipReadNative(identity)
-                else check(candidate.stateNative == SelfOwnedReceiptMembershipState.OPENING &&
+                if (readIdentity == null) check(state == SelfOwnedReceiptMembershipState.OPENING &&
                     receiptMembershipInstallationSettlement != null && roomDriver != null && roomFrame == null)
             }
             SelfOwnedReceiptMembershipState.REOPENING,
             SelfOwnedReceiptMembershipState.PREPARED -> synchronized(historyDeliveryGate) {
                 check(!dataUseDeniedNoIo() && historyDelivery != null && historyReceiptMembershipDelivery === receiptMembershipDataHandle &&
-                    candidate.readIdentityNative != null && historyStorage == null && historyClose == null && roomDriver == null)
+                    candidate.readIdentityNative != null && historyStorage == null && historyClose == null &&
+                    checkpointHistoryClose == null && roomDriver == null)
             }
             SelfOwnedReceiptMembershipState.ACTIVE ->
                 check(roomDriver != null && originalRoomOpen?.driver === roomDriver && candidate.readIdentityNative == null)
@@ -702,8 +958,10 @@ internal class AndroidSelfOwnedInstallationLifetime(
     override suspend fun reobserveAfterActualClose(close: SelfOwnedNativeHistoryReadClosed): OriginalNativeHistorySnapshot = historyOperation {
         work.roomCoroutines.traceStage("history-read-reobserve-started")
         val storage=requireNotNull(historyStorage)
-        check(synchronized(historyDeliveryGate) { historyDelivery==null })
-        check(historyClose===close && storage.ownsClose(close) && close.ownerIdentity===ownerToken && !close.consumed && close.completeTraversal)
+        check(synchronized(historyDeliveryGate) {
+            historyDelivery==null && checkpointHistoryDelivery==null && admittedRoomRead==null && admittedCheckpointRoomRead==null
+        })
+        check(historyClose===close && checkpointHistoryClose==null && storage.ownsClose(close) && close.ownerIdentity===ownerToken && !close.consumed && close.completeTraversal)
         val receiptData = receiptMembershipData
         if (receiptData != null) {
             check(receiptData.belongsToReadNative(close.sessionIdentity))
@@ -713,25 +971,31 @@ internal class AndroidSelfOwnedInstallationLifetime(
         storage.reobserveOriginalFileAfterActualClose(close)
         val employees=close.employeeSelection
         check(employees === storage.employeeSelection)
-        if (employees != null) requireNotNull(employeeEnrollmentsNative).reobserveOriginalHistory(employees,close.original)
-        else requireOriginalOnlyIssuerNative(requireNotNull(provisionerCandidate))
         val policies=close.policySelection
         check(policies === storage.policySelection)
-        if (policies != null) requireNotNull(employeePolicyActivationsNative).reobserveOriginalHistory(policies,close.original)
-        else requireOriginalOnlyIssuerNative(requireNotNull(provisionerCandidate))
         val publications=close.businessPublicationSelection
         check(publications === storage.businessPublicationSelection)
-        if (publications != null) requireNotNull(businessPublicationsNative).reobserveOriginalHistory(publications,close.original)
-        else requireOriginalBusinessPublicationAbsenceNative(requireNotNull(provisionerCandidate), close.original)
         val admissions=close.deviceAdmissionSelection
         check(admissions === storage.deviceAdmissionSelection)
-        if (admissions != null) requireNotNull(deviceAdmissionsNative).reobserveOriginalHistory(admissions,close.original)
-        else requireOriginalOnlyIssuerNative(requireNotNull(provisionerCandidate))
+        if (isAdditionalBranchInstallation()) {
+            check(employees == null && policies == null && publications == null && admissions == null)
+            check(close.original.record.businessPublicationObservations.isEmpty() && close.original.record.pending?.businessPublications == null)
+            requireAdditionalBranchOriginVerified()
+        } else {
+            if (employees != null) requireNotNull(employeeEnrollmentsNative).reobserveOriginalHistory(employees,close.original)
+            else requireOriginalOnlyIssuerNative(requireNotNull(provisionerCandidate))
+            if (policies != null) requireNotNull(employeePolicyActivationsNative).reobserveOriginalHistory(policies,close.original)
+            else requireOriginalOnlyIssuerNative(requireNotNull(provisionerCandidate))
+            if (publications != null) requireNotNull(businessPublicationsNative).reobserveOriginalHistory(publications,close.original)
+            else requireOriginalBusinessPublicationAbsenceNative(requireNotNull(provisionerCandidate), close.original)
+            if (admissions != null) requireNotNull(deviceAdmissionsNative).reobserveOriginalHistory(admissions,close.original)
+            else requireOriginalOnlyIssuerNative(requireNotNull(provisionerCandidate))
+        }
         close.consumed=true
         historyStorage=null; historyClose=null // Forget only a genuinely closed, reobserved session.
         synchronized(historyDeliveryGate) {
             if(dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-            check(historyDelivery==null)
+            check(historyDelivery==null && checkpointHistoryDelivery==null && admittedRoomRead==null && admittedCheckpointRoomRead==null)
             historyDelivery=actual; historyEmployeeDelivery=employees; historyPolicyDelivery=policies
             historyBusinessPublicationDelivery=publications
             historyDeviceAdmissionDelivery=admissions
@@ -759,7 +1023,9 @@ internal class AndroidSelfOwnedInstallationLifetime(
     internal fun retainHistoryRollbackPagerNative(candidate: AndroidSelfOwnedHistoryReadStorage.RollbackPager) {
         requireNotNull(environment).requireExistingOriginalObservation(); requireDataNative()
         check(historyClaimed.get() && historyStorage==null && historyPager==null && historyPagerClose==null &&
-            synchronized(historyDeliveryGate) { historyDelivery==null })
+            synchronized(historyDeliveryGate) {
+                historyDelivery==null && checkpointHistoryDelivery==null && admittedRoomRead==null && admittedCheckpointRoomRead==null
+            })
         candidate.requireOriginalCustody(this,work,requireNotNull(environment),requireNotNull(namespace),
             requireNotNull(requireNotNull(historyAnchor).snapshotOriginal().record.nativeDatabase))
         historyPager=candidate
@@ -772,13 +1038,26 @@ internal class AndroidSelfOwnedInstallationLifetime(
         // Keep both exact objects until a future REAL fenced/drained F03 coordinator consumes
         // them into its stable scan. P3 has no path to consume, recover, settle or admit them.
     }
-    private suspend fun <T> historyOperation(body: ()->T): T = when(val result=work.run {
+    private suspend fun <T> historyOperation(dispose: (T) -> Unit = {}, body: () -> T): T = runHistoryTask(dispose) {
+        requireDataNative()
+        check(historyClaimed.get())
+        body()
+    }
+
+    private suspend fun <T> runHistoryTask(dispose: (T) -> Unit = {}, body: () -> T): T = when(val result=work.run {
         object: AndroidOwnedTask<T> {
             override fun execute(): T {
                 requireNotNull(environment).requireExistingOriginalObservation()
-                requireDataNative(); check(historyClaimed.get()); return body().also { requireDataNative() }
+                val result = body()
+                try {
+                    requireDataNative()
+                    return result
+                } catch (failure: Throwable) {
+                    dispose(result)
+                    throw failure
+                }
             }
-            override fun discard(value: T) = Unit
+            override fun discard(value: T) = dispose(value)
             override fun clearInputs() = Unit
         }
     }) {
@@ -797,18 +1076,47 @@ internal class AndroidSelfOwnedInstallationLifetime(
         work.runRoom(block, discard)
 
     suspend fun openRoomDriver(): AndroidSelfOwnedRoomDriver = historyOperation {
-        check(roomDriver == null && historyStorage == null && historyPager == null &&
-            synchronized(historyDeliveryGate) { historyDelivery == null })
+        check(roomDriver == null && historyStorage == null && historyClose == null &&
+            checkpointHistoryClose == null && historyPager == null)
+        val (admittedFull, admittedCheckpoint) = synchronized(historyDeliveryGate) {
+            check(!dataUseDeniedNoIo() && historyDelivery == null && checkpointHistoryDelivery == null)
+            val full = admittedRoomRead
+            val checkpoint = admittedCheckpointRoomRead
+            check(!(full != null && checkpoint != null))
+            admittedRoomRead = null
+            admittedCheckpointRoomRead = null
+            full to checkpoint
+        }
         val anchor = requireNotNull(historyAnchor)
-        val original = anchor.snapshotOriginal()
-        check(original.record.pending == null)
-        if(original.record.nativeDatabase!=null) {
-            val admitted=checkNotNull(admittedRoomRead)
-            requireNotNull(historyAnchor).requireSameOriginalCut(admitted)
-        } else check(original.record.parent==null && original.record.attempt?.phase==NativeHistoryAttemptPhaseV2.SQL_SUBMISSION_ARMED)
-        admittedRoomRead=null
+        val original = if (admittedCheckpoint != null) {
+            check(admittedCheckpoint.ownerIdentity === ownerToken && admittedCheckpoint.consumed &&
+                receiptMembershipData == null)
+            val current = anchor.requireSameOriginalCut(admittedCheckpoint.original)
+            val record = current.record
+            check(record.nativeDatabase != null && record.pending == null && record.parent != null &&
+                record.firstChild != null && record.receipt != null && record.issuerAcknowledgement != null &&
+                record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
+                record.retiredAttempts.all { it.issuerRetirementDigest != null })
+            current
+        } else {
+            val current = anchor.snapshotOriginal()
+            val record = current.record
+            check(record.pending == null)
+            if (record.nativeDatabase != null) {
+                anchor.requireSameOriginalCut(admittedFull ?: error("Original room admission required"))
+            } else {
+                check(admittedFull == null && record.parent == null &&
+                    record.attempt?.phase == NativeHistoryAttemptPhaseV2.SQL_SUBMISSION_ARMED)
+            }
+            current
+        }
         val path = requireNotNull(namespace).prepareRoomDatabaseFile(original.record)
-        AndroidSelfOwnedRoomDriver(this, work, requireNotNull(namespace), anchor, path).also { roomDriver = it }
+        AndroidSelfOwnedRoomDriver(this, work, requireNotNull(namespace), anchor, path).also {
+            val preview = admittedCheckpoint?.retailCashierPreview == true
+            checkpointRoomAdmissionHeld.set(admittedCheckpoint != null && !preview)
+            checkpointRoomRetailCashierPreview.set(preview)
+            roomDriver = it
+        }
     }
     suspend fun finishRoomOpen(driver: AndroidSelfOwnedRoomDriver) {
         check(roomDriver === driver && roomFrame == null && originalRoomOpen == null)
@@ -844,20 +1152,108 @@ internal class AndroidSelfOwnedInstallationLifetime(
         catch (failure: Throwable) { work.roomCoroutines.fault(); throw failure }
     }
     override suspend fun recoverOriginalRollbackPager(): Unit = historyOperation {
-        check(roomDriver == null && roomFrame == null && historyStorage == null && historyPager == null)
+        recoverRollbackPagerNative(requireNotNull(historyAnchor).snapshotOriginal())
+    }
+
+    override suspend fun observePendingOrdinaryRoomSqlCut(): NativeHistoryPendingRoomSqlCut = historyOperation {
+        checkNotNull(recoverRollbackPagerNative(requireOrdinaryPendingProbe(), observePending = true).observedPendingCut)
+    }
+
+    override suspend fun readWitnessedPendingOrdinaryRoomChild(
+        verifyState: (NativeHistoryWitnessedPendingChild, NativeHistoryWitnessedPendingStateNodes) -> Unit,
+    ): NativeHistoryWitnessedPendingChild? =
+        historyOperation<NativeHistoryWitnessedPendingChild?>(dispose = { value -> value?.clear() }) {
+            val original = requireOrdinaryPendingProbe()
+            recoverRollbackPagerNative(original)
+            recoverRollbackPagerNative(original, observePending = true, verifyPendingState = verifyState,
+                stablePendingRead = true).witnessedChild
+        }
+
+    override suspend fun settleWitnessedPendingOrdinaryRoomChild(
+        verifyState: (NativeHistoryWitnessedPendingChild, NativeHistoryWitnessedPendingStateNodes) -> Unit,
+        verifyClosedBody: (NativeHistoryWitnessedPendingChild) -> Unit,
+    ): OriginalNativeHistorySnapshot? = historyOperation {
+        val original = requireOrdinaryPendingProbe()
+        if (!original.record.isOrdinaryCommitWitnessCut()) return@historyOperation null
+        recoverRollbackPagerNative(original)
+        val closed = recoverRollbackPagerNative(original, observePending = true, verifyPendingState = verifyState,
+            stablePendingRead = true, verifyClosedBody = verifyClosedBody)
+        val selected = closed.witnessedChild ?: return@historyOperation null
+        try {
+            requireDataNative()
+            val child = closed.consumeWitnessedPendingChild(original)
+            requireNotNull(historyAnchor).settleWitnessedOrdinaryRoomChild(original, child)
+        } finally { selected.clear() }
+    }
+
+    override suspend fun abandonUnsubmittedOrdinaryRoomChild(): OriginalNativeHistorySnapshot? = historyOperation {
+        val original = requireOrdinaryPendingProbe()
+        if (!original.record.isOrdinaryCommitWitnessCut() ||
+            original.record.pending?.ordinarySubmission != NativeOrdinaryRoomSubmission.RESERVED) return@historyOperation null
+        recoverRollbackPagerNative(original)
+        val closed = recoverRollbackPagerNative(original, observePending = true, stablePendingRead = true,
+            verifyPendingState = { _, _ -> selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE) })
+        try {
+            requireDataNative()
+            closed.consumeUnsubmittedParent(original)
+            requireNotNull(historyAnchor).abandonUnsubmittedOrdinaryRoomChild(original)
+        } finally { closed.witnessedChild?.clear() }
+    }
+
+    private fun requireOrdinaryPendingProbe(): OriginalNativeHistorySnapshot {
         val original = requireNotNull(historyAnchor).snapshotOriginal()
+        val record = original.record
+        val parent = record.parent ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+        val pending = record.pending ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+        val intent = pending.originalIntent
+        if (record.firstChild == null || record.receipt == null || record.issuerAcknowledgement == null ||
+            record.attempt?.phase != NativeHistoryAttemptPhaseV2.COMPLETED ||
+            record.retiredAttempts.any { it.issuerRetirementDigest == null } ||
+            intent.purposeTag !in 2..3 || intent.originalOperationId != intent.originalRequestId ||
+            intent.originalActorId == null ||
+            pending.finalDeadline != null || pending.protectedFinal != null || pending.businessPublications != null ||
+            pending.child.historySequence != parent.historySequence + 1 ||
+            pending.child.commandEpoch != parent.commandEpoch ||
+            pending.child.commandSequence != parent.commandSequence + 1) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+        }
+        return original
+    }
+
+    internal fun requirePendingOrdinaryCommitWitnessNative(original: OriginalNativeHistorySnapshot,
+        sequence: Long, headerDigest: PayloadDigest, bytes: ByteArray): PayloadDigest {
+        requireDataNative()
+        check(roomDriver == null && roomFrame == null && historyPager != null)
+        return requireNotNull(historyAnchor).requireOrdinaryCommitWitness(original, sequence, headerDigest, bytes)
+    }
+
+    private fun recoverRollbackPagerNative(original: OriginalNativeHistorySnapshot,
+        observePending: Boolean = false,
+        verifyPendingState: ((NativeHistoryWitnessedPendingChild, NativeHistoryWitnessedPendingStateNodes) -> Unit)? = null,
+        stablePendingRead: Boolean = false,
+        verifyClosedBody: ((NativeHistoryWitnessedPendingChild) -> Unit)? = null,
+    ): AndroidSelfOwnedHistoryReadStorage.ActualPagerClose {
+        check(roomDriver == null && roomFrame == null && historyStorage == null &&
+            historyClose == null && checkpointHistoryClose == null && historyPager == null)
         val binding = requireNotNull(original.record.nativeDatabase)
         val pager = AndroidSelfOwnedHistoryReadStorage.RollbackPager.retainedCandidate(this, work,
             requireNotNull(environment), requireNotNull(namespace), binding)
-        val close = pager.recoverAndCloseNative()
-        check(historyPager === pager && historyPagerClose === close)
-        close.requireOriginalPager(pager)
-        requireNotNull(historyAnchor).requireSameOriginalCut(original)
-        historyPager = null; historyPagerClose = null
+        val close = pager.recoverAndCloseNative(original.takeIf { observePending }, verifyPendingState, stablePendingRead, verifyClosedBody)
+        try {
+            check(historyPager === pager && historyPagerClose === close)
+            close.requireOriginalPager(pager)
+            requireNotNull(historyAnchor).requireSameOriginalCut(original)
+            historyPager = null; historyPagerClose = null
+            return close
+        } catch (failure: Throwable) {
+            close.witnessedChild?.clear()
+            throw failure
+        }
     }
     override suspend fun beginRoomFrame(): SelfOwnedNativeRoomFrame = beginRoomFrameForOperation(null)
     /** Between frames only, under this native exclusion; the anchor must be unchanged across the copy. */
     override suspend fun captureBackupSnapshot(destinationPath: String): SelfOwnedNativeBackupCapture {
+        requireNotRetailCashierPreview()
         work.roomCoroutines.drainBeforeNative()
         val capture = historyOperation {
             check(roomFrame == null && historyStorage == null && historyPager == null)
@@ -875,17 +1271,27 @@ internal class AndroidSelfOwnedInstallationLifetime(
     }
     override suspend fun beginApprovedCommandRoomFrame(operationId: com.ukkera.pos.types.DomainId): SelfOwnedNativeRoomFrame =
         beginRoomFrameForOperation(operationId)
+    /** Cashier-preview custody carries no approved, governance, serial or backup native lane. */
+    private fun requireNotRetailCashierPreview() {
+        if (checkpointRoomRetailCashierPreview.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+    }
     private suspend fun beginRoomFrameForOperation(approvedOperationId: com.ukkera.pos.types.DomainId?): SelfOwnedNativeRoomFrame {
+        if (checkpointRoomAdmissionHeld.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+        if (approvedOperationId != null) requireNotRetailCashierPreview()
         work.roomCoroutines.drainBeforeNative()
-        val frame = historyOperation {
+        val frame = runHistoryTask {
+            if (approvedOperationId != null) requireDataNative()
+            check(historyClaimed.get())
             check(roomFrame == null && historyStorage == null && historyPager == null)
+            // For an ordinary entry the anchored read supplies the fresh native
+            // observation before any attachment or publication read.
             val original = requireNotNull(historyAnchor).snapshotOriginal()
             check(original.record.pending == null && original.record.nativeDatabase != null)
             // Actual canonical anchor bytes + a complete pending/final-decision reservation,
             // before driver attach/BEGIN or any application SQL. No submitted child is evicted.
             try {
-                if (approvedOperationId == null) NativeHistoryFinalDecisionCapacity.requireBeforeRoomSubmission(original.record)
-                else NativeHistoryFinalDecisionCapacity.requireBeforeApprovedRoomSubmission(original.record)
+                if (approvedOperationId == null) NativeHistoryFinalDecisionCapacity.requireBeforeRoomSubmission(original)
+                else NativeHistoryFinalDecisionCapacity.requireBeforeApprovedRoomSubmission(original)
             }
             catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED) }
             // Refresh existing company content before attach/BEGIN under this same native
@@ -902,7 +1308,8 @@ internal class AndroidSelfOwnedInstallationLifetime(
     override suspend fun prepareRoomChild(frame: SelfOwnedNativeRoomFrame, child: NativeHistoryRecordedHeadV2,
         intent: NativeHistoryOriginalIntentV2, installation: SelfOwnedInstallationChild?,
         finalDeadline: NativeHistoryFinalDeadlineDeclaration?, protectedFinal: NativeHistoryProtectedFinalDeclaration?,
-        businessPublications: NativeCompanyBusinessPublicationObservation?, businessPublicationDependencies: ByteArray?): Unit {
+        businessPublications: NativeCompanyBusinessPublicationObservation?, businessPublicationDependencies: ByteArray?,
+        ordinaryCommitEvidence: NativeOrdinaryCommitEvidenceV2?): Unit {
         when (val result=work.run {
             // Copy only bounded application DATA in the original admitted preparation.
             // Its actual native task cleanup owns this buffer even after cancellation.
@@ -913,12 +1320,29 @@ internal class AndroidSelfOwnedInstallationLifetime(
             object: AndroidOwnedTask<Unit> {
                 override fun execute() {
                     requireNotNull(environment).requireExistingOriginalObservation()
-                    requireDataNative(); check(historyClaimed.get())
+                    if (dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                    check(historyClaimed.get())
                     if (intent.purposeTag == NativeSerialPrivatePublicationRequestCodecV1.PURPOSE_TAG)
                         selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
-                    check(roomFrame === frame); requireNotNull(roomDriver).requireAttached(frame)
-                    requireNotNull(historyAnchor).retainRoomChild(frame, child, intent, installation, finalDeadline, protectedFinal,
-                        businessPublications, dependencies)
+                    if (checkpointRoomRetailCashierPreview.get()) {
+                        // Wire purposes 2..9 cover ordinary commands, result recovery and current session/throttle work.
+                        if (intent.purposeTag !in 2..9 || installation != null || protectedFinal != null ||
+                            businessPublications != null || dependencies != null)
+                            selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+                    }
+                    check(roomFrame === frame)
+                    val driver = requireNotNull(roomDriver)
+                    driver.requireAttached(frame)
+                    val anchor = requireNotNull(historyAnchor)
+                    // The anchor reobserves the complete original journal and keys before it
+                    // retains the child. The frame and driver checks above are memory-only.
+                    val prepared = anchor.retainRoomChild(frame, child, intent, installation, finalDeadline, protectedFinal,
+                        businessPublications, dependencies, ordinaryCommitEvidence)
+                    if (ordinaryCommitEvidence != null && prepared.record.isOrdinaryCommitWitnessCut()) {
+                        val witness = anchor.prepareOrdinaryCommitWitness(frame, prepared, ordinaryCommitEvidence)
+                        try { driver.retainOrdinaryCommitWitness(frame, witness) }
+                        catch (failure: Throwable) { witness.clear(); throw failure }
+                    }
                     requireDataNative()
                 }
                 override fun discard(value: Unit) = Unit
@@ -932,6 +1356,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
     override suspend fun prepareSerialPrivateRoomChild(frame: SelfOwnedNativeRoomFrame, child: NativeHistoryRecordedHeadV2,
         access: NativeSerialPrivateRequestCapsuleV1, origin: NativeSerialPrivateRequestCapsuleV1,
         declaration: NativeHistoryProtectedFinalDeclaration): Unit {
+        requireNotRetailCashierPreview()
         when (val result = work.run {
             val accessInputs = access.copyNativeInputs()
             val originInputs = try { origin.copyNativeInputs() }
@@ -968,7 +1393,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
                             serialPrivateRequire(originalDecision.declaration.actorId == declaration.actorId)
                         }
                         requireSerialPrivateAccessNow(declaration, null)
-                        try { NativeHistoryFinalDecisionCapacity.requireBeforeRoomSubmission(record) }
+                        try { NativeHistoryFinalDecisionCapacity.requireBeforeRoomSubmission(actual) }
                         catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED) }
                         requireNotNull(historyAnchor).retainRoomChild(frame, child, intent, null, null, declaration, null, null)
                         requireDataNative()
@@ -1187,7 +1612,21 @@ internal class AndroidSelfOwnedInstallationLifetime(
         val state = registry.readState(keys) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         requireOriginalIssuerRootNative(state.root); registry.assertContinuity()
     }
+    private fun isAdditionalBranchInstallation(): Boolean {
+        val source = requireNotNull(journal).originalIntent().source
+        return source is SelfOwnedOriginalSource.V2 && source.value.packet.preparation.preparation.serial > 1L
+    }
+
+    private fun requireAdditionalBranchOriginVerified() {
+        check(isAdditionalBranchInstallation())
+        requireNotNull(signing).verifyOriginalSource()
+    }
+
     private fun selectOriginalEmployeeHistoryNative(original: OriginalNativeHistorySnapshot): NativeEmployeeEnrollmentHistorySelection? {
+        if (isAdditionalBranchInstallation()) {
+            requireAdditionalBranchOriginVerified()
+            return null
+        }
         val registry = sameOriginalIssuerRegistryNeutral()
         if (!registry.holdsCompanyContainer()) {
             requireOriginalOnlyIssuerNative(registry)
@@ -1196,6 +1635,10 @@ internal class AndroidSelfOwnedInstallationLifetime(
         return sameEmployeeEnrollmentsNative().selectOriginalHistory(original)
     }
     private fun selectOriginalPolicyHistoryNative(original: OriginalNativeHistorySnapshot): NativeEmployeePolicyActivationHistorySelection? {
+        if (isAdditionalBranchInstallation()) {
+            requireAdditionalBranchOriginVerified()
+            return null
+        }
         val registry = sameOriginalIssuerRegistryNeutral()
         if (!registry.holdsCompanyContainer()) {
             requireOriginalOnlyIssuerNative(registry)
@@ -1204,6 +1647,12 @@ internal class AndroidSelfOwnedInstallationLifetime(
         return sameEmployeePolicyActivationsNative().selectOriginalHistory(original)
     }
     private fun selectOriginalBusinessPublicationHistoryNative(original: OriginalNativeHistorySnapshot): NativeBusinessPublicationHistorySelection? {
+        if (isAdditionalBranchInstallation()) {
+            check(original.record.businessPublicationObservations.isEmpty() && original.record.pending?.businessPublications == null)
+            requireNotNull(historyAnchor).requireSameOriginalCut(original)
+            requireAdditionalBranchOriginVerified()
+            return null
+        }
         val registry = sameOriginalIssuerRegistryNeutral()
         if (!registry.holdsCompanyContainer()) {
             requireOriginalBusinessPublicationAbsenceNative(registry, original)
@@ -1220,6 +1669,10 @@ internal class AndroidSelfOwnedInstallationLifetime(
         requireOriginalOnlyIssuerNative(registry)
     }
     private fun selectOriginalDeviceAdmissionHistoryNative(original: OriginalNativeHistorySnapshot): NativeDeviceAdmissionHistorySelection? {
+        if (isAdditionalBranchInstallation()) {
+            requireAdditionalBranchOriginVerified()
+            return null
+        }
         val registry = sameOriginalIssuerRegistryNeutral()
         if (!registry.holdsCompanyContainer()) {
             requireOriginalOnlyIssuerNative(registry)
@@ -1228,6 +1681,10 @@ internal class AndroidSelfOwnedInstallationLifetime(
         return sameDeviceAdmissionsNative().selectOriginalHistory(original)
     }
     private fun captureOriginalBusinessPublicationObservationNative(frame: SelfOwnedNativeRoomFrame): NativeCompanyBusinessPublicationObservation? {
+        if (isAdditionalBranchInstallation()) {
+            requireAdditionalBranchOriginVerified()
+            return null
+        }
         val registry = sameOriginalIssuerRegistryNeutral()
         if (!registry.holdsCompanyContainer()) {
             requireOriginalOnlyIssuerNative(registry)
@@ -1406,8 +1863,21 @@ internal class AndroidSelfOwnedInstallationLifetime(
     }
     override fun journalAllocationCurrent(allocation: NativeEmployeeJournalAllocation): Boolean =
         employeeEnrollmentsNative?.allocationCurrent(allocation) == true
-    override suspend fun claimJournalOpen(allocation: NativeEmployeeJournalAllocation): Unit = employeeOperation {
-        sameEmployeeEnrollmentsNative().claimJournalOpen(allocation)
+    override suspend fun claimJournalOpen(allocation: NativeEmployeeJournalAllocation) {
+        val started = TimeSource.Monotonic.markNow()
+        while (true) {
+            try {
+                employeeOperation { sameEmployeeEnrollmentsNative().claimJournalOpen(allocation) }
+                return
+            } catch (unavailable: NativeHistoryUnavailable) {
+                // An occupied owner has not run this one-shot claim. Wait only for that
+                // contention. Never time out or retry an invocation that was dispatched.
+                if (unavailable.reason != SelfOwnedInstallationFailureV1.BUSY ||
+                    started.elapsedNow().inWholeMilliseconds >= 1_000L ||
+                    journalOpenClaimed(allocation)) throw unavailable
+                delay(20L)
+            }
+        }
     }
     override fun journalOpenClaimed(allocation: NativeEmployeeJournalAllocation): Boolean =
         employeeEnrollmentsNative?.journalOpenClaimed(allocation) == true
@@ -1417,6 +1887,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
     }
     override suspend fun bindEmployeeProvisioningFrame(native: SelfOwnedNativeRoomFrame,
         permit: NativeLocalEmployeeProvisioningPermit): NativeEmployeeProvisioningFrame = historyOperation {
+        requireNotRetailCashierPreview()
         check(roomFrame === native && native.ownerIdentity === ownerToken && originalPeer?.isCurrent() == true)
         requireNotNull(roomDriver).requireAttached(native)
         sameEmployeeEnrollmentsNative().bindFrame(native, permit)
@@ -1477,6 +1948,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
     }
     override suspend fun bindEmployeePolicyActivationFrame(native: SelfOwnedNativeRoomFrame,
         permit: NativeLocalEmployeePolicyActivationPermit): NativeEmployeePolicyActivationFrame = historyOperation {
+        requireNotRetailCashierPreview()
         check(roomFrame === native && native.ownerIdentity === ownerToken && originalPeer?.isCurrent() == true)
         requireNotNull(roomDriver).requireAttached(native)
         sameEmployeePolicyActivationsNative().bindFrame(native, permit)
@@ -1498,9 +1970,20 @@ internal class AndroidSelfOwnedInstallationLifetime(
             sameDevicePairingsNative().retained()
             devicePairings ?: LocalCompanyDevicePairings(this).also { devicePairings = it }
         }
+    override suspend fun readDeviceReadmissionOriginData(read: NativeDeviceAdmissionReadV1,
+        deviceId: DomainId): LocalCompanyAuthorityResult<LocalDeviceReadmissionOriginV1> =
+        businessOperation(operational = true) {
+            requireDeviceAdmissionReadSettledNative(read)
+            sameDeviceAdmissionsNative().readmissionOriginData(read, deviceId)
+        }
     override suspend fun prepareDevicePairing(requested: LocalDevicePairingDefinition, original: OriginalNativeHistorySnapshot):
         LocalCompanyAuthorityResult<LocalDevicePairingAction> = businessOperation(operational = true, newIssuance = true) {
             sameDevicePairingsNative().prepare(requested, original)
+        }
+    override suspend fun prepareDeviceReadmissionPairing(requested: LocalDevicePairingDefinition,
+        source: NativeDeviceReadmissionHistoryReadV1, original: OriginalNativeHistorySnapshot):
+        LocalCompanyAuthorityResult<LocalDevicePairingAction> = businessOperation(operational = true, newIssuance = true) {
+            sameDevicePairingsNative().prepareReadmission(requested, source, original)
         }
     override suspend fun proveDevicePairingTarget(action: LocalDevicePairingAction, possession: LocalDevicePairingPossession,
         original: OriginalNativeHistorySnapshot): LocalCompanyAuthorityResult<LocalDevicePairingAction> =
@@ -1530,7 +2013,47 @@ internal class AndroidSelfOwnedInstallationLifetime(
     internal fun requireOriginalDeviceAdmissionCensusNative(requested: LocalDevicePairingDefinition,
         original: OriginalNativeHistorySnapshot, dispatchAction: DomainId? = null) {
         check(original.ownerIdentity === ownerToken)
-        sameDeviceAdmissionsNative().requireGenuineCensus(requested, original, dispatchAction)
+        if (requested.readmission != null)
+            requireDeviceReadmissionDefinitionNative(requested, original, dispatchAction = dispatchAction)
+        else if (requested.retainedAdmissions.any { it.revision.value != 0L || !it.admitted }) {
+            // Revised current rows require the actual complete same-owner source, not
+            // reconstruction from old initial admissions or a caller-supplied census.
+            val source = deviceReadmissionHistoryRead ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            val actual = if (dispatchAction == null) requireDeviceReadmissionHistorySettledNative(source)
+                else requireDeviceReadmissionDispatchSourceNative(source, original, dispatchAction, requested)
+            checkNotNull(historyAnchor).requireSameOriginalCut(original)
+            if (actual.recordDigest != original.recordDigest || actual.lifetimeId != original.lifetimeId ||
+                requested.sdkIdentity == null || requested.masterSdkOriginal == null)
+                selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+            if (dispatchAction == null) sameDeviceAdmissionsNative().requireInitialAdmissionSourceState(source, null, requested)
+            val master = checkNotNull(original.record.definition).definition.masterAdmission
+            if (!initialDeviceAdmissionCensusDataMatches(master, requested.admission,
+                    requested.retainedAdmissions, source.admissionRead.admissions))
+                selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        } else sameDeviceAdmissionsNative().requireGenuineCensus(requested, original, dispatchAction)
+    }
+
+    internal fun requireDeviceReadmissionDefinitionNative(requested: LocalDevicePairingDefinition,
+        original: OriginalNativeHistorySnapshot, suppliedSource: NativeDeviceReadmissionHistoryReadV1? = null,
+        dispatchAction: DomainId? = null) {
+        check(original.ownerIdentity === ownerToken)
+        val input = requested.readmission ?: selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        val source = deviceReadmissionHistoryRead ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        if (suppliedSource != null && suppliedSource !== source) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        val actual = if (dispatchAction == null) requireDeviceReadmissionHistorySettledNative(source)
+            else requireDeviceReadmissionDispatchSourceNative(source, original, dispatchAction)
+        checkNotNull(historyAnchor).requireSameOriginalCut(original)
+        if (actual.recordDigest != original.recordDigest || actual.lifetimeId != original.lifetimeId)
+            selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        val old = sameDeviceAdmissionsNative().readmissionOriginData(source.admissionRead, input.retiredAdmission.deviceId, dispatchAction)
+        val before = source.admissionRead.admissions.singleOrNull { it.deviceId == input.retiredAdmission.deviceId }
+            ?: selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        val expected = try { LocalDevicePairingDefinition.captureReadmission(LocalDeviceReadmissionDefinitionV1.capture(
+            requested.request.requestId, input.mode, old, before, input.sdkIdentity, source.admissionRead.admissions)) }
+        catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT) }
+        val a = expected.copyWireBytes(); val b = requested.copyWireBytes()
+        try { if (!a.contentEquals(b)) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT) }
+        finally { a.fill(0); b.fill(0) }
     }
     override suspend fun beginDeviceAdmission(id: DomainId): NativeLocalDeviceAdmissionDispatch = employeeOperation {
         sameDeviceAdmissionsNative().beginDispatch(id)
@@ -1553,12 +2076,13 @@ internal class AndroidSelfOwnedInstallationLifetime(
         deviceAdmissionsNative?.receiptCurrent(permit) == true
     override suspend fun bindDeviceAdmissionFrame(native: SelfOwnedNativeRoomFrame,
         permit: NativeLocalDeviceAdmissionPermit): NativeDeviceAdmissionFrame = historyOperation {
+        requireNotRetailCashierPreview()
         check(roomFrame === native && native.ownerIdentity === ownerToken && originalPeer?.isCurrent() == true)
         requireNotNull(roomDriver).requireAttached(native)
         sameDeviceAdmissionsNative().bindFrame(native, permit)
     }
     override suspend fun retainDeviceAdmissionEffect(frame: NativeDeviceAdmissionFrame,
-        intent: NativeHistoryOriginalIntentV2, evidence: LocalDeviceAdmissionEffectEvidence): Unit = historyOperation {
+        intent: NativeHistoryOriginalIntentV2, evidence: NativeDeviceAdmissionEffectProof): Unit = historyOperation {
         check(roomFrame === frame.native && frame.native.ownerIdentity === ownerToken)
         requireNotNull(roomDriver).requireAttached(frame.native)
         sameDeviceAdmissionsNative().retainPreparedEffect(frame, intent, evidence)
@@ -1576,7 +2100,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
         if (desktop != null) {
             val state = desktop.readStateOrNull() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
             requireOriginalIssuerRootNative(state.original.root)
-            scope = state.original.allocations.singleOrNull()?.body?.coordinates?.scope
+            scope = state.original.allocations.singleOrNull { it.body.serial == 1L }?.body?.coordinates?.scope
             fingerprint = desktop.rootFingerprint(); policies = state.policies
             continuity = { requireNotNull(provisionerCandidate).assertContinuity() }
         } else {
@@ -1891,6 +2415,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
                     override fun execute(): LocalCompanyAuthorityResult<T> {
                         requireNotNull(environment).requireExistingOriginalObservation(); requireDataNative()
                         if (operational) {
+                            requireNotRetailCashierPreview()
                             val record = requireNotNull(historyAnchor).snapshotOriginal().record
                             if (!historyClaimed.get() || originalPeer?.isCurrent() != true || roomDriver == null || roomFrame != null ||
                                 record.nativeDatabase == null || record.parent == null || record.pending != null || record.issuerAcknowledgement == null) {
@@ -1941,22 +2466,60 @@ internal class AndroidSelfOwnedInstallationLifetime(
     override suspend fun approveOriginalInstallation(action: LocalCompanyInstallationAction, headLogin: String,
         headSecret: CharArray): OriginalInstallationAttempt {
         try {
+            if (requireNotNull(environment).originalFormat() == SelfOwnedOriginalFormat.V1) {
+                return approveAndroidOriginalInstallation(action, headLogin, headSecret)
+            }
             return historyOperation {
                 val approval = sameOriginalInstallationIssuerNative().approveOriginalInstallationDefinition(action, headLogin, headSecret)
-                val attempt = requireNotNull(historyAnchor).readOriginalInstallationAttempt()
-                requireNotNull(historyAnchor).signAndRetainOriginalTarget(attempt)
-                attempt
+                requireNotNull(historyAnchor).signAndRetainOriginalTarget(approval.originalAttempt)
+                approval.originalAttempt
             }
         } finally { headSecret.fill('\u0000') }
     }
+
+    private suspend fun approveAndroidOriginalInstallation(action: LocalCompanyInstallationAction,
+        headLogin: String, headSecret: CharArray): OriginalInstallationAttempt {
+        if (!selfOwnedPasswordInput(headSecret)) selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
+        val reserved = historyOperation(dispose = { it?.discard() }) {
+            sameCompanyInstallationNative().reserveOriginalInstallationHead(action, headLogin)
+        }
+        try {
+            val prepared = reserved?.let {
+                historyOperation(dispose = { proof -> proof.discard() }) {
+                    val owned = headSecret.copyOf()
+                    headSecret.fill('\u0000')
+                    try { sameCompanyInstallationNative().deriveOriginalInstallationHead(it, owned) }
+                    finally { owned.fill('\u0000') }
+                }
+            }
+            val attempt = try {
+                historyOperation {
+                    sameCompanyInstallationNative().retainPreparedOriginalInstallationIssuer(action, prepared)
+                }
+            } finally { prepared?.discard() }
+            // The issuer proof is already durable. Resume the same exact attempt by
+            // authenticating and joining it to target history under its own watchdog,
+            // then sign through the live native anchor before delivering the result.
+            return historyOperation {
+                sameCompanyInstallationNative().joinCurrentRetainedInstallationApproval(attempt)
+                requireNotNull(historyAnchor).signAndRetainOriginalTarget(attempt)
+                try { work.platform.info("Original installation approval phase: target-retained") }
+                catch (_: Throwable) { /* Preserve the actual result if diagnostics fail. */ }
+                attempt
+            }
+        } finally { reserved?.discard() }
+    }
+
     override suspend fun armOriginalInstallation(attempt: OriginalInstallationAttempt): Unit = historyOperation {
         check(roomDriver == null && roomFrame == null)
+        requireCurrentAndroidInstallationIssuer(attempt)
         requireNotNull(historyAnchor).armOriginalSql(attempt)
     }
     override suspend fun observeOriginalInstallationCommit(attempt: OriginalInstallationAttempt): LocalInstallationCommitFactsV2 = historyOperation {
         val frame=checkNotNull(roomFrame)
         check(frame.nativeBegan && frame.nativeDisposition==SelfOwnedNativeSqlDisposition.UNKNOWN && !frame.finalized)
         val anchor=requireNotNull(historyAnchor)
+        requireCurrentAndroidInstallationIssuer(attempt)
         check(anchor.readOriginalInstallationAttempt(attempt)===attempt)
         val cut=anchor.snapshotOriginal(); val facts=attempt.facts; val sample=historyClockSampleNative()
         // Keep distinct static failure locations for native diagnostics. No observed identity,
@@ -1972,6 +2535,12 @@ internal class AndroidSelfOwnedInstallationLifetime(
         LocalInstallationCommitFactsV2(sample.issuerContextId,facts.nativeCustodyLifetimeId,sample.moment.bootId,
             sample.moment.elapsedMillis,wall,cut.recordDigest)
     }
+    private fun requireCurrentAndroidInstallationIssuer(attempt: OriginalInstallationAttempt) {
+        if (requireNotNull(environment).originalFormat() == SelfOwnedOriginalFormat.V1) {
+            sameCompanyInstallationNative().requireCurrentRetainedInstallationApproval(attempt)
+        }
+    }
+
     override fun admitOriginalRoomAfterClosedRead(afterClose: OriginalNativeHistorySnapshot): Unit =
         admitOriginalRoomAfterClosedRead(afterClose, null)
 
@@ -1979,7 +2548,8 @@ internal class AndroidSelfOwnedInstallationLifetime(
         data: SelfOwnedNativeReceiptMembershipData?) {
         synchronized(historyDeliveryGate) {
             work.requireActive()
-            check(!dataUseDeniedNoIo() && historyDelivery===afterClose && afterClose.ownerIdentity===ownerToken && admittedRoomRead==null &&
+            check(!dataUseDeniedNoIo() && historyDelivery===afterClose && afterClose.ownerIdentity===ownerToken &&
+                checkpointHistoryDelivery==null && admittedRoomRead==null && admittedCheckpointRoomRead==null &&
                 roomDriver==null && historyStorage==null && historyPager==null && afterClose.record.pending==null &&
                 afterClose.record.parent!=null && afterClose.record.issuerAcknowledgement!=null)
             check(historyReceiptMembershipDelivery === data)
@@ -2006,6 +2576,45 @@ internal class AndroidSelfOwnedInstallationLifetime(
             historyReceiptMembershipDelivery=null
         }
     }
+
+    override fun admitOriginalRoomAfterSettledCheckpointRead(delivery: SelfOwnedNativeCheckpointReadDelivery): Unit =
+        admitSettledCheckpointRoomRead(delivery, retailCashierPreview = false)
+    // Separately named HELD lane: same exact consumed delivery and all-ledger admission, plus
+    // the original's RUN role intent. The resulting one-shot driver is cashier-preview custody.
+    override fun admitOriginalRoomAfterSettledCheckpointReadForRetailCashierPreview(
+        delivery: SelfOwnedNativeCheckpointReadDelivery,
+    ): Unit = admitSettledCheckpointRoomRead(delivery, retailCashierPreview = true)
+    private fun admitSettledCheckpointRoomRead(delivery: SelfOwnedNativeCheckpointReadDelivery, retailCashierPreview: Boolean) {
+        synchronized(historyDeliveryGate) {
+            work.requireActive()
+            val afterClose = delivery.original
+            val record = afterClose.record
+            check(!dataUseDeniedNoIo() && checkpointHistoryDelivery === delivery && !delivery.consumed &&
+                delivery.ownerIdentity === ownerToken && afterClose.ownerIdentity === ownerToken &&
+                historyDelivery == null && admittedRoomRead == null && admittedCheckpointRoomRead == null &&
+                roomDriver == null && roomFrame == null && historyStorage == null && historyClose == null &&
+                checkpointHistoryClose == null && historyPager == null && receiptMembershipData == null &&
+                record.database != null && record.pending == null && record.parent != null &&
+                record.firstChild != null && record.receipt != null && record.issuerAcknowledgement != null &&
+                record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
+                record.retiredAttempts.all { it.issuerRetirementDigest != null })
+            if (retailCashierPreview) check(record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN)
+            val employees = delivery.employeeSelection
+            if (employees != null) requireNotNull(employeeEnrollmentsNative).admitOriginalHistory(employees, afterClose)
+            else check(employeeEnrollmentsNative == null)
+            val policies = delivery.policySelection
+            if (policies != null) requireNotNull(employeePolicyActivationsNative).admitOriginalHistory(policies, afterClose)
+            else check(employeePolicyActivationsNative == null)
+            delivery.businessPublicationSelection?.requireActualTraversal()
+            val admissions = delivery.deviceAdmissionSelection
+            if (admissions != null) requireNotNull(deviceAdmissionsNative).admitOriginalHistory(admissions, afterClose)
+            else check(deviceAdmissionsNative == null)
+            delivery.consumed = true
+            delivery.retailCashierPreview = retailCashierPreview
+            checkpointHistoryDelivery = null
+            admittedCheckpointRoomRead = delivery
+        }
+    }
     override suspend fun originalLocalPeer(): LocalAuthenticatedPeer = historyOperation {
         originalPeer?.let { check(it.isCurrent()); return@historyOperation it }
         val record=requireNotNull(historyAnchor).snapshotOriginal().record
@@ -2022,6 +2631,70 @@ internal class AndroidSelfOwnedInstallationLifetime(
     override suspend fun acknowledgeOriginalInstallation(): Unit = historyOperation {
         val completion = requireNotNull(historyAnchor).completedOriginalForIssuer()
         sameOriginalInstallationIssuerNative().acknowledgeOriginalInstallationReceipt(completion)
+    }
+    override suspend fun approveAdditionalBranchInstallation(
+        snapshot: LocalBranchInstallationSnapshotV2,
+        authorizer: AdditionalBranchInstallationAuthorizerV2,
+        headLogin: String,
+        headSecret: CharArray,
+    ): OriginalInstallationAttempt {
+        try {
+            val attempt = historyOperation {
+                check(roomDriver == null && roomFrame == null && isAdditionalBranchInstallation())
+                val anchor = requireNotNull(historyAnchor)
+                val proposal = anchor.retainOriginalProposal(snapshot)
+                anchor.reserveAdditionalBranchInstallationAttempt(proposal)
+            }
+            val humanProof = authorizer.approveAttempt(attempt.snapshot, attempt.facts, headLogin, headSecret)
+            return historyOperation {
+                check(isAdditionalBranchInstallation())
+                val anchor = requireNotNull(historyAnchor)
+                anchor.retainOriginalIssuerApproval(attempt, humanProof)
+                anchor.signAndRetainOriginalTarget(attempt)
+                attempt
+            }
+        } finally {
+            headSecret.fill('\u0000')
+        }
+    }
+    override suspend fun acknowledgeAdditionalBranchInstallation(
+        authorizer: AdditionalBranchInstallationAuthorizerV2,
+    ) {
+        val completion = historyOperation {
+            check(isAdditionalBranchInstallation())
+            requireNotNull(historyAnchor).completedOriginalForIssuer()
+        }
+        val ack = authorizer.acknowledgeCompletion(
+            completion.snapshot, completion.facts, completion.approvals, completion.receipt, completion.childFacts,
+        )
+        historyOperation {
+            check(isAdditionalBranchInstallation())
+            requireNotNull(historyAnchor).retainOriginalIssuerAcknowledgement(completion, ack)
+        }
+    }
+    override suspend fun originalTargetPublicKeyHex(): String = historyOperation {
+        val point = requireNotNull(signing).originalPoint()
+        try { point.toHexString() } finally { point.fill(0) }
+    }
+    private fun readOriginalCompanyRootIdentityNative(): OriginalCompanyRootIdentityV1 {
+        val rootDoc = requireNotNull(journal).originalIntent().source.root
+        val bodyBytes = rootDoc.body()
+        val body = try { SelfOwnedInstallationWireV1.decodeRoot(bodyBytes) } finally { bodyBytes.fill(0) }
+        val point = body.rootPublicKey.copyBytes()
+        return try {
+            OriginalCompanyRootIdentityV1(
+                rootId = body.rootId,
+                rootDocumentDigest = PayloadDigest(selfOwnedPreparationDocumentDigest(rootDoc)),
+                rootPublicKeyHex = point.toHexString(),
+            )
+        } finally { point.fill(0) }
+    }
+    override suspend fun originalCompanyRootIdentity(): OriginalCompanyRootIdentityV1 = historyOperation {
+        readOriginalCompanyRootIdentityNative()
+    }
+    override suspend fun signInterBranchTransferCommit(message: ByteArray): ByteArray = historyOperation {
+        requireInterBranchCommitSigningMessage(message)
+        requireNotNull(signing).signInterBranchTransferCommit(message)
     }
     override suspend fun prepareOriginalAcknowledgementRecovery(afterClose: OriginalNativeHistorySnapshot): Unit = historyOperation {
         consumeClosedOriginalForRecovery(afterClose)
@@ -2041,8 +2714,11 @@ internal class AndroidSelfOwnedInstallationLifetime(
     }
     private fun requireUnusedOriginalRecoveryLifetime() = synchronized(historyDeliveryGate) {
         work.requireActive()
-        check(!dataUseDeniedNoIo() && admittedRoomRead == null && roomDriver == null && roomFrame == null &&
-            historyStorage == null && historyClose == null && historyPager == null && historyPagerClose == null && historyDelivery == null)
+        check(!dataUseDeniedNoIo() && admittedRoomRead == null && admittedCheckpointRoomRead == null &&
+            roomDriver == null && roomFrame == null &&
+            historyStorage == null && historyClose == null && checkpointHistoryClose == null &&
+            historyPager == null && historyPagerClose == null &&
+            historyDelivery == null && checkpointHistoryDelivery == null)
     }
     private fun consumeClosedOriginalForRecovery(afterClose: OriginalNativeHistorySnapshot) {
         // No caller-supplied current predicate or copied receipt can stand in for the actual
@@ -2050,8 +2726,10 @@ internal class AndroidSelfOwnedInstallationLifetime(
         synchronized(historyDeliveryGate) {
             work.requireActive()
             check(!dataUseDeniedNoIo() && historyDelivery === afterClose && afterClose.ownerIdentity === ownerToken &&
-                admittedRoomRead == null && roomDriver == null && roomFrame == null &&
-                historyStorage == null && historyClose == null && historyPager == null && historyPagerClose == null)
+                checkpointHistoryDelivery == null && admittedRoomRead == null && admittedCheckpointRoomRead == null &&
+                roomDriver == null && roomFrame == null &&
+                historyStorage == null && historyClose == null && checkpointHistoryClose == null &&
+                historyPager == null && historyPagerClose == null)
             historyDelivery = null; historyEmployeeDelivery = null; historyPolicyDelivery = null // C1 recovery grants no employee/policy custody.
             historyBusinessPublicationDelivery = null
             historyDeviceAdmissionDelivery = null
@@ -2059,6 +2737,124 @@ internal class AndroidSelfOwnedInstallationLifetime(
             historyReceiptMembershipDelivery = null
         }
     }
+    override suspend fun readDeviceAdmissionsForReadmission(frame: SelfOwnedNativeRoomFrame): NativeDeviceAdmissionReadV1 {
+        val sealed = historyOperation {
+            requireDeviceAdmissionReadFrameNative(frame)
+            deviceAdmissionRead = null
+            checkNotNull(roomDriver).readDeviceAdmissionCiphertexts(frame)
+        }
+        val key = ProtectedStorageKeyReference(frame.original.record.allocation.coordinates.storageKeyId)
+        val admissions = sealed.map { selected ->
+            val opened = checkNotNull(nativeSecurity).open(key, selected.binding, selected)
+            if (opened !is LocalOpenResult.Opened) throw NativeHistoryUnavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+            val bytes = opened.copyPlaintext()
+            try { LocalDeviceAdmissionPlaintextCodecV1.decode(selected.binding, bytes) } finally { bytes.fill(0) }
+        }
+        return historyOperation {
+            requireDeviceAdmissionReadFrameNative(frame)
+            NativeDeviceAdmissionReadV1(ownerToken, frame, admissions).also { deviceAdmissionRead = it }
+        }
+    }
+
+    private fun requireDeviceAdmissionReadFrameNative(frame: SelfOwnedNativeRoomFrame) {
+        requireDataNative()
+        check(historyClaimed.get() && originalPeer?.isCurrent() == true && roomFrame === frame &&
+            frame.ownerIdentity === ownerToken && frame.nativeBegan && !frame.finalized && !frame.consumed &&
+            frame.nativeDisposition == SelfOwnedNativeSqlDisposition.UNKNOWN && frame.original.record.parent != null)
+        checkNotNull(roomDriver).requireAttached(frame)
+        checkNotNull(historyAnchor).requireSameOriginalCut(frame.original)
+    }
+
+    /** Read settlement/current cut only, never admission/history/head authority. A real
+     * consumer must additionally prove the native origin, withdrawal and new approval. */
+    internal fun requireDeviceAdmissionReadSettledNative(value: NativeDeviceAdmissionReadV1) {
+        requireDataNative(); work.requireActive()
+        val frame = value.frame
+        check(value.ownerIdentity === ownerToken && deviceAdmissionRead === value && roomFrame == null &&
+            frame.ownerIdentity === ownerToken && frame.consumed && frame.finalized && frame.nativeBegan &&
+            frame.nativeDisposition == SelfOwnedNativeSqlDisposition.COMMITTED && frame.preparedChild == null &&
+            frame.preparedIntentDigest == null)
+        checkNotNull(historyAnchor).requireSameOriginalCut(frame.original)
+    }
+
+    override suspend fun openDeviceReadmissionHistoryRead(read: NativeDeviceAdmissionReadV1): NativeDeviceReadmissionHistoryReadV1 =
+        historyOperation {
+            val frame = read.frame
+            requireDeviceAdmissionReadFrameNative(frame)
+            check(read.ownerIdentity === ownerToken && deviceAdmissionRead === read &&
+                historyStorage == null && historyClose == null && checkpointHistoryClose == null)
+            deviceReadmissionHistoryStorage?.let { prior ->
+                check(prior.ownsClose(checkNotNull(deviceReadmissionHistoryClose)))
+            }
+            deviceReadmissionHistoryStorage = null
+            deviceReadmissionHistoryRead = null; deviceReadmissionHistoryClose = null
+            val original = frame.original
+            val employees = selectOriginalEmployeeHistoryNative(original)
+            val policies = selectOriginalPolicyHistoryNative(original)
+            val publications = selectOriginalBusinessPublicationHistoryNative(original)
+            val admissions = selectOriginalDeviceAdmissionHistoryNative(original)
+            val loan = checkNotNull(roomDriver).borrowHistoryRead(frame)
+            val candidate = AndroidSelfOwnedHistoryReadStorage(this, work, requireNotNull(environment),
+                requireNotNull(namespace), requireNotNull(historyAnchor), requireNotNull(material), ownerToken,
+                original, employees, policies, publications, admissions, loan)
+            deviceReadmissionHistoryStorage = candidate // Retain before any source statement.
+            candidate.openNative()
+            val session = SelfOwnedNativeHistoryReadSession(candidate, original, employees, policies, publications, admissions)
+            NativeDeviceReadmissionHistoryReadV1(ownerToken, read, session).also { deviceReadmissionHistoryRead = it }
+        }
+
+    internal fun deviceReadmissionHistoryReadClosedNative(storage: AndroidSelfOwnedHistoryReadStorage,
+        closed: SelfOwnedNativeHistoryReadClosed) {
+        check(deviceReadmissionHistoryStorage === storage && storage.ownsClose(closed) &&
+            deviceReadmissionHistoryClose == null && roomFrame != null)
+        deviceReadmissionHistoryClose = closed
+    }
+
+    override suspend fun reobserveDeviceReadmissionHistoryRead(source: NativeDeviceReadmissionHistoryReadV1):
+        OriginalNativeHistorySnapshot = historyOperation { requireDeviceReadmissionHistorySettledNative(source) }
+
+    private fun requireDeviceReadmissionHistorySettledNative(source: NativeDeviceReadmissionHistoryReadV1):
+        OriginalNativeHistorySnapshot {
+        requireDeviceAdmissionReadSettledNative(source.admissionRead)
+        val closed = checkNotNull(deviceReadmissionHistoryClose)
+        val storage = checkNotNull(deviceReadmissionHistoryStorage)
+        check(source.ownerIdentity === ownerToken && deviceReadmissionHistoryRead === source &&
+            source.session.controller === storage && source.session.original === source.admissionRead.frame.original &&
+            storage.ownsClose(closed) && closed.completeTraversal && !closed.consumed &&
+            closed.original === source.session.original)
+        // This is a source-loan release, NOT an original-file close/startup admission.
+        return checkNotNull(historyAnchor).requireSameOriginalCut(closed.original)
+    }
+
+    /** Separate active-writer check; the public settled-source entry keeps its
+     * roomFrame==null rule. This borrows neither a startup close nor another loan. */
+    private fun requireDeviceReadmissionDispatchSourceNative(source: NativeDeviceReadmissionHistoryReadV1,
+        original: OriginalNativeHistorySnapshot, actionId: DomainId,
+        initial: LocalDevicePairingDefinition? = null): OriginalNativeHistorySnapshot {
+        requireDataNative(); work.requireActive()
+        val read = source.admissionRead; val before = read.frame
+        check(read.ownerIdentity === ownerToken && deviceAdmissionRead === read &&
+            before.ownerIdentity === ownerToken && before.consumed && before.finalized && before.nativeBegan &&
+            before.nativeDisposition == SelfOwnedNativeSqlDisposition.COMMITTED && before.preparedChild == null &&
+            before.preparedIntentDigest == null)
+        roomFrame?.let { active ->
+            check(active.ownerIdentity === ownerToken && active.original === original && active.nativeBegan &&
+                !active.finalized && !active.consumed && active.preparedChild == null && active.preparedIntentDigest == null &&
+                active.nativeDisposition == SelfOwnedNativeSqlDisposition.UNKNOWN)
+            checkNotNull(roomDriver).requireAttached(active)
+        }
+        val closed = checkNotNull(deviceReadmissionHistoryClose)
+        val storage = checkNotNull(deviceReadmissionHistoryStorage)
+        check(source.ownerIdentity === ownerToken && deviceReadmissionHistoryRead === source &&
+            source.session.controller === storage && source.session.original === before.original && storage.ownsClose(closed) &&
+            closed.completeTraversal && !closed.consumed && closed.original === source.session.original)
+        val actual = checkNotNull(historyAnchor).requireSameOriginalCut(closed.original)
+        check(actual.recordDigest == original.recordDigest && actual.lifetimeId == original.lifetimeId)
+        if (initial == null) sameDeviceAdmissionsNative().requireReadmissionSourceState(source, actionId)
+        else sameDeviceAdmissionsNative().requireInitialAdmissionSourceState(source, actionId, initial)
+        return actual
+    }
+
     override val runtimeSecurity: SelfOwnedRuntimeSecurity
         get() {
             check(historyClaimed.get() && !dataUseDeniedNoIo())
@@ -2102,6 +2898,10 @@ internal class AndroidSelfOwnedInstallationLifetime(
             historyBusinessPublicationDelivery=null
             historyDeviceAdmissionDelivery=null
             historyReceiptMembershipDelivery=null
+            checkpointHistoryDelivery?.consumed = true
+            checkpointHistoryDelivery = null
+            admittedRoomRead = null
+            admittedCheckpointRoomRead = null
             receiptMembershipData?.denyUseNoIo()
         }
         // Deny first. A concurrent first publication either precedes this get, or its
@@ -2119,6 +2919,9 @@ internal class AndroidSelfOwnedInstallationLifetime(
 
     /** Only same-owner authored native tasks call this, before AND after actual data operations. */
     fun requireDataNative(trace: Boolean = false) { requireDataNativeState(trace) }
+
+    internal fun <T> withJournalContinuityBracket(block: () -> T): T =
+        requireNotNull(journal).withContinuityBracketAlreadyChecked(block)
 
     /** The exact freshly checked state from this native call, never retained as currentness.
      * A caller that immediately needs its binding need not reopen the same journal again. */
@@ -2147,10 +2950,13 @@ internal class AndroidSelfOwnedInstallationLifetime(
         requireNativeLifetime()
         completed("alias-census")
         val ownedSigning = requireNotNull(signing)
-        ownedSigning.assertAliasNamespace()
-        completed("authenticated-journal")
-        val state = requireNotNull(journal).readState(ownedSigning, requireNotNull(material))
-            ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val ownedJournal = requireNotNull(journal)
+        val state = ownedJournal.withContinuityBracketAlreadyChecked {
+            if (!ownedJournal.isCompleteV2()) ownedSigning.assertAliasNamespace()
+            completed("authenticated-journal")
+            ownedJournal.readState(ownedSigning, requireNotNull(material))
+                ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
         completed("namespace-after")
         if (!state.newCeremoniesAllowed) ceremoniesDenied.set(true)
         requireNativeLifetime()
@@ -2235,9 +3041,11 @@ internal class AndroidSelfOwnedInstallationLifetime(
             masterSdkOwner?.let { it.closeNative(); masterSdkOwner = null }
             masterSdkOriginal = null
             // Actual raw/pager cleanup precedes every namespace/lock descriptor close.
+            deviceReadmissionHistoryStorage?.closeNative()
+            deviceReadmissionHistoryStorage = null; deviceReadmissionHistoryRead = null; deviceReadmissionHistoryClose = null
             roomDriver?.closeNative(); roomDriver=null
             receiptMembershipData?.closeNative()
-            historyStorage?.closeNative(); historyStorage=null; historyClose=null
+            historyStorage?.closeNative(); historyStorage=null; historyClose=null; checkpointHistoryClose=null
             receiptMembershipData=null; receiptMembershipDataHandle=null; receiptMembershipInstallationSettlement=null
             historyPager?.closeNative(); historyPager=null; historyPagerClose=null
             provisionerCandidate?.closeNative()

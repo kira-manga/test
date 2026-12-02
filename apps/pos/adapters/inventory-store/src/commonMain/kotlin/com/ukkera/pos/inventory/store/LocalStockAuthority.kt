@@ -226,6 +226,7 @@ public interface LocalStockRelationalAuthorityReader : LocalStockAuthorityReader
     public suspend fun currentPurchaseOrder(view: CommandReadView, orderId: DomainId): LocalStockApprovedPurchaseOrderV1?
     public suspend fun retainedItem(original: com.ukkera.pos.database.RetainedStreamedCommand, skuId: DomainId): LocalStockItemAuthority
     public suspend fun retainedWarehouse(original: com.ukkera.pos.database.RetainedStreamedCommand, warehouseId: DomainId): LocalStockWarehouseAuthority
+    public suspend fun historicalWarehouse(command: com.ukkera.pos.database.RuntimeHistoricalCommand, warehouseId: DomainId): LocalStockWarehouseAuthority? = null
     public suspend fun retainedBasis(original: com.ukkera.pos.database.RetainedStreamedCommand, basisId: DomainId): LocalStockReceivingBasis
     public suspend fun retainedSerialRegistration(original: com.ukkera.pos.database.RetainedStreamedCommand, serialId: DomainId): LocalStockSerialRegistration?
     public suspend fun retainedCountSurplus(original: com.ukkera.pos.database.RetainedStreamedCommand, basisId: DomainId): LocalCountSurplusBasis

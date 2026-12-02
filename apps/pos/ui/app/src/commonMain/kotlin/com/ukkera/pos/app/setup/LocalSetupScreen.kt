@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -78,27 +79,32 @@ public fun LocalSetupScreen(
 ) {
     val view by controller.state.collectAsState()
     val training = compositionMode == LocalSetupCompositionMode.TRAINING
+    val safeModifier = modifier.safeDrawingPadding()
     DisposableEffect(controller) { onDispose { controller.lockPresentation() } }
     if (!view.locked && view.phase == LocalSetupPhase.EMPLOYEE_ENROLLMENT) {
-        LocalSetupEmployeeEnrollmentScreen(controller, view, language, onLanguageChange, modifier, onBack)
+        LocalSetupEmployeeEnrollmentScreen(controller, view, language, onLanguageChange, safeModifier, onBack)
         return
     }
     if (!view.locked && view.phase == LocalSetupPhase.EMPLOYEE_POLICY) {
-        LocalSetupEmployeePolicyScreen(controller, view, language, onLanguageChange, modifier, onBack, employeePolicyTarget, onEmployeePolicyTargetCleared)
+        LocalSetupEmployeePolicyScreen(controller, view, language, onLanguageChange, safeModifier, onBack, employeePolicyTarget, onEmployeePolicyTargetCleared)
         return
     }
     if (!view.locked && view.phase == LocalSetupPhase.DEVICE_ADMISSION) {
-        LocalSetupDeviceAdmissionScreen(controller, view, language, onLanguageChange, modifier, onBack)
+        LocalSetupDeviceAdmissionScreen(controller, view, language, onLanguageChange, safeModifier, onBack)
+        return
+    }
+    if (!view.locked && view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING && view.retainedReadmission != null) {
+        LocalSetupRetainedReadmissionScreen(controller, view, language, onLanguageChange, safeModifier)
         return
     }
     if (!view.locked && view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING) {
-        LocalSetupFreshDevicePairingScreen(controller, view, language, onLanguageChange, modifier, onBack,
+        LocalSetupFreshDevicePairingScreen(controller, view, language, onLanguageChange, safeModifier, onBack,
             lanPermissionGranted, onRequestLanPermission)
         return
     }
     val definition = view.definitionReview
     if (!view.locked && view.phase == LocalSetupPhase.FIRST_ACCOUNT_REVIEW && definition != null) {
-        LocalSetupDefinitionReviewScreen(definition, language, modifier,
+        LocalSetupDefinitionReviewScreen(definition, language, safeModifier,
             enabled = view.work == null, onSubmit = controller::installFirstAccount,
             onLock = controller::lockPresentation, onRefresh = controller::refreshOriginalStatus,
             onLanguageChange = onLanguageChange, onBack = onBack?.let { back ->
@@ -108,7 +114,7 @@ public fun LocalSetupScreen(
     }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
+            Column(safeModifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
                 .widthIn(max = 960.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 if (onBack != null) {
                     OutlinedButton(onClick = { controller.lockPresentation(); onBack() }, modifier = Modifier.touchTarget()) {

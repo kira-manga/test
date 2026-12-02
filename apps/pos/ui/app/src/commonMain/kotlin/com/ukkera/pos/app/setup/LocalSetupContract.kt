@@ -89,6 +89,16 @@ public interface LocalSetupController {
     /** Read-only original native/protected outcome; no reapproval, renewal or redispatch. */
     public fun lookupDeviceAdmission(reviewId: DomainId) { }
     public fun closeDeviceAdmissions() { }
+    /** Confirmed old-role retirement followed only by existing original target recovery. */
+    public fun openRetainedClientReadmission() { }
+    public fun importRetainedReadmissionDocument(reviewId: DomainId, kind: LocalSetupPairingDocumentKind) { }
+    public fun respondRetainedReadmission(reviewId: DomainId) { }
+    public fun verifyRetainedReadmission(reviewId: DomainId) { }
+    public fun recoverRetainedReadmission(reviewId: DomainId) { }
+    public fun exportRetainedReadmissionPossession(reviewId: DomainId) { }
+    public fun finishRetainedReadmission(reviewId: DomainId) { }
+    /** Selects an explicit withdrawn original; capture/possession/head approval remain separate. */
+    public fun beginDeviceReadmission(deviceId: DomainId, mode: com.ukkera.pos.security.LocalDeviceReadmissionModeV1) { }
     /** Distinct physical target role. Reviewing exact inputs prepares no native key or Kit. */
     public fun chooseFreshDeviceTarget() { }
     public fun reviewFreshDeviceTarget(input: LocalSetupFreshDeviceTargetInput) { }
@@ -384,6 +394,7 @@ public data class LocalSetupView(
     public val lifecycleStopPending: Boolean = false,
     /** Master backup presentation; null until read or when the platform has no backup custody. */
     public val masterBackups: LocalSetupMasterBackupView? = null,
+    public val retainedReadmission: LocalSetupRetainedReadmissionView? = null,
 ) {
     override fun toString(): String = "LocalSetupViewV1([REDACTED])"
 }

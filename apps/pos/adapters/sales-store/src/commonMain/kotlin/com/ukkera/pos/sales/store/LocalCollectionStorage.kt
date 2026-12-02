@@ -23,12 +23,13 @@ import com.ukkera.pos.types.Revision
 internal data class LocalCollectionCut(val collection: LocalSalesRow<CollectionLock>, val order: LocalOrderCut, val cash: LocalCashCut)
 
 /** Reads money/order/custody only. Outcome recording MUST NOT depend on live inventory availability. */
-internal suspend fun readCollection(view: CommandReadView, id: DomainId): LocalCollectionCut {
+internal suspend fun readCollection(view: CommandReadView, id: DomainId,
+    verifiedPaymentStart: OperationId? = null): LocalCollectionCut {
     val row = LocalSalesStorage.required(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, id))
     val collection = SalesSnapshotCodec.decodeHistoricalCollection(row.text(),
         SalesSnapshotBinding(SalesSnapshotKind.COLLECTION, view.scope, id, row.domainRevision()))
     val order = if (collection.stockRequirements.normalized)
-        readOrderWithCollectionSource(view, collection.orderId, row)
+        readOrderWithCollectionSource(view, collection.orderId, row, verifiedPaymentStart)
     else readOrder(view, collection.orderId)
     val cash = LocalSalesStorage.cash(view, collection.cashSessionId)
     SalesSnapshotLinks.requireCollection(collection, order.order.value, cash.session.value)
@@ -124,7 +125,7 @@ internal suspend fun requireNormalizedCollectionReservation(collection: Collecti
     check((collection.saleId == null) || header.status == com.ukkera.pos.inventory.ReservationStatus.ISSUED)
 }
 
-private fun requireNormalizedCollectionBinding(collection: CollectionLock,
+internal fun requireNormalizedCollectionBinding(collection: CollectionLock,
     header: com.ukkera.pos.inventory.InventoryReservationHeader) {
     check(collection.stockRequirements.normalized && header.id == collection.reservationId &&
         header.binding == com.ukkera.pos.inventory.CollectionBinding(collection.orderId, collection.quote.revision,

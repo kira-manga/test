@@ -72,6 +72,10 @@ internal class DesktopOriginalNamespaceV2(
 
     override fun readIntent(): ByteArray? { assertContinuity(); return snapshots[INTENT]?.second?.copyOf() }
     override fun readState(): ByteArray? { assertContinuity(); return snapshots[STATE]?.second?.copyOf() }
+    override fun readStateInBracket(): ByteArray? {
+        desktopKnown(phase == Phase.OPEN)
+        return snapshots[STATE]?.second?.copyOf()
+    }
     override fun retainIntent(bytes: ByteArray) = replace(INTENT, bytes)
     override fun retainState(bytes: ByteArray) = replace(STATE, bytes)
 
@@ -197,6 +201,29 @@ internal class DesktopOriginalNamespaceV2(
         }
     }
 
+    override fun hasInactiveRollbackJournalAfterRead(pin: OriginalDatabasePin): Boolean {
+        desktopKnown(pin.use == OriginalDatabaseUse.ROLLBACK_PAGER)
+        assertOriginalDatabasePin(pin)
+        desktopKnown(files.observe(files.child(databasePath, "master.db-wal")) == null &&
+            files.observe(files.child(databasePath, "master.db-shm")) == null)
+        val path = files.child(databasePath, "master.db-journal")
+        val observed = files.observe(path) ?: return false
+        requireNotNull(directory).requireOwnedFile(observed, Long.MAX_VALUE, allowEmpty = true)
+        if (observed.size == 0L) return false
+        val file = files.openFile(path, write = false)
+        val headerMagic = ByteArray(8)
+        try {
+            desktopKnown(observed.sameFile(file.stamp()) && file.pread(headerMagic, 0L) == headerMagic.size &&
+                headerMagic.all { it == 0.toByte() } && observed.sameFile(file.stamp()) &&
+                files.observe(path)?.let(observed::sameFile) == true)
+        } finally {
+            headerMagic.fill(0)
+            try { file.close() } catch (failure: Throwable) { work.nativeClosureUnknown(); throw failure }
+        }
+        assertOriginalDatabasePin(pin)
+        return true
+    }
+
     override fun closeOriginalDatabasePin(pin: OriginalDatabasePin) {
         val retained = pins[pin] ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         try { retained.first.close() } catch (failure: Throwable) { work.nativeClosureUnknown(); throw failure }
@@ -223,11 +250,10 @@ internal class DesktopOriginalNamespaceV2(
         desktopKnown(phase == Phase.OPEN)
         environment.requireCurrent()
         val opened = requireNotNull(directory)
-        opened.assertContinuity()
+        val names = opened.assertContinuityWithNames()
         val database = requireNotNull(databaseStamp)
         desktopKnown(database.sameDirectory(files.observe(databasePath) ?: database.copy(fileId = "")) &&
             database.sameDirectory(requireNotNull(databaseHandle).stamp()))
-        val names = opened.names()
         desktopKnown(DATABASE_DIRECTORY in names && names.none { it.endsWith(DesktopLockedDirectory.PENDING) })
         val databaseNames = files.names(databasePath)
         desktopKnown(databaseNames.size <= DATABASE_NAMES.size && databaseNames.all { it in DATABASE_NAMES })

@@ -410,6 +410,13 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
     companion object { fun of(d: LocalSetupPairingDocumentView) = IpcDocument(d.kind.name, d.outcome.name, d.byteCount) }
 }
 
+@Serializable internal data class IpcReadmissionSelection(val retiredDeviceId: String, val mode: String) {
+    fun value() = com.ukkera.pos.app.setup.LocalSetupDeviceReadmissionSelection(id(retiredDeviceId),
+        com.ukkera.pos.security.LocalDeviceReadmissionModeV1.valueOf(mode))
+    companion object { fun of(s: com.ukkera.pos.app.setup.LocalSetupDeviceReadmissionSelection) =
+        IpcReadmissionSelection(s.retiredDeviceId.value, s.mode.name) }
+}
+
 @Serializable internal data class IpcPairing(val reviewId: String, val role: String, val stage: String,
     val targetInput: IpcFreshTargetInput? = null, val originalIntentId: String? = null, val originalRequestId: String? = null,
     val targetReference: IpcTargetReference? = null, val identity: String? = null, val challenge: String? = null,
@@ -418,7 +425,7 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
     val masterOriginals: List<IpcMasterOriginal> = emptyList(), val blockedRequestId: String? = null,
     val document: IpcDocument? = null, val retirement: String? = null, val retirementAttempted: Boolean = false,
     val continuationAttempted: Boolean = false, val responseCycle: Int = 0, val masterTransfer: String? = null,
-    val verifiedMaster: String? = null) {
+    val verifiedMaster: String? = null, val readmission: IpcReadmissionSelection? = null) {
     private fun b(value: String?) = value?.let { requireNotNull(DesktopSetupIpcWire.bytes(it)) }
     fun value() = LocalSetupFreshDevicePairingView(id(reviewId), LocalSetupFreshDevicePairingRole.valueOf(role),
         LocalSetupFreshDevicePairingStage.valueOf(stage), targetInput?.value(), originalIntentId?.let(::id),
@@ -427,7 +434,8 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
         nativePhase?.let { LocalDevicePairingPhase.valueOf(it) }, preparationAttempted, sdkAttempted, responseAttempted,
         proofAttempted, masterOriginals.map { it.value() }, blockedRequestId?.let(::id), document?.value(),
         b(retirement)?.let(LocalDevicePairingUnsignedRetirement::decode), retirementAttempted, continuationAttempted,
-        responseCycle, b(masterTransfer)?.let(LocalDevicePairingMasterTransfer::decode), b(verifiedMaster)?.let(LocalMasterSdkOriginal::decode))
+        responseCycle, b(masterTransfer)?.let(LocalDevicePairingMasterTransfer::decode), b(verifiedMaster)?.let(LocalMasterSdkOriginal::decode),
+        readmission?.value())
     companion object {
         private fun t(value: ByteArray?) = DesktopSetupIpcWire.text(value)
         fun of(p: LocalSetupFreshDevicePairingView) = IpcPairing(p.reviewId.value, p.role.name, p.stage.name,
@@ -436,7 +444,7 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
             t(p.possession?.copyWireBytes()), p.nativePhase?.name, p.preparationAttempted, p.sdkAttempted, p.responseAttempted,
             p.proofAttempted, p.masterOriginals.map(IpcMasterOriginal::of), p.blockedRequestId?.value, p.document?.let(IpcDocument::of),
             t(p.retirement?.copyWireBytes()), p.retirementAttempted, p.continuationAttempted, p.responseCycle,
-            t(p.masterTransfer?.copyWireBytes()), t(p.verifiedMaster?.copyWireBytes()))
+            t(p.masterTransfer?.copyWireBytes()), t(p.verifiedMaster?.copyWireBytes()), p.readmission?.let(IpcReadmissionSelection::of))
     }
 }
 

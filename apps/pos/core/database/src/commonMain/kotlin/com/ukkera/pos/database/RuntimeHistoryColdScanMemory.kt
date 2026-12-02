@@ -85,6 +85,15 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
         retained = historyAddV2(retained, bytes, RuntimeHistoryColdMemory.MAX_BYTES)
     }
 
+    /** The earlier scan reached and verified its exact target. Only its live
+     * authorization and original remain lent; traversal buffers have retired. */
+    fun retireTraversal() {
+        historyShapeV2(!closed)
+        memory.release(traversalHighWater)
+        traversalGroup = 0L
+        traversalHighWater = 0L
+    }
+
     fun close() {
         if (closed) return
         closed = true
@@ -126,6 +135,10 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
                 // Approval/serial actor-facts snapshots can copy both bounded session
                 // maps even when their capsule only names a single access issuance.
                 2L * 256 * 1024
+
+        fun earlierTargetBytes(header: RuntimeHistoryEventHeaderV2): Long =
+            VALUE_OVERHEAD + 2L * RuntimeHistoryProfileV2.MAX_HEADER_BYTES +
+                DECODED_MULTIPLIER * header.factBytes
 
         fun open(session: SelfOwnedNativeHistoryReadSession,
             memory: RuntimeHistoryColdMemory): RuntimeHistoryColdScanMemory {

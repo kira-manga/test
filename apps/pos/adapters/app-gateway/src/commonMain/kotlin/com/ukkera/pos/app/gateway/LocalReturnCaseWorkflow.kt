@@ -26,6 +26,9 @@ internal suspend fun returnCaseWorkflow(access: GatewayAccess, query: LocalWorkf
         if (ref.revision != null) invalid()
         return returnStockWorkflow(access, query, caseId, ref.id)
     }
+    if (ref?.kind == LocalRecordKind.DEPOSIT) {
+        return depositDetailWorkflow(access, query, ref.id)
+    }
     if (ref?.kind in setOf(LocalRecordKind.SALE, LocalRecordKind.RETURN_RECEIPT_PORTION) ||
         ref == null && section == LocalReturnSection.RECEIPTS) return returnReceiptWorkflow(access, query)
     if (ref != null) requireCaseReference(ref)

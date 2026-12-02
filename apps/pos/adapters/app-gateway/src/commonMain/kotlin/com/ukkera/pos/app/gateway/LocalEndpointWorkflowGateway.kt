@@ -32,6 +32,7 @@ import com.ukkera.pos.database.DeferredReason
 import com.ukkera.pos.database.LocalMasterClient
 import com.ukkera.pos.database.LocalMasterClientResultAcceptance
 import com.ukkera.pos.database.LocalMasterChangesClient
+import com.ukkera.pos.database.LocalMasterEndpoint
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.LocalMasterLanBusinessRpcKeysV1
 import com.ukkera.pos.database.LocalMasterApprovalClient
@@ -81,13 +82,30 @@ public class LocalWorkflowCredentialLease internal constructor(
     private val currentLifetime: () -> Boolean,
     private val retireOriginalSession: () -> Unit,
     private val originalSession: LocalWorkflowSessionAssociation?,
+    acquiredCurrent: AcquiredLocalWorkflowCurrent? = null,
 ) {
     public constructor(credentials: LocalGatewayCredentials, currentLifetime: () -> Boolean) :
         this(credentials, currentLifetime, {}, null)
 
     private val terminalObserved = MutableStateFlow(false)
+    private val acquired = MutableStateFlow(acquiredCurrent)
     public fun isCurrent(): Boolean = currentLifetime()
-    public fun destroy(): Unit = credentials.bearer.destroy()
+    public fun destroy() {
+        acquired.value = null
+        credentials.bearer.destroy()
+    }
+
+    internal fun hasAcquiredCurrent(endpoint: LocalMasterClient): Boolean =
+        acquired.value?.endpoint === endpoint
+
+    /** The direct endpoint was observed while acquiring this exact credential lease. Only
+     * one caller may use the observation. Actual lookup and execution still reauthenticate. */
+    internal fun takeAcquiredCurrent(endpoint: LocalMasterClient): LocalSessionViewResult.Current? {
+        val checked = acquired.value ?: return null
+        if (checked.endpoint !== endpoint || !isCurrent() ||
+            originalSession?.matches(checked.view) != true || !acquired.compareAndSet(checked, null)) return null
+        return LocalSessionViewResult.Current(checked.view)
+    }
 
     /** Denial or conflicting session metadata ends only the original installed attachment.
      * This negative signal precedes caller cancellation checks. Scoped operation refusals and
@@ -109,6 +127,11 @@ public class LocalWorkflowCredentialLease internal constructor(
 
     override fun toString(): String = "LocalWorkflowCredentialLease([REDACTED])"
 }
+
+internal class AcquiredLocalWorkflowCurrent(
+    val endpoint: LocalMasterEndpoint,
+    val view: LocalSessionView,
+)
 
 /** Immutable nonsecret association, copied before the journal snapshot destroys its tokens.
  * Policy revision and resource grants can change within the same original session. */
@@ -920,13 +943,20 @@ public class LocalEndpointWorkflowGateway(
             foodCheckWorkflow(access, query)
         } else readLocalWorkflow(access, query)
 
-    override public fun readUpdates(query: LocalWorkflowQuery): Flow<LocalWorkflowReadUpdate> = flow {
+    override public fun readUpdates(query: LocalWorkflowQuery): Flow<LocalWorkflowReadUpdate> =
+        readUpdates(query) { true }
+
+    override public fun readUpdates(query: LocalWorkflowQuery, pollingAllowed: () -> Boolean): Flow<LocalWorkflowReadUpdate> = flow {
+        // Only the cohost contends with the cashier for this on-device Master.
+        fun canPoll(): Boolean = endpoint !is LocalMasterEndpoint || pollingAllowed()
         val views = readViews ?: return@flow
         // Bounded repair polling; hints are optional and no delivery-latency promise is inferred.
         while (currentCoroutineContext().isActive) {
             delay(1_000)
+            if (!canPoll()) continue
             val update = journal.requests.withLock {
-                try { withAccess { access -> views.poll(access, query, ::readPage) } }
+                if (!canPoll()) return@withLock null
+                try { withAccess { access -> views.poll(access, query, ::readPage, ::canPoll) } }
                 catch (cancelled: CancellationException) { invalidateAfterReadFailure(); throw cancelled }
                 catch (failure: GatewayFailure) {
                     com.ukkera.pos.database.reportLocalMasterRpcReadFailure(
@@ -944,6 +974,10 @@ public class LocalEndpointWorkflowGateway(
             }
             currentCoroutineContext().ensureActive()
             update?.let { emit(it) }
+            if (update is LocalWorkflowReadUpdate.Unavailable &&
+                (update.problem == LocalServiceProblem.DENIED || update.problem == LocalServiceProblem.SESSION_ENDED)) {
+                return@flow // A new selection must use current authority and its own read cut.
+            }
         }
     }
 
@@ -1075,10 +1109,14 @@ public class LocalEndpointWorkflowGateway(
     }
 
     override public suspend fun submit(operationId: OperationId): LocalOperationResult = journal.requests.withLock {
-        operation(operationId) { access, entry ->
+        operation(operationId, useAcquiredFinalizeCurrent = true) { access, entry ->
             // Dedicated native-payment entries are lookup-only here, even if their current result is
             // absent. In particular, generic submit can NEVER replay a physical Start.
             if (entry.localAction in physicalActions && !sqlFoodOriginalApply(entry)) return@operation recover(access, entry)
+            val direct = endpoint as? LocalMasterEndpoint
+            if (direct != null && !installed.isRestricted && entry.isStagedFinalize() &&
+                direct.supportsStagedCollectionSubmission() && maySubmitStagedFinalize(access, entry))
+                return@operation submitSaved(access, entry, direct)
             // First recover the exact original identity; absence is not cancellation or new-ID
             // permission. Only the same immutable body may be continued, under fresh kernel auth.
             when (val lookup = access.lookup(entry)) {
@@ -1094,35 +1132,53 @@ public class LocalEndpointWorkflowGateway(
                             continuation.actionApproval.localPhase != LocalActionApprovalPhase.ATTACHED)
                             LocalOperationResult.Pending(pendingOriginal(continuation, false))
                         else if (!access.canContinue(continuation)) LocalOperationResult.Unresolved(operationId, LocalServiceProblem.DENIED)
-                        else if (journal.markDispatched(operationId) != JournalWrite.DURABLE) unresolved(operationId)
-                        else {
-                            access.checkCurrent()
-                            val original = continuation.request()
-                            installed.requireMutation(continuation.localAction, original)
-                            when (val reply = access.execute(continuation, original)) {
-                                is MutationReply.Recorded -> {
-                                    // Retain the committed observation even if the UI became locked while awaiting it.
-                                    if (matches(continuation, reply)) {
-                                        validateRecordedResult(continuation, reply)
-                                        rememberRecorded(continuation, StoredKernelResultV1.from(reply))
-                                    }
-                                    access.checkCurrent()
-                                    publishRecorded(access, continuation, reply)
-                                }
-                                is MutationReply.Deferred -> {
-                                    access.checkCurrent()
-                                    LocalOperationResult.Unresolved(operationId,
-                                        if (reply.operationId == operationId) problem(reply.reason) else LocalServiceProblem.UNAVAILABLE)
-                                }
-                                is MutationReply.IdentityConflict -> unresolved(operationId)
-                            }
-                        }
+                        else submitSaved(access, continuation)
                     }
                 }
                 is LookupReply.Deferred -> LocalOperationResult.Unresolved(operationId,
-                    if (lookup.operationId == operationId) problem(lookup.reason) else LocalServiceProblem.UNAVAILABLE)
+                    if (lookup.operationId == operationId) problem(lookup.reason, entry.localAction) else LocalServiceProblem.UNAVAILABLE)
                 is LookupReply.IdentityConflict -> unresolved(operationId)
             }
+        }
+    }
+
+    private fun StoredClientIntentV1.isStagedFinalize(): Boolean =
+        localAction == LocalAction.SALE_FINALIZE && localPhase == LocalPendingPhase.STAGED &&
+            actionApproval == null && recorded == null && !acknowledged
+
+    private suspend fun maySubmitStagedFinalize(access: GatewayAccess, entry: StoredClientIntentV1): Boolean =
+        try { access.canContinue(entry) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { false }
+
+    private suspend fun submitSaved(access: GatewayAccess, entry: StoredClientIntentV1,
+        direct: LocalMasterEndpoint? = null): LocalOperationResult {
+        val id = entry.operationId
+        if (journal.markDispatched(id) != JournalWrite.DURABLE) return unresolved(id)
+        access.checkCurrent()
+        val original = entry.request()
+        installed.requireMutation(entry.localAction, original)
+        val reply = if (direct == null) access.execute(entry, original) else {
+            access.requireOriginal(entry)
+            direct.submitStagedCollection(access.lease.credentials, original, entry.identity())
+        }
+        return when (reply) {
+            is MutationReply.Recorded -> {
+                if (direct != null) return publishRecorded(access, entry, reply, retryReceipt = true)
+                // Retain the committed observation even if the UI became locked while awaiting it.
+                if (matches(entry, reply)) {
+                    validateRecordedResult(entry, reply)
+                    rememberRecorded(entry, StoredKernelResultV1.from(reply))
+                }
+                access.checkCurrent()
+                publishRecorded(access, entry, reply)
+            }
+            is MutationReply.Deferred -> {
+                access.checkCurrent()
+                LocalOperationResult.Unresolved(id,
+                    if (reply.operationId == id) problem(reply.reason, entry.localAction) else LocalServiceProblem.UNAVAILABLE)
+            }
+            is MutationReply.IdentityConflict -> unresolved(id)
         }
     }
 
@@ -1207,7 +1263,7 @@ public class LocalEndpointWorkflowGateway(
             LocalOperationResult.Pending(pendingOriginal(continuation, access.canContinue(continuation)))
         } else unresolved(entry.operationId)
         is LookupReply.Deferred -> LocalOperationResult.Unresolved(entry.operationId,
-            if (lookup.operationId == entry.operationId) problem(lookup.reason) else LocalServiceProblem.UNAVAILABLE)
+            if (lookup.operationId == entry.operationId) problem(lookup.reason, entry.localAction) else LocalServiceProblem.UNAVAILABLE)
         is LookupReply.IdentityConflict -> unresolved(entry.operationId)
     }
 
@@ -1222,14 +1278,19 @@ public class LocalEndpointWorkflowGateway(
     private suspend fun reconcileApproval(access: GatewayAccess, entry: StoredClientIntentV1): StoredClientIntentV1 =
         if (entry.actionApproval == null) entry else approvalWorkflow.reconcile(access, entry)
 
-    private suspend fun publishRecorded(access: GatewayAccess, entry: StoredClientIntentV1, reply: MutationReply.Recorded): LocalOperationResult {
+    private suspend fun publishRecorded(access: GatewayAccess, entry: StoredClientIntentV1, reply: MutationReply.Recorded,
+        retryReceipt: Boolean = false): LocalOperationResult {
         if (!matches(entry, reply)) return unresolved(entry.operationId)
         validateRecordedResult(entry, reply)
         val stored = StoredKernelResultV1.from(reply)
         if (entry.recorded != null && entry.recorded != stored) return unresolved(entry.operationId)
         // A failed CLIENT receipt write cannot undo a committed master result. The durably
         // dispatched intent remains outstanding and this retired journal cannot acknowledge it.
-        rememberRecorded(entry, stored)
+        val retained = rememberRecorded(entry, stored)
+        if (retryReceipt && retained != JournalWrite.DURABLE) {
+            access.checkCurrent()
+            rememberRecorded(entry, stored)
+        }
         access.checkCurrent()
         val result = if (installed.isFoodCashFinancialOnly) foodCashFinancialRecordedUi(entry, reply)
             else if (installed.isFoodChecksOnly) foodCheckRecordedUi(entry, reply) else renderRecorded(entry, reply)
@@ -1295,7 +1356,7 @@ public class LocalEndpointWorkflowGateway(
         access.checkCurrent()
     }
 
-    private suspend fun rememberRecorded(entry: StoredClientIntentV1, result: StoredKernelResultV1) {
+    private suspend fun rememberRecorded(entry: StoredClientIntentV1, result: StoredKernelResultV1): JournalWrite {
         val retained = journal.remember(entry.operationId, result)
         // Restricted mutation result presentation/ACK requires a genuinely retained terminal result.
         // A failed receipt write leaves its original outstanding and cannot become success.
@@ -1309,16 +1370,41 @@ public class LocalEndpointWorkflowGateway(
             entry.localAction == LocalAction.PAYMENT_CLASSIFICATION_CORRECT) &&
             retained != JournalWrite.DURABLE)
             throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+        return retained
     }
 
     private fun matches(entry: StoredClientIntentV1, reply: MutationReply.Recorded): Boolean =
         reply.operationId == entry.operationId && reply.originalActorId == entry.owner.actorId
 
-    private suspend fun operation(id: OperationId, body: suspend (GatewayAccess, StoredClientIntentV1) -> LocalOperationResult): LocalOperationResult = try {
-        withAccess { access ->
-            val entry = required(journal.find(id)) ?: return@withAccess unresolved(id)
+    private suspend fun operation(id: OperationId, useAcquiredFinalizeCurrent: Boolean = false,
+        body: suspend (GatewayAccess, StoredClientIntentV1) -> LocalOperationResult): LocalOperationResult = try {
+        var selectedFinalize: StoredClientIntentV1? = null
+        val useAcquired: (suspend (LocalWorkflowCredentialLease) -> LocalSessionViewResult.Current?)? =
+            if (useAcquiredFinalizeCurrent && !installed.isRestricted) { lease ->
+                if (!lease.hasAcquiredCurrent(endpoint)) null
+                else {
+                    val read = try { journal.find(id) }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { JournalRead.Unavailable }
+                    val entry = when (read) {
+                        is JournalRead.Value -> read.value
+                        JournalRead.Unavailable -> null
+                    }
+                    if (entry != null && entry.isStagedFinalize()) {
+                        lease.takeAcquiredCurrent(endpoint)?.also { selectedFinalize = entry }
+                    } else null
+                }
+            } else null
+        withAccess(useAcquired) { access ->
+            val entry = selectedFinalize ?: required(journal.find(id)) ?: return@withAccess unresolved(id)
             access.requireOriginal(entry)
-            body(access, entry)
+            val result = body(access, entry)
+            if (selectedFinalize != null && result is LocalOperationResult.Unresolved &&
+                result.problem == LocalServiceProblem.DENIED &&
+                access.lease.observeSession(endpoint) == LocalSessionViewResult.Denied) {
+                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+            }
+            result
         }
     } catch (cancelled: CancellationException) { throw cancelled }
     catch (failure: GatewayFailure) { LocalOperationResult.Unresolved(id, failure.problem) }
@@ -1338,12 +1424,15 @@ public class LocalEndpointWorkflowGateway(
     catch (_: IllegalArgumentException) { LocalActionApprovalResult.Unavailable(id, LocalServiceProblem.STORAGE_UNCERTAIN) }
     catch (_: Exception) { LocalActionApprovalResult.Unavailable(id, LocalServiceProblem.STORAGE_UNCERTAIN) }
 
-    private suspend fun <T> withAccess(block: suspend (GatewayAccess) -> T): T {
+    private suspend fun <T> withAccess(
+        useAcquiredCurrent: (suspend (LocalWorkflowCredentialLease) -> LocalSessionViewResult.Current?)? = null,
+        block: suspend (GatewayAccess) -> T,
+    ): T {
         currentCoroutineContext().ensureActive()
         val lease = credentials.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
         try {
             if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val current = lease.observeSession(endpoint)
+            val current = useAcquiredCurrent?.invoke(lease) ?: lease.observeSession(endpoint)
             currentCoroutineContext().ensureActive()
             if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
             val view = when (current) {
@@ -1559,13 +1648,15 @@ internal fun problem(reason: ReadFailure): LocalServiceProblem = when (reason) {
     ReadFailure.WRITER_NOT_QUALIFIED -> LocalServiceProblem.UNAVAILABLE
     ReadFailure.STORAGE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
 }
-internal fun problem(reason: DeferredReason): LocalServiceProblem = when (reason) {
+internal fun problem(reason: DeferredReason, action: LocalAction? = null): LocalServiceProblem = when (reason) {
     DeferredReason.AUTHORIZATION_DENIED, DeferredReason.WRONG_SCOPE -> LocalServiceProblem.DENIED
     DeferredReason.UNKNOWN_COMMAND -> LocalServiceProblem.NOT_IMPLEMENTED
     DeferredReason.MALFORMED_REQUEST -> LocalServiceProblem.INVALID_INPUT
     DeferredReason.SERVICE_BUSY -> LocalServiceProblem.RETRY_LATER
     DeferredReason.WRITER_NOT_QUALIFIED, DeferredReason.HISTORY_INCOMPLETE, DeferredReason.RESOURCE_RECONCILIATION_REQUIRED,
     DeferredReason.RESERVED_OPERATION_NOT_RECORDED, DeferredReason.PRECONDITION_EXPIRED,
-    DeferredReason.PHYSICAL_RECORDING_HELD, DeferredReason.CURRENT_SOURCE_UNAVAILABLE -> LocalServiceProblem.UNAVAILABLE
+    DeferredReason.PHYSICAL_RECORDING_HELD -> LocalServiceProblem.UNAVAILABLE
+    DeferredReason.CURRENT_SOURCE_UNAVAILABLE -> if (action == LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE)
+        LocalServiceProblem.PURCHASING_MATCH_SOURCE_UNAVAILABLE else LocalServiceProblem.UNAVAILABLE
     DeferredReason.STORAGE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
 }

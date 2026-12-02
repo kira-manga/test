@@ -51,6 +51,16 @@ internal class FinancialLegacyOriginalProgram(
         for (entry in page.entries) check(claim(entry.key) == entry.ownerId)
         return page
     }
+    override suspend fun forEachIndexedReceiptEvent(saleId: DomainId, consume: suspend (StoredAggregate) -> Unit): Boolean {
+        val events = sources.receiptEventSources(saleId) ?: return false
+        for (event in events) {
+            proof.charge(event.row.payload.size.toLong() + 512L)
+            proof.requireOriginal(event.original)
+            consume(event.row)
+        }
+        return true
+    }
+
     override suspend fun forEachAggregate(kind: String, consume: suspend (StoredAggregate) -> Unit) {
         var cursor: DomainId? = null
         do {

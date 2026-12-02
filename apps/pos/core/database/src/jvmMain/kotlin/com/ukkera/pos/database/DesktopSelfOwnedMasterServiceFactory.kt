@@ -48,6 +48,47 @@ public class DesktopSelfOwnedMasterServiceFactory(
         AndroidSelfOwnedMasterService.fromOriginalContext(owner, context, handlers, reads, physical,
             nativeOriginalImports, stockProjection, historyProducer)
 
+    internal suspend fun fromSettledCheckpointRetailCashierPreview(context: SelfOwnedLocalSecurityContext,
+        handlers: List<MasterCommandHandler>, reads: List<MasterReadHandler>,
+        physical: PhysicalRecordingExecutionGate, nativeOriginalImports: List<NativeOriginalImportInterpreter>,
+        stockProjection: StockCanonicalProjectionV2, historyProducer: RuntimeHistoryBusinessProducer,
+        nativeDeadlineArchive: RuntimeNativeDeadlineArchiveProfileV1? = null,
+    ): AndroidSelfOwnedMasterOpenResult = AndroidSelfOwnedMasterService.fromSettledCheckpointRetailCashierPreview(
+        owner, context, handlers, reads, physical, nativeOriginalImports, stockProjection, historyProducer,
+        nativeDeadlineArchive)
+
+    /** Held real-fixture timed native deadline archive qualification; never public startup. */
+    internal suspend fun fromOriginalContextDeadlineArchiveQualification(context: SelfOwnedLocalSecurityContext,
+        handlers: List<MasterCommandHandler>, reads: List<MasterReadHandler>,
+        physical: PhysicalRecordingExecutionGate, nativeOriginalImports: List<NativeOriginalImportInterpreter>,
+        stockProjection: StockCanonicalProjectionV2, historyProducer: RuntimeHistoryBusinessProducer,
+        nativeDeadlineArchive: RuntimeNativeDeadlineArchiveProfileV1,
+    ): AndroidSelfOwnedMasterOpenResult = AndroidSelfOwnedMasterService.fromOriginalContextDeadlineArchiveQualification(
+        owner, context, handlers, reads, physical, nativeOriginalImports, stockProjection, historyProducer,
+        nativeDeadlineArchive)
+
+    /** Held real-fixture issue-cut qualification only (SETTLED_WRITER_CUT_HELD); never public startup. */
+    internal suspend fun fromOriginalContextIssueCutQualification(context: SelfOwnedLocalSecurityContext,
+        handlers: List<MasterCommandHandler>, reads: List<MasterReadHandler>,
+        physical: PhysicalRecordingExecutionGate, nativeOriginalImports: List<NativeOriginalImportInterpreter>,
+        stockProjection: StockCanonicalProjectionV2, historyProducer: RuntimeHistoryBusinessProducer,
+        retailReturnEntitlementWitness: RetailReturnEntitlementWitnessProfile = RetailReturnEntitlementWitnessProfile.NONE,
+        retailReturnEntitlementReplay: RetailReturnEntitlementReplayProfile = RetailReturnEntitlementReplayProfile.FULL_WALK,
+    ): AndroidSelfOwnedMasterOpenResult = AndroidSelfOwnedMasterService.fromOriginalContextIssueCutQualification(
+        owner, context, handlers, reads, physical, nativeOriginalImports, stockProjection, historyProducer,
+        retailReturnEntitlementWitness, retailReturnEntitlementReplay)
+
+    /** Held real-fixture issue-cut qualification of the settled cashier reopen; never public startup. */
+    internal suspend fun fromSettledCheckpointRetailCashierIssueCutQualification(context: SelfOwnedLocalSecurityContext,
+        handlers: List<MasterCommandHandler>, reads: List<MasterReadHandler>,
+        physical: PhysicalRecordingExecutionGate, nativeOriginalImports: List<NativeOriginalImportInterpreter>,
+        stockProjection: StockCanonicalProjectionV2, historyProducer: RuntimeHistoryBusinessProducer,
+        retailReturnEntitlementWitness: RetailReturnEntitlementWitnessProfile = RetailReturnEntitlementWitnessProfile.NONE,
+        retailReturnEntitlementReplay: RetailReturnEntitlementReplayProfile = RetailReturnEntitlementReplayProfile.FULL_WALK,
+    ): AndroidSelfOwnedMasterOpenResult = AndroidSelfOwnedMasterService.fromSettledCheckpointRetailCashierIssueCutQualification(
+        owner, context, handlers, reads, physical, nativeOriginalImports, stockProjection, historyProducer,
+        retailReturnEntitlementWitness, retailReturnEntitlementReplay)
+
     /** Receipt-only original attach through the same shared owner as Android. */
     public suspend fun attachOriginalReceipt(context: SelfOwnedLocalSecurityContext): LocalMasterInstallationReceiptOpenResult =
         OriginalInstallationReceiptOwnerCore.attachOriginal(owner.platform.nativeOwner, context)

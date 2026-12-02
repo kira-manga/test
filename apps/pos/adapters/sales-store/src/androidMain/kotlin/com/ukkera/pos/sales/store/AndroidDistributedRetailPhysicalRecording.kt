@@ -67,13 +67,15 @@ public object AndroidDistributedRetailPhysicalRecording {
             val binding = LocalPhysicalCatalogueBinding(original.scope, id("installation"), original.deviceId,
                 id("catalogue"), LocalPhysicalSpoolRole.CLIENT, id("key"))
             val enroll = action == DistributedPhysicalNativeAction.ENROLL_ORIGINAL
-            val namespace = DistributedAndroidPhysicalNamespace(application, binding, composition, original.protection, enroll)
+            val nativeComposition = composition.forDistributedKeys()
+            val namespace = DistributedAndroidPhysicalNamespace(application, binding, nativeComposition,
+                composition.keyAliasPrefix, original.protection, enroll)
             val retained = DistributedPhysicalClientNativeAcquisitions.retain(binding) {
                 DistributedPhysicalClientNativeAcquisition(original, rpc, actorId, actorIntentJournalId, binding,
                     action, purpose, LocalPhysicalSpoolStorageProfileV1.ANDROID_API30_APP_PRIVATE_FALLOCATE_V1,
                     qualification, namespace) {
-                    if (enroll) AndroidPreallocatedPhysicalJournal.createCatalogue(application, binding, namespace.keySecurity, composition)
-                    else AndroidPreallocatedPhysicalJournal.openCatalogue(application, binding, namespace.keySecurity, composition)
+                    if (enroll) AndroidPreallocatedPhysicalJournal.createCatalogue(application, binding, namespace.keySecurity, nativeComposition)
+                    else AndroidPreallocatedPhysicalJournal.openCatalogue(application, binding, namespace.keySecurity, nativeComposition)
                 }
             } ?: return null
             transferred = true
@@ -93,13 +95,14 @@ public object AndroidDistributedRetailPhysicalRecording {
         val binding = LocalPhysicalCatalogueBinding(original.peer.scope, id("installation"), original.peer.deviceId,
             id("catalogue"), LocalPhysicalSpoolRole.MASTER, id("key"))
         val enroll = action == DistributedPhysicalNativeAction.ENROLL_ORIGINAL
-        val namespace = DistributedAndroidPhysicalNamespace(application, binding, composition,
-            original.material.protection, enroll)
+        val nativeComposition = composition.forDistributedKeys()
+        val namespace = DistributedAndroidPhysicalNamespace(application, binding, nativeComposition,
+            composition.keyAliasPrefix, original.material.protection, enroll)
         return DistributedPhysicalMasterNativeAcquisitions.retain(binding) {
             DistributedPhysicalMasterNativeAcquisition(original, registeredOwner, binding,
                 LocalPhysicalSpoolStorageProfileV1.ANDROID_API30_APP_PRIVATE_FALLOCATE_V1, enroll, namespace) {
-                if (enroll) AndroidPreallocatedPhysicalJournal.createCatalogue(application, binding, namespace.keySecurity, composition)
-                else AndroidPreallocatedPhysicalJournal.openCatalogue(application, binding, namespace.keySecurity, composition)
+                if (enroll) AndroidPreallocatedPhysicalJournal.createCatalogue(application, binding, namespace.keySecurity, nativeComposition)
+                else AndroidPreallocatedPhysicalJournal.openCatalogue(application, binding, namespace.keySecurity, nativeComposition)
             }
         }
     }
@@ -114,6 +117,7 @@ private class DistributedAndroidPhysicalNamespace(
     private val application: Application,
     private val binding: LocalPhysicalCatalogueBinding,
     private val composition: AndroidPhysicalCompositionNamespaceV1,
+    private val originalAliasPrefix: String,
     private val protection: SelfOwnedKeyProtectionV1,
     private val enroll: Boolean,
 ) : OriginalPhysicalNativeNamespace {
@@ -133,6 +137,12 @@ private class DistributedAndroidPhysicalNamespace(
     override fun prepare() {
         check(!prepared && !closing)
         requireCurrent()
+        val actualStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        store = actualStore
+        // An old distributed alias in the original namespace is retained evidence.
+        // Refuse before any directory or key mutation; never replace its ciphertext/key.
+        val oldPrefix = "$originalAliasPrefix/${binding.installationId.value}/storage/"
+        check(actualStore.aliases().asSequence().none { it.startsWith(oldPrefix) })
         val actualData = application.dataDir.canonicalFile
         data = actualData
         hold(actualData, OriginalPhysicalDirectoryRole.APP_DATA)
@@ -155,8 +165,6 @@ private class DistributedAndroidPhysicalNamespace(
         requireEntries(catalogue, setOf(binding.role.name.lowercase()))
         requireEntries(role, leaves.toSet())
         if (enroll) leaves.forEach { requireEntries(File(role, it), emptySet()) }
-        val actualStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        store = actualStore
         val aliases = actualStore.aliases().toList().filter { it.startsWith(prefix) }.sorted()
         if (enroll) {
             check(aliases.isEmpty())

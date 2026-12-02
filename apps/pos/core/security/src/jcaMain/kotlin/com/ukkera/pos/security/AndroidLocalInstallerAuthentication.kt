@@ -16,6 +16,7 @@ internal class AndroidLocalInstallerAuthentication(
     private val headIssuance: AndroidLocalCompanyIssuanceGate? = null,
 ) {
     private val originalAllocationPreparation = AtomicReference<OriginalAllocationPreparation?>(null)
+    private val headCredentialPreparation = AtomicReference<HeadCredentialPreparation?>(null)
 
     fun createFoundingInstaller(secret: CharArray): LocalProvisionerInstallerV1 =
         withFoundingInstaller(secret) { original, salt, verifier ->
@@ -305,11 +306,22 @@ internal class AndroidLocalInstallerAuthentication(
         } finally { salt.fill(0); verifier.fill(0) }
     }
 
-    /** Same concrete derivation owner; independent pepper, binding, bucket and purpose grant. */
+    /** The company-policy surface can still complete within one native invocation. */
     fun authenticateHeadAction(purpose: LocalCompanyHeadPurposeV1, originalActionId: DomainId,
         actionDigest: PayloadDigest, login: String, secret: CharArray, actionDeadline: Long): HeadApproval {
-        requireHeadIssuance(purpose)
         if (!selfOwnedPasswordInput(secret)) selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
+        val reserved = reserveHeadCredential(purpose, originalActionId, actionDigest, login, actionDeadline)
+        try {
+            val derived = deriveHeadCredential(reserved, secret)
+            try { return completeHeadCredential(derived) } finally { derived.discard() }
+        } finally { reserved.discard() }
+    }
+
+    /** A verified reservation counts as a failure until the same attempt is completed. */
+    fun reserveHeadCredential(purpose: LocalCompanyHeadPurposeV1, originalActionId: DomainId,
+        actionDigest: PayloadDigest, login: String, actionDeadline: Long): ReservedHeadCredential {
+        if (headCredentialPreparation.get() != null) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
+        requireHeadIssuance(purpose)
         try { selfOwnedLogin(login) } catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT) }
         environment.requireCurrent()
         if (work.clock() >= actionDeadline) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
@@ -335,32 +347,101 @@ internal class AndroidLocalInstallerAuthentication(
         state = registry.retainCompanyState(state.next(head = reserved), keys)
         account = state.head
         if (account.reservationId != reservation) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        val salt = account.salt.copyBytes(); val expected = account.verifier.copyBytes()
-        val actual = try { deriveHead(secret, original, account.credentialRevision, salt) }
-        catch (failure: Throwable) { salt.fill(0); expected.fill(0); throw failure }
-        val matched = try { AndroidP256Primitives.same(expected, actual) && login == account.login }
-        finally { salt.fill(0); expected.fill(0); actual.fill(0) }
-        environment.requireCurrent(); requireHeadIssuance(purpose)
+        val prepared = ReservedHeadCredential(this, original, purpose, originalActionId,
+            actionDigest, login, actionDeadline, account, state.original.revision)
+        if (!headCredentialPreparation.compareAndSet(null, prepared)) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
+        return prepared
+    }
+
+    /** Read-only credential work. Its result cannot sign or authorize anything. */
+    fun deriveHeadCredential(reserved: ReservedHeadCredential, secret: CharArray): DerivedHeadCredential {
+        if (!selfOwnedPasswordInput(secret)) selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
+        if (headCredentialPreparation.get() !== reserved) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         val current = registry.readCompanyState(keys) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        val checked = current.head
-        requireHeadPurpose(checked, purpose)
-        if (checked.headAuthorityId != account.headAuthorityId || checked.headEnrollmentId != account.headEnrollmentId ||
-            checked.accountRevision != account.accountRevision || checked.credentialRevision != account.credentialRevision ||
-            checked.purposeRevision(purpose) != account.purposeRevision(purpose) || checked.salt != account.salt ||
-            checked.verifier != account.verifier || checked.reservationId != reservation || checked.throttleBoot != environment.bootCount) {
+        val account = requireReservedHeadCredential(reserved, current)
+        val salt = account.salt.copyBytes()
+        val expected = try { account.verifier.copyBytes() } catch (failure: Throwable) { salt.fill(0); throw failure }
+        val actual = try { deriveHead(secret, reserved.original, account.credentialRevision, salt) }
+        catch (failure: Throwable) { salt.fill(0); expected.fill(0); throw failure }
+        val matched = try { AndroidP256Primitives.same(expected, actual) && reserved.login == account.login }
+        finally { salt.fill(0); expected.fill(0); actual.fill(0) }
+        environment.requireCurrent()
+        requireHeadIssuance(reserved.purpose)
+        if (work.clock() >= reserved.actionDeadline) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val derived = DerivedHeadCredential(reserved, matched)
+        if (!headCredentialPreparation.compareAndSet(reserved, derived)) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        }
+        return derived
+    }
+
+    /** Only the final admitted worker can consume the credential result and mint an approval. */
+    fun completeHeadCredential(derived: DerivedHeadCredential): HeadApproval {
+        if (!headCredentialPreparation.compareAndSet(derived, null)) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val reserved = derived.reservation
+        val retained = registry.updateCompanyState(keys) { current ->
+            val checked = requireReservedHeadCredential(reserved, current)
+            val completed = if (derived.matched) checked.copy(failedAttempts = 0, reservationId = null, cooldownMillis = 0L,
+                nextAllowedElapsedMillis = work.clock()) else checked.copy(reservationId = null,
+                nextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(work.clock(), checked.cooldownMillis))
+            current.next(head = completed)
+        }
+        if (!derived.matched) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+        work.requireActive()
+        requireHeadIssuance(reserved.purpose)
+        val expires = minOf(reserved.actionDeadline, work.currentDeadlineMillis())
+        if (work.clock() >= expires) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val original = reserved.original
+        val account = retained.head
+        return HeadApproval(this, reserved.purpose, reserved.originalActionId, reserved.actionDigest,
+            original.original.rootId, original.headAuthorityId, original.headEnrollmentId, account.accountRevision,
+            account.credentialRevision, account.purposeRevision(reserved.purpose),
+            original.key(headKeyRole(reserved.purpose)).keyRevision, environment.bootCount, expires,
+            reserved.actionDeadline, retained.original.revision)
+    }
+
+    private fun requireReservedHeadCredential(reserved: ReservedHeadCredential,
+        state: LocalCompanyAuthorityStateV1): LocalCompanyHeadAccountV1 {
+        environment.requireCurrent()
+        requireHeadIssuance(reserved.purpose)
+        if (registry.companyBootstrapRecord() !== reserved.original || work.clock() >= reserved.actionDeadline ||
+            state.original.revision < reserved.retainedRevision) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        }
+        val checked = state.head
+        requireHeadPurpose(checked, reserved.purpose)
+        if (checked != reserved.account || checked.reservationId == null || checked.throttleBoot != environment.bootCount) {
             selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
         }
-        val completed = if (matched) checked.copy(failedAttempts = 0, reservationId = null, cooldownMillis = 0L,
-            nextAllowedElapsedMillis = work.clock()) else checked.copy(reservationId = null,
-            nextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(work.clock(), checked.cooldownMillis))
-        val retained = registry.retainCompanyState(current.next(head = completed), keys)
-        if (!matched) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
-        work.requireActive(); requireHeadIssuance(purpose)
-        val expires = minOf(actionDeadline, work.currentDeadlineMillis())
-        if (work.clock() >= expires) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
-        return HeadApproval(this, purpose, originalActionId, actionDigest, original.original.rootId, original.headAuthorityId,
-            original.headEnrollmentId, account.accountRevision, account.credentialRevision, account.purposeRevision(purpose),
-            original.key(headKeyRole(purpose)).keyRevision, environment.bootCount, expires, retained.original.revision)
+        return checked
+    }
+
+    internal sealed interface HeadCredentialPreparation {
+        fun discard()
+    }
+
+    internal class ReservedHeadCredential(
+        private val owner: AndroidLocalInstallerAuthentication,
+        val original: LocalCompanyAuthorityBootstrapV1,
+        val purpose: LocalCompanyHeadPurposeV1,
+        val originalActionId: DomainId,
+        val actionDigest: PayloadDigest,
+        val login: String,
+        val actionDeadline: Long,
+        val account: LocalCompanyHeadAccountV1,
+        val retainedRevision: Long,
+    ) : HeadCredentialPreparation {
+        override fun discard() { owner.headCredentialPreparation.compareAndSet(this, null) }
+        override fun toString(): String = "ReservedHeadCredential([REDACTED])"
+
+        fun discardDerived(derived: DerivedHeadCredential) {
+            owner.headCredentialPreparation.compareAndSet(derived, null)
+        }
+    }
+
+    internal class DerivedHeadCredential(val reservation: ReservedHeadCredential, val matched: Boolean) : HeadCredentialPreparation {
+        override fun discard() = reservation.discardDerived(this)
+        override fun toString(): String = "DerivedHeadCredential([REDACTED])"
     }
 
     /** Explicit new business ceremony: authenticate the named head, without borrowing either V1 purpose. */
@@ -648,9 +729,14 @@ internal class AndroidLocalInstallerAuthentication(
         val failures = localNativeCredentialNextFailureCount(account.failedAttempts)
         val delay = localNativeCredentialFailureDelayMillis(failures)
         val reservation = AndroidP256Primitives.newId()
-        state = registry.retainCompanyState(state.next(head = account.copy(failedAttempts = failures,
-            reservationId = reservation, throttleBoot = environment.bootCount, cooldownMillis = delay,
-            nextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(work.clock(), delay))), keys)
+        state = registry.updateCompanyState(keys) { before ->
+            requireDevicePairingConsent(record, before)
+            val currentHead = before.head
+            if (currentHead != account) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+            before.next(head = currentHead.copy(failedAttempts = failures,
+                reservationId = reservation, throttleBoot = environment.bootCount, cooldownMillis = delay,
+                nextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(work.clock(), delay)))
+        }
         account = state.head
         requireDevicePairingConsent(record, state)
         if (account.reservationId != reservation) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
@@ -660,21 +746,22 @@ internal class AndroidLocalInstallerAuthentication(
         val matched = try { AndroidP256Primitives.same(expected, actual) && login == account.login }
         finally { salt.fill(0); expected.fill(0); actual.fill(0) }
         environment.requireCurrent(); requireHeadIssuance(null)
-        val current = registry.readCompanyState(keys) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        requireDevicePairingConsent(record, current)
-        val checked = current.head
-        if (!checked.enabled || checked.headAuthorityId != account.headAuthorityId || checked.headEnrollmentId != account.headEnrollmentId ||
-            checked.accountRevision != account.accountRevision || checked.credentialRevision != account.credentialRevision ||
-            checked.salt != account.salt || checked.verifier != account.verifier || checked.reservationId != reservation ||
-            checked.throttleBoot != environment.bootCount) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
-        val completed = if (matched) checked.copy(failedAttempts = 0, reservationId = null, cooldownMillis = 0L,
-            nextAllowedElapsedMillis = work.clock()) else checked.copy(reservationId = null,
-            nextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(work.clock(), checked.cooldownMillis))
-        val retained = registry.retainCompanyState(current.next(head = completed), keys)
+        val retained = registry.updateCompanyState(keys) { current ->
+            requireDevicePairingConsent(record, current)
+            val checked = current.head
+            if (!checked.enabled || checked.headAuthorityId != account.headAuthorityId || checked.headEnrollmentId != account.headEnrollmentId ||
+                checked.accountRevision != account.accountRevision || checked.credentialRevision != account.credentialRevision ||
+                checked.salt != account.salt || checked.verifier != account.verifier || checked.reservationId != reservation ||
+                checked.throttleBoot != environment.bootCount) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+            val completed = if (matched) checked.copy(failedAttempts = 0, reservationId = null, cooldownMillis = 0L,
+                nextAllowedElapsedMillis = work.clock()) else checked.copy(reservationId = null,
+                nextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(work.clock(), checked.cooldownMillis))
+            current.next(head = completed)
+        }
         if (!matched) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
         work.requireActive(); requireHeadIssuance(null); requireDevicePairingConsent(record, retained)
         val consent = requireNotNull(record.consent)
-        val expires = minOf(consent.deadlineElapsedMillis, work.currentDeadlineMillis())
+        val expires = consent.deadlineElapsedMillis
         if (work.clock() >= expires) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         return DevicePairingHeadApproval(this, record.body, requireNotNull(record.possession), consent,
             consent.actionDigest, original.original.rootId, original.headAuthorityId, original.headEnrollmentId,
@@ -809,6 +896,7 @@ internal class AndroidLocalInstallerAuthentication(
         internal val keyRevision: Long,
         internal val boot: Int,
         internal val expires: Long,
+        internal val actionDeadline: Long,
         internal val retainedRevision: Long,
     ) {
         private var installationAttemptId: DomainId? = null
@@ -830,7 +918,8 @@ internal class AndroidLocalInstallerAuthentication(
             approval.headAuthorityId != original.headAuthorityId || approval.headEnrollmentId != original.headEnrollmentId ||
             approval.accountRevision != account.accountRevision || approval.credentialRevision != account.credentialRevision ||
             approval.purposeRevision != account.purposeRevision(purpose) || approval.keyRevision != original.key(headKeyRole(purpose)).keyRevision ||
-            approval.boot != environment.bootCount || work.clock() >= approval.expires || state.original.revision < approval.retainedRevision ||
+            approval.boot != environment.bootCount || approval.expires > approval.actionDeadline ||
+            work.clock() >= approval.expires || state.original.revision < approval.retainedRevision ||
             account.reservationId != null || account.failedAttempts != 0) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
         requireHeadPurpose(account, purpose); work.requireActive(); requireHeadIssuance(purpose)
     }

@@ -98,11 +98,15 @@ public class DesktopClientTargetHandle internal constructor(private val target: 
     LocalOriginalPairingTarget {
     override val compositionProfile: LocalCompositionSdkProfileV1 get() = target.compositionProfile
     public fun original(): LocalDevicePairingTargetReference = target.original()
+    public fun recoverApprovedReference(originalPairingActionId: DomainId): LocalDevicePairingTargetReference =
+        target.recoverApprovedReference(originalPairingActionId)
     public fun descriptor(): LocalDevicePairingTargetDescriptor = target.descriptor()
     public fun acquireSdkIdentity(appId: dev.p2pkit.core.AppId, deviceName: String): LocalDevicePairingSdkIdentityV2 =
         target.acquireSdkIdentity(appId, deviceName)
     public fun recoverSdkIdentity(): LocalDevicePairingSdkIdentityV2 = target.recoverSdkIdentity()
     public fun respond(challenge: LocalDevicePairingChallenge): LocalDevicePairingPossession = target.respond(challenge)
+    public fun respondReadmission(challenge: LocalDevicePairingChallenge): LocalDevicePairingPossession = target.respondReadmission(challenge)
+    public fun recoverChallenge(originalPairingActionId: DomainId): LocalDevicePairingChallenge = target.recoverChallenge(originalPairingActionId)
     public fun recoverPossession(originalPairingActionId: DomainId): LocalDevicePairingPossession =
         target.recoverPossession(originalPairingActionId)
     public fun importApprovedMaster(transfer: LocalDevicePairingMasterTransfer): LocalDevicePairingApprovedMaster {

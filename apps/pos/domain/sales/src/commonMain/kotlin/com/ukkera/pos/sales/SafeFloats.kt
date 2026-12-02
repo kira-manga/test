@@ -102,6 +102,29 @@ public object SafeFloats {
     ): SalesTransition<SafeFloatWithLedger> {
         requireRevision(ledger.revision, expectedLedgerRevision)
         val actor = authorize(command, "cash.transfer", safe.scope, safe.custodyId, expectedLedgerRevision, amount.requirePositive())
+        val value = issuedValue(safe, safeReceived, ledger, session, floatId, amount, evidence, actor)
+        return SalesTransition(command, value,
+            listOf(SalesVersionCheck(SalesAggregate.SAFE_CUSTODY, safe.custodyId, safe.revision),
+                SalesVersionCheck(SalesAggregate.SAFE_FLOAT_LEDGER, safe.custodyId, expectedLedgerRevision),
+                cashVersion(session)),
+            listOf(SalesUniqueCheck(SalesUniqueKind.SAFE_FLOAT, floatId), SalesUniqueCheck(SalesUniqueKind.CASH_SOURCE, floatId)),
+            listOf(SafeFloatIssued(value.float, value.ledger)))
+    }
+
+    /** Inert original calculation only. The owning native history program must separately
+     * prove original authorization, complete BEFORE sources, claims and exact literal effects.
+     * This returns no SalesCommand, grant, transition or current mutation capability. */
+    public fun originalIssueValue(safe: SafeCustodyReadSet, safeReceived: Money, ledger: SafeFloatLedger,
+        expectedLedgerRevision: Revision, session: CashSession, floatId: DomainId, amount: Money,
+        evidence: CashierEvidence, actorId: DomainId): SafeFloatWithLedger {
+        requireRevision(ledger.revision, expectedLedgerRevision)
+        amount.requirePositive()
+        return issuedValue(safe, safeReceived, ledger, session, floatId, amount, evidence, actorId)
+    }
+
+    private fun issuedValue(safe: SafeCustodyReadSet, safeReceived: Money, ledger: SafeFloatLedger,
+        session: CashSession, floatId: DomainId, amount: Money, evidence: CashierEvidence,
+        actor: DomainId): SafeFloatWithLedger {
         requireSales(actor == safe.custodianId, SalesRule.OWNER_REQUIRED)
         evidence.requireActor(actor)
         requireSales(ledger.scope == safe.scope && ledger.safeId == safe.custodyId && session.scope == safe.scope, SalesRule.WRONG_BRANCH)
@@ -113,12 +136,7 @@ public object SafeFloats {
         val float = SafeFloat(floatId, safe.scope, Revision(0), safe.custodyId, actor, session.id, session.drawerId,
             session.custodianId, amount, evidence, SafeFloatStatus.AWAITING_RECEIPT)
         val after = ledger.copy(revision = ledger.revision.next(), issued = ledger.issued + amount)
-        return SalesTransition(command, SafeFloatWithLedger(float, after),
-            listOf(SalesVersionCheck(SalesAggregate.SAFE_CUSTODY, safe.custodyId, safe.revision),
-                SalesVersionCheck(SalesAggregate.SAFE_FLOAT_LEDGER, safe.custodyId, expectedLedgerRevision),
-                cashVersion(session)),
-            listOf(SalesUniqueCheck(SalesUniqueKind.SAFE_FLOAT, floatId), SalesUniqueCheck(SalesUniqueKind.CASH_SOURCE, floatId)),
-            listOf(SafeFloatIssued(float, after)))
+        return SafeFloatWithLedger(float, after)
     }
 
     /** The receiving custodian counts the float into the drawer; an unequal count is refused. */
@@ -161,6 +179,15 @@ public object SafeFloats {
         return SafeFloatWithSession(afterFloat, afterSession)
     }
 
+    /** Same original value calculation as receive, without recreating authorization. */
+    public fun originalReceiveValue(float: SafeFloat, expectedFloatRevision: Revision,
+        session: CashSession, expectedSessionRevision: Revision, counted: CountedCash,
+        actorId: DomainId): SafeFloatWithSession {
+        requireRevision(float.revision, expectedFloatRevision)
+        requireRevision(session.revision, expectedSessionRevision)
+        return receivedValue(float, session, actorId, counted)
+    }
+
     private fun movementOf(command: SalesCommand, session: CashSession, float: SafeFloat, counted: CountedCash): CashMovement =
         CashMovement(float.id, command.operationId, session.id, session.custodianId, CashMovementKind.SAFE_FLOAT_RECEIPT,
             float.amount, float.amount.zero(), float.amount.zero(), counted.evidence, null)
@@ -178,6 +205,24 @@ public object SafeFloats {
         requireRevision(float.revision, expectedFloatRevision)
         requireRevision(ledger.revision, expectedLedgerRevision)
         val actor = authorize(command, "cash.transfer", float.scope, float.id, expectedFloatRevision, float.amount)
+        val value = recalledValue(float, ledger, evidence, reason, actor)
+        return SalesTransition(command, value,
+            listOf(SalesVersionCheck(SalesAggregate.SAFE_FLOAT, float.id, expectedFloatRevision),
+                SalesVersionCheck(SalesAggregate.SAFE_FLOAT_LEDGER, float.safeId, expectedLedgerRevision)),
+            emptyList(), listOf(SafeFloatChanged(value.float), SafeFloatLedgerChanged(value.ledger)))
+    }
+
+    /** Same original value calculation as recall, without a restored session or grant. */
+    public fun originalRecallValue(float: SafeFloat, expectedFloatRevision: Revision,
+        ledger: SafeFloatLedger, expectedLedgerRevision: Revision, evidence: CashierEvidence,
+        reason: String, actorId: DomainId): SafeFloatWithLedger {
+        requireRevision(float.revision, expectedFloatRevision)
+        requireRevision(ledger.revision, expectedLedgerRevision)
+        return recalledValue(float, ledger, evidence, reason, actorId)
+    }
+
+    private fun recalledValue(float: SafeFloat, ledger: SafeFloatLedger, evidence: CashierEvidence,
+        reason: String, actor: DomainId): SafeFloatWithLedger {
         requireSales(actor == float.safeCustodianId, SalesRule.OWNER_REQUIRED)
         evidence.requireActor(actor)
         requireReason(reason)
@@ -189,9 +234,6 @@ public object SafeFloats {
             float.sessionId, float.drawerId, float.receivingCustodianId, float.amount, float.issueEvidence,
             SafeFloatStatus.RECALLED, null, evidence, reason)
         val afterLedger = ledger.copy(revision = ledger.revision.next(), recalled = ledger.recalled + float.amount)
-        return SalesTransition(command, SafeFloatWithLedger(afterFloat, afterLedger),
-            listOf(SalesVersionCheck(SalesAggregate.SAFE_FLOAT, float.id, expectedFloatRevision),
-                SalesVersionCheck(SalesAggregate.SAFE_FLOAT_LEDGER, float.safeId, expectedLedgerRevision)),
-            emptyList(), listOf(SafeFloatChanged(afterFloat), SafeFloatLedgerChanged(afterLedger)))
+        return SafeFloatWithLedger(afterFloat, afterLedger)
     }
 }

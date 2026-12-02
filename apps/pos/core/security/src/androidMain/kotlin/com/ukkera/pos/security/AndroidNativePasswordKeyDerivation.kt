@@ -1,6 +1,5 @@
 package com.ukkera.pos.security
 
-import android.os.Build
 import java.security.Provider
 import javax.crypto.SecretKeyFactory
 import org.bouncycastle.jcajce.provider.symmetric.PBEPBKDF2
@@ -9,25 +8,24 @@ import org.bouncycastle.jcajce.provider.symmetric.PBEPBKDF2
 internal object AndroidNativePasswordKeyDerivation {
     private const val ALGORITHM: String = "PBKDF2WithHmacSHA256"
 
-    fun secretKeyFactory(): SecretKeyFactory =
-        if (Build.VERSION.SDK_INT >= 26) SecretKeyFactory.getInstance(ALGORITHM)
-        else LegacyPasswordKeyFactory()
+    fun secretKeyFactory(): SecretKeyFactory = PasswordKeyFactory()
 
     /**
-     * Use the same official UTF-8/SHA256 SPI as the former private BC provider, without
-     * constructing the full provider or registering its unrelated algorithms.
-     * Each call owns a fresh factory/SPI; the descriptor is never installed globally.
+     * The bundled implementation reuses the keyed SHA-256 state across PBKDF2 rounds.
+     * Android's platform implementation can cross into its native digest repeatedly for
+     * each round. Keep the UTF-8 input and work factor used by previously saved verifiers.
+     * Each call owns a fresh factory and SPI. The descriptor is never installed globally.
      */
-    private class LegacyPasswordKeyFactory : SecretKeyFactory(
+    private class PasswordKeyFactory : SecretKeyFactory(
         PBEPBKDF2.PBKDF2withSHA256(),
-        LegacyProviderDescriptor,
+        ProviderDescriptor,
         ALGORITHM,
     )
 
     // The double-version constructor is available on API 24. This provider is only the
     // required JCA descriptor: no service discovery, reflective class name or registration.
     @Suppress("DEPRECATION")
-    private object LegacyProviderDescriptor : Provider(
-        "UkkeraLegacyPbkdf2", 1.0, "Private official PBKDF2-HMAC-SHA256 adapter",
+    private object ProviderDescriptor : Provider(
+        "UkkeraPbkdf2", 1.0, "Private official PBKDF2-HMAC-SHA256 adapter",
     )
 }

@@ -88,6 +88,33 @@ internal class RuntimeOriginalAuthenticationReplay private constructor(
         historyShapeV2(additionalSupervisorAdmissionOrigins.put(next.deviceId, source) == null)
     }
 
+    /** A fresh native head/target effect changes admission only. Every current
+     * account/session and both existing penalty commitments precede this projection. */
+    internal fun deviceReadmission(source: NativeDeviceAdmissionHistorySource) {
+        val evidence = source.evidence as? LocalDeviceReadmissionEffectEvidenceV1 ?: malformed()
+        val input = evidence.readmission
+        val before = additionalAdmissions[input.retiredAdmission.deviceId] ?: malformed()
+        historyShapeV2(nativeAccountSeedDigest == seeds.account && source.requested.request.scope == scope &&
+            source.originalCohostDeviceId == coordinates.deviceId && !before.admitted &&
+            source.evidence.accountDigests.singleOrNull { it.first == actor }?.second == digest(ProtectedLocalSecurityCodec.encodeAccount(account)) &&
+            digest(ProtectedLocalSecurityCodec.encodeAdmission(before)) == digest(ProtectedLocalSecurityCodec.encodeAdmission(input.retiredAdmission)) &&
+            account.state.sessions.none { it.status == SessionStatus.ACTIVE &&
+                it.deviceId in setOf(before.deviceId, input.admission.deviceId) })
+        val preservedAccount = evidence.preservedThrottles.single { it.actorId == actor && it.dimension == "account" }
+        historyShapeV2(preservedAccount.revision == (accountThrottle?.revision ?: Revision(0)) &&
+            preservedAccount.plaintextDigest == (accountThrottle?.let { digest(ProtectedLocalSecurityCodec.encodeThrottle(it)) }
+                ?: seeds.accountThrottle))
+        val device = additionalDeviceThrottles[before.deviceId] ?: malformed()
+        val preservedDevice = evidence.preservedThrottles.single { it.actorId == actor && it.dimension == "device:${before.deviceId.value}" }
+        historyShapeV2(preservedDevice.revision == device.revision &&
+            preservedDevice.plaintextDigest == digest(ProtectedLocalSecurityCodec.encodeThrottle(device)))
+        if (input.mode == LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL) deviceAdmissionThrottle(source)
+        else {
+            additionalAdmissions[before.deviceId] = input.admission
+            additionalSupervisorAdmissionOrigins[before.deviceId] = source
+        }
+    }
+
     /** Receiving projection only for the actual native C1 seed lane. The older census
      * candidate has no origin here and must never become proven recipient absence/state. */
     internal fun nativeHandoffRecipientFacts(session: SelfOwnedNativeHistoryReadSession): RuntimeHistoricalLocalHandoffRecipientFacts? {
@@ -347,7 +374,7 @@ internal class RuntimeOriginalAuthenticationReplay private constructor(
         val device = additionalAdmissions[supplied.deviceId] ?: return null
         val origin = additionalSupervisorAdmissionOrigins[supplied.deviceId] ?: return null
         val originalAccess = issuances[supplied.sessionId]?.access ?: return null
-        if (!device.admitted || device.revision != Revision(0)) return null
+        if (!device.admitted || device.revision != origin.requested.admission.revision) return null
         val admissionDigest = digest(ProtectedLocalSecurityCodec.encodeAdmission(device))
         historyShapeV2(session.original === original && session.hasChronologicalAccountImageTraversal &&
             session.hasDeviceAdmissionHistoryTraversal && session.deviceAdmissions.any { it === origin } &&
@@ -528,7 +555,7 @@ internal class RuntimeOriginalAuthenticationReplay private constructor(
 
     /** Separate additional-device profile. Target history is proved by the admission
      * coordinator; this helper proves only this original operator's current event cut. */
-    internal fun additionalDeviceRevocationAuthority(value: RuntimeDeviceRevocationEvidenceV2,
+    internal fun additionalDeviceRevocationAuthority(value: RuntimeAdditionalDeviceRevocationEvidence,
         finalDecision: NativeHistoryProtectedFinalDecision): Boolean {
         value.validate()
         if (account.credential == null) return false
@@ -545,14 +572,14 @@ internal class RuntimeOriginalAuthenticationReplay private constructor(
 
     /** Exact account effect only after the coordinator's complete PRE-effect census and
      * original operator/native-final proof. The retained issuances are not credentials. */
-    internal fun additionalDeviceRevocationAccount(value: RuntimeDeviceRevocationEvidenceV2,
+    internal fun additionalDeviceRevocationAccount(value: RuntimeAdditionalDeviceRevocationEvidence,
         record: RuntimeDeviceRevocationAccountV1) {
         historyShapeV2(record.actorId == actor && record == additionalDeviceRevocationCensus(value.command.targetId))
         val next = deviceRevocationAccountAfterV1(account, value.command.targetId)
         if (!record.affected) { historyShapeV2(next === account); return }
         val target = additionalAdmissions[value.command.targetId] ?: malformed()
         historyShapeV2(target.admitted && digest(ProtectedLocalSecurityCodec.encodeAdmission(target)) == value.admissionBeforeDigest)
-        val expected = RuntimeDeviceRevocationImageV1.capture(ProtectedLocalRecordKey.Account(scope, actor), next.state.revision,
+        val expected = additionalDeviceRevocationImage(value, ProtectedLocalRecordKey.Account(scope, actor), next.state.revision,
             ProtectedLocalSecurityCodec.encodeAccount(next))
         historyShapeV2(expected == value.images.single { it.table == RuntimeHistoryTableV2.ACCOUNT && it.recordId == actor })
         account = next
@@ -561,20 +588,20 @@ internal class RuntimeOriginalAuthenticationReplay private constructor(
 
     /** Negative-only projection after every complete target-session account effect.
      * Retained issuance/rotation/logout facts remain; they cannot authenticate the device again. */
-    internal fun additionalDeviceRevocationAdmission(value: RuntimeDeviceRevocationEvidenceV2) {
+    internal fun additionalDeviceRevocationAdmission(value: RuntimeAdditionalDeviceRevocationEvidence) {
         val before = additionalAdmissions[value.command.targetId] ?: malformed()
         historyShapeV2(account.state.sessions.none {
             it.deviceId == before.deviceId && it.status == SessionStatus.ACTIVE
         } && digest(ProtectedLocalSecurityCodec.encodeAdmission(before)) == value.admissionBeforeDigest)
-        val next = deviceRevocationAdmissionAfterV1(before)
-        historyShapeV2(RuntimeDeviceRevocationImageV1.capture(ProtectedLocalRecordKey.Admission(scope, before.deviceId),
+        val next = additionalDeviceRevocationAdmissionAfter(value, before)
+        historyShapeV2(additionalDeviceRevocationImage(value, ProtectedLocalRecordKey.Admission(scope, before.deviceId),
             next.revision, ProtectedLocalSecurityCodec.encodeAdmission(next)) == value.images.first())
         additionalAdmissions[before.deviceId] = next
     }
 
-    internal fun additionalDeviceRevocationAudit(value: RuntimeDeviceRevocationEvidenceV2) {
+    internal fun additionalDeviceRevocationAudit(value: RuntimeAdditionalDeviceRevocationEvidence) {
         historyShapeV2(value.authorization.scope == scope && value.authorization.actorId == actor &&
-            deviceRevocationAuditImageV2(value) == value.images.last())
+            additionalDeviceRevocationAuditImage(value) == value.images.last())
         mutationCount = historyAddV2(mutationCount, 1L, RuntimeHistoryProfileV2.MAX_MUTATIONS)
         rows[RuntimeHistoryTableV2.AUTH_EVENT.ordinal] = historyAddV2(rows[RuntimeHistoryTableV2.AUTH_EVENT.ordinal], 1L,
             RuntimeHistoryProfileV2.MAX_MUTATIONS)
@@ -688,8 +715,10 @@ internal class RuntimeOriginalAuthenticationReplay private constructor(
             before.generation == target.accountGeneration && account.credentialRevision == target.credentialRevision &&
             digest(ProtectedLocalSecurityCodec.encodeAccount(account)) == target.accountBeforeDigest &&
             issuances.keys == before.sessions.map { it.sessionId }.toSet() && before.sessions.all {
-                it.scope == scope && it.actorId == actor && it.deviceId == coordinates.deviceId &&
-                    it.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
+                val issued = checkNotNull(issuances[it.sessionId])
+                it.scope == scope && it.actorId == actor && it.authenticationPurpose == AuthenticationPurpose.INTERACTIVE &&
+                    retainedSessionIssuancesMatch(it, issued.access.credentialRevisionAtIssue,
+                        issued.access.admissionRevisionAtIssue, issued.access, issued.refresh)
             })
         val revoked = before.sessions.filter { it.status == SessionStatus.ACTIVE }.map { it.sessionId }.toSet()
         val transition = LocalSessions.disable(before) as? SessionTransition.Applied ?: malformed()
@@ -825,8 +854,10 @@ internal class RuntimeOriginalAuthenticationReplay private constructor(
             before.generation == target.accountGeneration && account.credentialRevision == target.credentialRevision &&
             digest(ProtectedLocalSecurityCodec.encodeAccount(account)) == target.accountBeforeDigest &&
             issuances.keys == before.sessions.map { it.sessionId }.toSet() && before.sessions.all {
-                it.scope == scope && it.actorId == actor && it.deviceId == coordinates.deviceId &&
-                    it.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
+                val issued = checkNotNull(issuances[it.sessionId])
+                it.scope == scope && it.actorId == actor && it.authenticationPurpose == AuthenticationPurpose.INTERACTIVE &&
+                    retainedSessionIssuancesMatch(it, issued.access.credentialRevisionAtIssue,
+                        issued.access.admissionRevisionAtIssue, issued.access, issued.refresh)
             })
         val replacement = actualAfter.credential ?: malformed()
         historyShapeV2(actualAfter.state.scope == scope && actualAfter.state.actorId == actor &&

@@ -22,11 +22,19 @@ public data class RuntimeRetailCustomerReceiptEventLocator(
  * native lineage/settlement checks with a health assertion. */
 public fun interface RuntimeRetailCustomerReceiptEventClassifier {
     public fun saleId(scope: BranchScope, row: StoredAggregate, original: RetainedCommandEvidence): DomainId
+
+    /** Canonical classifier identity for checkpoint-only membership admission. */
+    public val checkpointProfile: PayloadDigest? get() = null
+
+    /** Classifies literal row DATA during native capture. Null selects the full
+     * historical kind census. The committed original check remains separate. */
+    public fun candidateSaleId(scope: BranchScope, row: StoredAggregate): DomainId? = null
 }
 
 internal object RuntimeRetailCustomerReceiptMembershipProfile {
     const val EVENT_KIND: String = "sales.customer-receipt.event"
     const val EVENT_SCHEMA: String = "sales.customer-receipt.event/v1"
+    const val MEMBERSHIP_NAMESPACE: String = "sales.customer-receipt.source"
     val COMMAND: CommandKey = CommandKey("sales.customer-receipt.write", 1)
     const val MAX_EVENTS: Int = 64
 }

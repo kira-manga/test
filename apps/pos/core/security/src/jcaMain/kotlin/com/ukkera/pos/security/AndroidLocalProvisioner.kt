@@ -34,20 +34,39 @@ internal class AndroidLocalProvisioner(
 
     override suspend fun completeNewCompanyAndHead(action: LocalCompanyFoundingAction, installerSecret: CharArray,
         headSecret: CharArray): LocalCompanyAuthorityResult<LocalCompanyAuthorityView> {
-        var prepared: AndroidLocalCompanyAuthority.PreparedFoundingCredentials? = null
+        var preparedInstaller: AndroidLocalCompanyAuthority.PreparedFoundingCredentials? = null
+        var preparedCredentials: AndroidLocalCompanyAuthority.PreparedFoundingCredentials? = null
         try {
-            // KDF/HMAC finishes and its owned password inputs clear before ordinary admission
-            // of final signing/persistence/readback. Each operation keeps its original budget.
-            val preparation = companyOutcome(work.run { companyFoundingPasswordTask(action, installerSecret, headSecret) })
-            val credentials = when (preparation) {
+            if (installerSecret === headSecret || !selfOwnedPasswordInput(installerSecret) || !selfOwnedPasswordInput(headSecret)) {
+                selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
+            }
+            // Separately admit each read-only KDF and clear its password before the next stage.
+            // The same original action and expiry govern both derivations and the durable commit.
+            val installer = when (val preparation = companyOutcome(work.run {
+                companyFoundingPasswordTask(installerSecret) { company.prepareFoundingInstaller(action, it) }
+            })) {
                 is LocalCompanyAuthorityResult.Value -> preparation.value
                 is LocalCompanyAuthorityResult.Unavailable -> return preparation
             }
-            prepared = credentials
+            preparedInstaller = installer
+            val credentials = when (val preparation = companyOutcome(work.run {
+                val adopted = company.adoptFoundingCredentials(installer)
+                try {
+                    companyFoundingPasswordTask(headSecret, adopted) { company.prepareFoundingHead(adopted, it) }
+                } catch (failure: Throwable) {
+                    company.discardFoundingCredentials(adopted)
+                    throw failure
+                }
+            })) {
+                is LocalCompanyAuthorityResult.Value -> preparation.value
+                is LocalCompanyAuthorityResult.Unavailable -> return preparation
+            }
+            preparedCredentials = credentials
             return companyOutcome(work.run { companyFoundingCompletionTask(credentials) })
         } finally {
             installerSecret.fill('\u0000'); headSecret.fill('\u0000')
-            prepared?.let { company.discardFoundingCredentials(it) }
+            preparedInstaller?.let { company.discardFoundingCredentials(it) }
+            preparedCredentials?.let { company.discardFoundingCredentials(it) }
         }
     }
 
@@ -107,32 +126,32 @@ internal class AndroidLocalProvisioner(
         is AndroidOwnedResult.Unavailable -> LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, result.reason)
     }
 
-    /** Admission precedes BOTH copies. Owned buffers clear; JCA-internal copies cannot be promised wiped. */
-    private fun companyFoundingPasswordTask(action: LocalCompanyFoundingAction,
-        installerSecret: CharArray, headSecret: CharArray):
-        AndroidOwnedTask<LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials>> {
-        if (installerSecret === headSecret ||
-            installerSecret.size !in SelfOwnedInstallationProfileV1.MINIMUM_PASSWORD_CHARS..SelfOwnedInstallationProfileV1.MAXIMUM_PASSWORD_CHARS ||
-            headSecret.size !in SelfOwnedInstallationProfileV1.MINIMUM_PASSWORD_CHARS..SelfOwnedInstallationProfileV1.MAXIMUM_PASSWORD_CHARS) {
+    /** Admission precedes the owned password copy. Task cleanup also clears any adopted preparation. */
+    private fun companyFoundingPasswordTask(
+        secret: CharArray,
+        prior: AndroidLocalCompanyAuthority.PreparedFoundingCredentials? = null,
+        prepare: (CharArray) -> AndroidLocalCompanyAuthority.PreparedFoundingCredentials,
+    ): AndroidOwnedTask<LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials>> {
+        val owned = secret.copyOf()
+        secret.fill('\u0000')
+        if (!selfOwnedPasswordInput(owned)) {
+            owned.fill('\u0000')
             selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
-        }
-        val installer = installerSecret.copyOf()
-        val head = try { headSecret.copyOf() } catch (failure: Throwable) { installer.fill('\u0000'); throw failure }
-        installerSecret.fill('\u0000'); headSecret.fill('\u0000')
-        if (!selfOwnedPasswordInput(installer) || !selfOwnedPasswordInput(head)) {
-            installer.fill('\u0000'); head.fill('\u0000'); selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
         }
         return object : AndroidOwnedTask<LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials>> {
             override fun execute(): LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials> {
                 requireOwned()
-                val result = companyValue { company.prepareFoundingCredentials(action, installer, head) }
+                val result = companyValue { prepare(owned) }
                 return try { requireOwned(); result }
                 catch (failure: Throwable) { discard(result); throw failure }
             }
             override fun discard(value: LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials>) {
                 if (value is LocalCompanyAuthorityResult.Value) company.discardFoundingCredentials(value.value)
             }
-            override fun clearInputs() { installer.fill('\u0000'); head.fill('\u0000') }
+            override fun clearInputs() {
+                owned.fill('\u0000')
+                prior?.let { company.discardFoundingCredentials(it) }
+            }
         }
     }
 

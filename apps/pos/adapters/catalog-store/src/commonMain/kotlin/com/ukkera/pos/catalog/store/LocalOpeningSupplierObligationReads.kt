@@ -10,6 +10,12 @@ internal class OpeningSupplierObligationReadHandler(private val configuration: L
     override fun normalize(input: StoredBytes): StoredBytes =
         LocalOpeningSupplierObligationCodec.query(LocalOpeningSupplierObligationCodec.decodeQuery(input))
 
+    override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean {
+        if (profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS) return false
+        val query = LocalOpeningSupplierObligationCodec.decodeQuery(normalized)
+        return query.id != null && query.supplierId == null && query.limit == 1 && normalize(normalized) == normalized
+    }
+
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         requirePurchasingReadContext(view, context, key, normalized)
         check(normalize(normalized) == normalized)

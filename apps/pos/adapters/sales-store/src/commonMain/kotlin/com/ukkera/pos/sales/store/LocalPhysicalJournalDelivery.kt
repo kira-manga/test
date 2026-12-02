@@ -3,6 +3,8 @@ package com.ukkera.pos.sales.store
 import com.ukkera.pos.database.CommandReadView
 import com.ukkera.pos.database.OriginalPhysicalEmployeeEnrollment
 import com.ukkera.pos.database.NativeOriginalAcquire
+import com.ukkera.pos.database.NativeOriginalDiscoverySource
+import com.ukkera.pos.database.NativeOriginalImportSettlementWitness
 import com.ukkera.pos.database.NativeOriginalIntake
 import com.ukkera.pos.database.NativeOriginalIntakeInvocation
 import com.ukkera.pos.database.NativeOriginalIntakeDisposition
@@ -10,6 +12,9 @@ import com.ukkera.pos.database.NativeOriginalIntakeLocator
 import com.ukkera.pos.database.NativeOriginalIntakeSubmission
 import com.ukkera.pos.database.NativeOriginalRetained
 import com.ukkera.pos.database.NativeOriginalRetainedLease
+import com.ukkera.pos.database.NativeOriginalSettlementStage
+import com.ukkera.pos.database.NativeOriginalStableSettlementIdentity
+import com.ukkera.pos.database.PhysicalArchiveAllocationSide
 import com.ukkera.pos.database.PhysicalInstructionNativeBinding
 import com.ukkera.pos.database.PhysicalInteractiveRequestLifetime
 import com.ukkera.pos.database.PhysicalNativeInstructionLease
@@ -201,9 +206,9 @@ public class LocalPhysicalActionContinuation internal constructor(
     internal fun pinsJournal(journal: LocalPhysicalJournal): Boolean =
         masterStart.journal === journal || clientStart.journal === journal
 
-    internal fun captureInstructionOwnership(onRetirement: () -> Unit): List<PhysicalSpoolLease>? {
+    internal fun captureInstructionOwnership(onRetirement: () -> Unit): List<List<PhysicalSpoolLease>>? {
         if (denied) return null
-        return captureLocalPairNative(masterStart.journal, clientStart.journal, newAction = true) {
+        return captureLocalPairNativeCopies(masterStart.journal, clientStart.journal, newAction = true, copies = 2) {
             denial.deny(); service.deny(); onRetirement()
         }
     }
@@ -261,6 +266,7 @@ public class LocalPhysicalRawRetention internal constructor(
     public val requirement: LocalPhysicalJournalRequirementV1 = masterReceipt.binding.requirement
     public val certificate: StoredBytes = requireNotNull(original.certificate)
     public val originalBody: StoredBytes = requireNotNull(original.original)
+    public val originalKind: LocalPhysicalOriginalKind = requireNotNull(original.originalKind)
     public val originalOperationId: OperationId = requirement.recordingOperationId
     public val originalDigest: PayloadDigest = journalBodyDigest(originalBody)
     public val resolution: Boolean = linkedResolution != null
@@ -358,20 +364,20 @@ public object LocalPhysicalJournalDelivery {
     /** Master forced BEFORE client delivery. A repeated/late certificate never returns Fresh. */
     public fun persistLocalPairStart(lease: LocalPhysicalJournalInvocationLease,
         certificate: PhysicalRecordingCommittedStart): LocalPhysicalBothStartWrite {
-        if (lease.invocationBinding.admission.action !in setOf(PhysicalRecordingAction.START_PAYMENT, PhysicalRecordingAction.START_REFUND) ||
+        if (!lease.invocationBinding.admission.action.isJournalStart() ||
             lease.invocationBinding.operationId != certificate.operationId ||
-            lease.invocationBinding.authority != certificate.authority || !lease.recheckRetainedCustody()) return LocalPhysicalBothStartWrite.Held
+            lease.invocationBinding.authority != certificate.authority) return LocalPhysicalBothStartWrite.Held
+        // A successful capacity recheck already captures both actual catalogues and journals.
+        // If fresh work is denied, separately prove the custody that retains the obligation.
         val freshInvocation = lease.recheck()
-        // Genuine committed obligation retention is independent of ordinary invocation release.
-        // Capacity denial also must not suppress either certificate. Only the separate Fresh
-        // branch can ever capture an ephemeral client continuation.
+        if (!freshInvocation && !lease.recheckRetainedCustody()) return LocalPhysicalBothStartWrite.Held
         val master = lease.master.persistTrueStart(certificate)
         if (!master.retained()) return LocalPhysicalBothStartWrite.Held
         val client = lease.client.persistTrueStart(certificate)
-        if (!client.retained() || !lease.recheckRetainedCustody()) return LocalPhysicalBothStartWrite.Held
-        // Propagate capacity denial even when one role retained without a Fresh right. This
-        // native fresh recheck cannot undo the already-forced certificates or retained custody.
+        if (!client.retained()) return LocalPhysicalBothStartWrite.Held
+        // Reobserve both durable certificates after both forces, under current custody.
         val freshAfterRetention = lease.recheck()
+        if (!freshAfterRetention && !lease.recheckRetainedCustody()) return LocalPhysicalBothStartWrite.Held
         return if (freshInvocation && master is LocalPhysicalStartWrite.Fresh && client is LocalPhysicalStartWrite.Fresh && freshAfterRetention)
             LocalPhysicalBothStartWrite.Fresh(lease, certificate, master, client) else LocalPhysicalBothStartWrite.Retained
     }
@@ -379,9 +385,14 @@ public object LocalPhysicalJournalDelivery {
     /** Both durable markers precede construction; only a real first delivery has this right. */
     internal fun consumeLocalPairStart(start: LocalPhysicalBothStartWrite.Fresh,
         originatingJob: Job, employeeLifetime: LocalPhysicalExternalCustody? = null): LocalPhysicalActionContinuation? {
-        if (!originatingJob.isActive || employeeLifetime?.lifetimeDenied == true || !start.lease.recheck()) return null
-        val service = start.committedStart.captureServiceLifetime() ?: return null
+        if (!originatingJob.isActive || employeeLifetime?.lifetimeDenied == true) return null
         val binding = start.lease.invocationBinding
+        if (start.lease.retirementLatch !== binding.latch || start.lease.retirementLatch.denied ||
+            !samePhysicalPair(start.lease.master, start.lease.client)) {
+            start.lease.retirementLatch.deny()
+            return null
+        }
+        val service = start.committedStart.captureServiceLifetime() ?: return null
         val denial = PhysicalJournalDenial()
         var ownership: List<PhysicalSpoolLease> = emptyList()
         var transferred = false
@@ -389,9 +400,15 @@ public object LocalPhysicalJournalDelivery {
             if (!originatingJob.isActive || service.denied || service.scope != binding.scope || service.originalActorId != binding.originalActorId ||
                 service.clientDeviceId != binding.clientDeviceId || service.authenticationId != binding.authenticationId ||
                 service.sessionGeneration != binding.sessionGeneration || service.operationId != binding.operationId) return null
-            ownership = captureLocalPairNative(start.lease.master, start.lease.client) { denial.deny(); service.deny() }
-                ?: return null
-            if (!originatingJob.isActive || denial.denied || service.denied || !start.lease.recheck()) return null
+            ownership = captureLocalPairNative(start.lease.master, start.lease.client, newAction = true) {
+                denial.deny()
+                service.deny()
+                start.lease.retirementLatch.deny()
+            } ?: run {
+                start.lease.retirementLatch.deny()
+                return null
+            }
+            if (!originatingJob.isActive || denial.denied || service.denied || start.lease.retirementLatch.denied) return null
             if (start.master.journal.consumeFresh(start.master) != LocalPhysicalJournalWrite.RETAINED) return null
             if (start.client.journal.consumeFresh(start.client) != LocalPhysicalJournalWrite.RETAINED) return null
             if (!originatingJob.isActive || denial.denied || service.denied || !start.lease.recheck()) return null
@@ -478,6 +495,8 @@ internal class PhysicalJournalNativeBackend private constructor(
     evidenceDispatcher: CoroutineDispatcher,
     private val domains: List<LocalPhysicalJournalDomain>,
     private val requiresOriginalAndroidOwners: Boolean,
+    public val retailImportSettlementWitnessOptIn: Boolean = false,
+    public val authoritativeArchiveReopenOptIn: Boolean = false,
 ) {
     private val mutex = Mutex()
     private val nativeOwners = MutableStateFlow(owners)
@@ -490,8 +509,27 @@ internal class PhysicalJournalNativeBackend private constructor(
     private var journalAwaitingTransfer: LocalPhysicalJournal? = null
     private val intake = MutableStateFlow<NativeOriginalIntake?>(null)
     private val intakeEntries = MutableStateFlow<List<LocalNativeOriginalIntakeEntry>>(emptyList())
+    // One-shot post-release expectations and held IMPORT_SETTLED witnesses for ordinary founding
+    // cohost RETAIL_PAYMENT_V3 KNOWN originals. Strictly held in memory only: never mutates
+    // catalogues, suppresses discovery, deletes physical evidence or certifies terminal finance.
+    private class PendingImportSettlementWitnessExpectation(
+        val owners: PhysicalJournalGateNativeOwners,
+        val snapshot: ReleasedCohostOriginalSnapshot,
+    )
+    private val pendingWitnessExpectations = MutableStateFlow<List<PendingImportSettlementWitnessExpectation>>(emptyList())
+    private val heldImportSettlementWitnesses = MutableStateFlow<Map<DomainId, NativeOriginalImportSettlementWitness>>(emptyMap())
+    // Shadow/inert durable discovery index (strictly opt-in, zero discovery suppression, zero deletion).
+    private var shadowDiscoveryIndex: LocalPhysicalDiscoveryIndexStore? = null
+    // Tracked discovery stores whose close returned HELD vs unknown/unreturned discovery open failures.
+    private val uncertainDiscoveryIndexes = mutableListOf<LocalPhysicalDiscoveryIndexStore>()
+    private var unreturnedDiscoveryOwner: Boolean = false
+    private val shadowDiscoveryLoad = MutableStateFlow<LocalPhysicalDiscoveryIndexLoad?>(null)
+    private val lastShadowDiscoveryPersist = MutableStateFlow<LocalPhysicalDiscoveryPersistResult?>(null)
+    private val lastShadowDiscoverySeal = MutableStateFlow<LocalPhysicalDiscoverySealResult?>(null)
     // Cursor is only fair scheduling state; it confers no origin, absence, capacity or progress.
     private var intakeAfter: DomainId? = null
+    private var intakeGeneration = 0
+    private var intakeVisitActive = true
     private val ownerDenial = PhysicalJournalDenial()
     private val evidenceRoot = SupervisorJob()
     private val evidenceScope = CoroutineScope(evidenceRoot + evidenceDispatcher)
@@ -500,9 +538,7 @@ internal class PhysicalJournalNativeBackend private constructor(
     private val invocations = MutableStateFlow<List<PhysicalJournalGateEntry>>(emptyList())
     private val continuations = MutableStateFlow<List<LocalPhysicalActionContinuation>>(emptyList())
     private val originalCaptures = MutableStateFlow<List<LocalPhysicalOriginalCaptureEntry>>(emptyList())
-    // Exact returned-object identities retain idempotent cleanup without pinning native journals.
-    // One instruction can be consumed per immutable allocation in this bounded catalogue family.
-    private val retiredPreparations = mutableListOf<PhysicalNativeInstructionLease>()
+    private val instructionRetirementOwner = Any()
     // Registered before first native IO. Uncertain native/loan cleanup retains these real
     // upper journal loans; employee close may not release its OS/key/process lease first.
     private val externalCustodies = MutableStateFlow<List<PhysicalJournalExternalCustodyOwnership>>(emptyList())
@@ -513,10 +549,12 @@ internal class PhysicalJournalNativeBackend private constructor(
          * configuration, not proof of durable custody, platform support or sustainable capacity.
          */
         fun forRetail(authorityOwner: LocalPhysicalJournalExecutionOwner, master: LocalPhysicalAllocationCatalogue, client: LocalPhysicalAllocationCatalogue,
-            nativeDispatcher: CoroutineDispatcher, evidenceDispatcher: CoroutineDispatcher): PhysicalJournalNativeBackend {
+            nativeDispatcher: CoroutineDispatcher, evidenceDispatcher: CoroutineDispatcher,
+            retailImportSettlementWitnessOptIn: Boolean = false): PhysicalJournalNativeBackend {
             requireLocalCataloguePair(master, client)
             return PhysicalJournalNativeBackend(authorityOwner, PhysicalJournalGateNativeOwners(master, client, null),
-                nativeDispatcher, evidenceDispatcher, listOf(LocalRetailPaymentJournalDomain, LocalRetailRefundJournalDomain), false)
+                nativeDispatcher, evidenceDispatcher, listOf(LocalRetailPaymentJournalDomain, LocalRetailRefundJournalDomain),
+                false, retailImportSettlementWitnessOptIn)
         }
 
         /**
@@ -526,10 +564,14 @@ internal class PhysicalJournalNativeBackend private constructor(
          * rights/delivery qualification, capacity permit or FOOD refund authority.
          */
         fun awaitingOriginalAndroidRecording(authorityOwner: LocalPhysicalJournalExecutionOwner, nativeDispatcher: CoroutineDispatcher,
-            evidenceDispatcher: CoroutineDispatcher): PhysicalJournalNativeBackend =
+            evidenceDispatcher: CoroutineDispatcher,
+            retailImportSettlementWitnessOptIn: Boolean = false,
+            authoritativeArchiveReopenOptIn: Boolean = false): PhysicalJournalNativeBackend =
             PhysicalJournalNativeBackend(authorityOwner, null, nativeDispatcher, evidenceDispatcher,
                 listOf(LocalRetailPaymentJournalDomain, LocalRetailRefundJournalDomain, LocalFoodCashJournalDomain,
-                    LocalFoodRefundCashJournalDomain, LocalSupplierCashJournalDomain), true)
+                    LocalFoodRefundCashJournalDomain, LocalSupplierCashJournalDomain), true,
+                retailImportSettlementWitnessOptIn,
+                authoritativeArchiveReopenOptIn && retailImportSettlementWitnessOptIn)
     }
 
     /**
@@ -564,7 +606,8 @@ internal class PhysicalJournalNativeBackend private constructor(
         history: List<OriginalPhysicalEmployeeEnrollment>, acquire: (PhysicalJournalGateOwnerAttempt) -> Boolean): Boolean = withContext(nativeDispatcher) {
         mutex.withLock {
             currentCoroutineContext().ensureActive()
-            if (!requiresOriginalAndroidOwners || ownerDenial.denied || nativeOwnerAttempt != null) return@withLock false
+            if (!requiresOriginalAndroidOwners || ownerDenial.denied || nativeOwnerAttempt != null ||
+                unreturnedDiscoveryOwner || uncertainDiscoveryIndexes.isNotEmpty()) return@withLock false
             if (!history.all { matchesOriginalEmployee(it, identity) }) return@withLock false
             val current = nativeOwners.value
             if (current != null) {
@@ -589,6 +632,9 @@ internal class PhysicalJournalNativeBackend private constructor(
                 val selected = PhysicalJournalGateNativeOwners(master, client, identity)
                 if (!recheckCatalogueOwners(selected) || ownerDenial.denied) return@withLock false
                 mergeEmployeeHistory(history)
+                shadowDiscoveryIndex = attempt.discoveryIndex
+                shadowDiscoveryLoad.value = attempt.discoveryIndexLoad
+                attempt.discoveryIndex = null
                 nativeOwners.value = selected
                 nativeOwnerAttempt = null
                 transferred = true
@@ -600,6 +646,26 @@ internal class PhysicalJournalNativeBackend private constructor(
                     if (attempt.close() == LocalPhysicalSpoolClose.CLOSED) nativeOwnerAttempt = null
                     else deny()
                 }
+            }
+        }
+    }
+
+    /** Retains a tracked discovery index handle whose close returned HELD so service close stays HELD. */
+    internal suspend fun retainUncertainDiscoveryIndex(index: LocalPhysicalDiscoveryIndexStore) {
+        deny()
+        withContext(NonCancellable + nativeDispatcher) {
+            mutex.withLock {
+                if (uncertainDiscoveryIndexes.none { it === index }) uncertainDiscoveryIndexes += index
+            }
+        }
+    }
+
+    /** Records an unknown/unreturned discovery native owner failure that can never certify clean close. */
+    internal suspend fun markUnreturnedDiscoveryOwner() {
+        deny()
+        withContext(NonCancellable + nativeDispatcher) {
+            mutex.withLock {
+                unreturnedDiscoveryOwner = true
             }
         }
     }
@@ -681,15 +747,127 @@ internal class PhysicalJournalNativeBackend private constructor(
                             invocations.value.any { it.native.masterReceipt.binding.allocationId == requirement.masterAllocationId ||
                                 it.native.clientReceipt.binding.allocationId == requirement.clientAllocationId }) return@nativeWork PhysicalRecordingAcquire.Busy
                         val start = binding.admission.action.isJournalStart()
+                        val discovery = shadowDiscoveryIndex?.takeIf { start && authoritativeArchiveReopenOptIn }
+                        val observedWatermark = discovery?.let { currentDiscoveryWatermark(masterCatalogue, clientCatalogue) }
+                        val discoveryRoot = discovery?.verifiedRootOrNull()
+                        val resumesMaster = discovery != null && discoveryRoot != null && observedWatermark != null &&
+                            discovery.isVerifiedPartialMasterAppend(discoveryRoot, observedWatermark)
+                        val verifiedPrior = discoveryRoot?.takeIf { it.watermark == observedWatermark || resumesMaster }
+                        if (verifiedPrior != null) {
+                            nativePhaseEntered = true
+                            val closed = try {
+                                retireTerminalInstructionOwners()
+                                val masterJournalsClosed = retireIdleJournals(masterJournals) {
+                                    masterCatalogue.isAllocationInRetirableGeneration(it)
+                                }
+                                val clientJournalsClosed = retireIdleJournals(clientJournals) {
+                                    clientCatalogue.isAllocationInRetirableGeneration(it)
+                                }
+                                masterJournalsClosed && clientJournalsClosed &&
+                                    masterCatalogue.closeIdleSealedGenerations(masterJournals.keys) &&
+                                    clientCatalogue.closeIdleSealedGenerations(clientJournals.keys)
+                            } catch (failure: Exception) {
+                                deny()
+                                throw failure
+                            }
+                            if (!closed) {
+                                deny()
+                                return@nativeWork PhysicalRecordingAcquire.StorageUncertain
+                            }
+                            nativePhaseEntered = false
+                        }
+                        val precedingWatermark = verifiedPrior?.watermark ?: observedWatermark
+                        if (discoveryRoot?.pendingAppend != null && verifiedPrior == null) return@nativeWork PhysicalRecordingAcquire.Held
+                        val interrupted = verifiedPrior?.pendingAppend?.takeIf { resumesMaster }
+                        if (interrupted != null && (interrupted.intentOperationId != requirement.intentOperationId ||
+                                interrupted.requirementDigest != retailJournalDigestV3(requirement.canonicalBytes) ||
+                                interrupted.masterAllocationId != requirement.masterAllocationId ||
+                                interrupted.clientAllocationId != requirement.clientAllocationId)) {
+                            return@nativeWork PhysicalRecordingAcquire.Held
+                        }
+                        val allocationCut = verifiedPrior?.takeIf { it.sealedAllocationRoot != null }
+                        var masterAbsence = if (allocationCut != null && discovery != null) {
+                            LocalPhysicalDiscoveryIndexStore.SealedAllocationAbsence.prove(
+                                discovery, allocationCut, masterCatalogue, requirement.masterAllocationId)
+                                ?: return@nativeWork PhysicalRecordingAcquire.Held
+                        } else null
+                        var clientAbsence = if (allocationCut != null && discovery != null) {
+                            LocalPhysicalDiscoveryIndexStore.SealedAllocationAbsence.prove(
+                                discovery, allocationCut, clientCatalogue, requirement.clientAllocationId)
+                                ?: return@nativeWork PhysicalRecordingAcquire.Held
+                        } else null
+                        val masterAppend = if (interrupted != null) {
+                            val prior = checkNotNull(precedingWatermark)
+                            LocalPhysicalCatalogueAppendPlan(masterCatalogue.binding, interrupted.masterAllocationId,
+                                prior.masterMaxGeneration, prior.masterTipRootDigest, prior.masterTipEntriesDigest,
+                                interrupted.masterVacantFrame?.let { interrupted.masterSlot to it })
+                        } else if (verifiedPrior != null) masterCatalogue.planFreshAppend(requirement.masterAllocationId) else null
+                        val clientAppend = if (verifiedPrior != null)
+                            clientCatalogue.planFreshAppend(requirement.clientAllocationId) else null
+                        val pendingAppend = if (masterAppend != null && clientAppend != null) {
+                            val originalOwner = nativeOwners.value?.original
+                            val isFounding = originalOwner == null || requirement.originalActorId == originalOwner.firstActorId
+                            val expectedKind = LocalPhysicalDiscoveryAllocationKind.fromDomain(domain, isFounding)
+                            val partialClient = interrupted?.partialClientSuccessor
+                            if (partialClient != null) {
+                                val prior = checkNotNull(precedingWatermark)
+                                if (clientAppend.predecessorGeneration != prior.clientMaxGeneration + 1 ||
+                                    clientAppend.predecessorRoot != partialClient.clientTipRootDigest ||
+                                    clientAppend.predecessorEntries != partialClient.clientTipEntriesDigest ||
+                                    clientAppend.vacantCell != (0 to partialClient.clientSlot0VacantFrame) ||
+                                    interrupted.kind != expectedKind) {
+                                    return@nativeWork PhysicalRecordingAcquire.Held
+                                }
+                                interrupted
+                            } else {
+                                LocalPhysicalDiscoveryPendingAppendV1(
+                                    intentOperationId = requirement.intentOperationId,
+                                    requirementDigest = retailJournalDigestV3(requirement.canonicalBytes),
+                                    masterAllocationId = requirement.masterAllocationId,
+                                    clientAllocationId = requirement.clientAllocationId,
+                                    masterSlot = masterAppend.vacantCell?.first ?: 0,
+                                    masterVacantFrame = masterAppend.vacantCell?.second,
+                                    clientSlot = clientAppend.vacantCell?.first ?: 0,
+                                    clientVacantFrame = clientAppend.vacantCell?.second,
+                                    kind = expectedKind,
+                                )
+                            }
+                        } else null
+                        if (discoveryRoot?.pendingAppend != null && discoveryRoot.pendingAppend != pendingAppend)
+                            return@nativeWork PhysicalRecordingAcquire.Held
                         // The lifecycle loan is already owned even if the following native open
                         // refuses or loses cleanup before returning a physical capture.
+                        currentCoroutineContext().ensureActive()
+                        if (binding.latch.denied || ownerDenial.denied) return@nativeWork PhysicalRecordingAcquire.Held
+                        if (pendingAppend != null) {
+                            val reserve = checkNotNull(discovery).reserveAppend(pendingAppend, checkNotNull(precedingWatermark))
+                            if (reserve !is LocalPhysicalDiscoveryPersistResult.Persisted) return@nativeWork PhysicalRecordingAcquire.Held
+                            masterAbsence = masterAbsence?.afterReservation(reserve.root)
+                            clientAbsence = clientAbsence?.afterReservation(reserve.root)
+                        }
                         nativePhaseEntered = true
-                        val master = ownedJournal(masterCatalogue, masterJournals, requirement, domain, start)
+                        val master = ownedJournal(masterCatalogue, masterJournals, requirement, domain, start && !resumesMaster, masterAbsence)
                         if (master !is LocalPhysicalJournalOpen.Opened)
-                            return@nativeWork if (master === LocalPhysicalJournalOpen.Busy) PhysicalRecordingAcquire.Busy else PhysicalRecordingAcquire.Held
-                        val client = ownedJournal(clientCatalogue, clientJournals, requirement, domain, start)
+                            return@nativeWork journalAcquireRefusal(master, masterCatalogue)
+                        val client = ownedJournal(clientCatalogue, clientJournals, requirement, domain, start, clientAbsence)
                         if (client !is LocalPhysicalJournalOpen.Opened)
-                            return@nativeWork if (client === LocalPhysicalJournalOpen.Busy) PhysicalRecordingAcquire.Busy else PhysicalRecordingAcquire.Held
+                            return@nativeWork journalAcquireRefusal(client, clientCatalogue)
+                        masterAppend?.let { masterCatalogue.requireAppend(it, master.journal.receipt) }
+                        clientAppend?.let { clientCatalogue.requireAppend(it, client.journal.receipt) }
+                        // Authoritative pre-publication / pre-capture active registration across
+                        // all domains immediately after master+client allocation succeeds.
+                        if (start && retailImportSettlementWitnessOptIn) {
+                            val indexed = recordActiveDiscoveryEntry(
+                                requirement = requirement,
+                                domain = domain,
+                                masterSlotIndex = master.journal.receipt.binding.slotIndex,
+                                clientSlotIndex = client.journal.receipt.binding.slotIndex,
+                                state = LocalPhysicalDiscoveryActiveState.ALLOCATED_PRE_START,
+                                precedingWatermark = precedingWatermark,
+                                reservedAppend = pendingAppend,
+                            )
+                            if (pendingAppend != null && !indexed) return@nativeWork PhysicalRecordingAcquire.Held
+                        }
                         // acquireLocalPair checks complete ALLOCATED native capacity for each start.
                         val opened = LocalPhysicalJournalDelivery.acquireLocalPair(binding, binding.latch, master.journal, client.journal)
                         if (opened !is LocalPhysicalJournalLeaseOpen.Acquired) return@nativeWork PhysicalRecordingAcquire.Held
@@ -704,7 +882,7 @@ internal class PhysicalJournalNativeBackend private constructor(
                             if (releaseEntry(entry)) PhysicalRecordingAcquire.Held else PhysicalRecordingAcquire.StorageUncertain
                         } else PhysicalRecordingAcquire.Ready(lease)
                     }
-                    nativeWorkReturned = true
+                    nativeWorkReturned = answer !== PhysicalRecordingAcquire.StorageUncertain
                     answer
                 }
             }
@@ -763,8 +941,28 @@ internal class PhysicalJournalNativeBackend private constructor(
                     if (owned.external?.denied == true) lease.binding.latch.deny()
                     when (val retained = LocalPhysicalJournalDelivery.persistLocalPairStart(owned.native, start)) {
                         LocalPhysicalBothStartWrite.Held -> PhysicalRecordingNativeCheck.HELD
-                        LocalPhysicalBothStartWrite.Retained -> PhysicalRecordingNativeCheck.VERIFIED
+                        LocalPhysicalBothStartWrite.Retained -> {
+                            if (retailImportSettlementWitnessOptIn) {
+                                recordActiveDiscoveryEntry(
+                                    requirement = owned.native.masterReceipt.binding.requirement,
+                                    domain = owned.native.master.domain,
+                                    masterSlotIndex = owned.native.masterReceipt.binding.slotIndex,
+                                    clientSlotIndex = owned.native.clientReceipt.binding.slotIndex,
+                                    state = LocalPhysicalDiscoveryActiveState.PENDING_IMPORT,
+                                )
+                            }
+                            PhysicalRecordingNativeCheck.VERIFIED
+                        }
                         is LocalPhysicalBothStartWrite.Fresh -> {
+                            if (retailImportSettlementWitnessOptIn) {
+                                recordActiveDiscoveryEntry(
+                                    requirement = owned.native.masterReceipt.binding.requirement,
+                                    domain = owned.native.master.domain,
+                                    masterSlotIndex = owned.native.masterReceipt.binding.slotIndex,
+                                    clientSlotIndex = owned.native.clientReceipt.binding.slotIndex,
+                                    state = LocalPhysicalDiscoveryActiveState.PENDING_IMPORT,
+                                )
+                            }
                             val continuation = LocalPhysicalJournalDelivery.consumeLocalPairStart(retained, owned.originatingJob, owned.external?.custody)
                             if (continuation != null) {
                                 // Native consumption is one-shot. Never replace/evict an earlier
@@ -855,13 +1053,14 @@ internal class PhysicalJournalNativeBackend private constructor(
                             return@nativeWork PhysicalNativeInstructionPreparation.Held
                         nativePhaseEntered = true
                         val nativeDenial = PhysicalJournalDenial()
-                        val temporary = original.captureInstructionOwnership { nativeDenial.deny(); binding.denial.deny() }
+                        val ownership = original.captureInstructionOwnership { nativeDenial.deny(); binding.denial.deny() }
                             ?: return@nativeWork PhysicalNativeInstructionPreparation.Held
+                        val temporary = ownership[0]
+                        val evidence = ownership[1]
                         untransferredTemporary = temporary
-                        val evidence = original.captureInstructionOwnership { nativeDenial.deny(); binding.denial.deny() }
-                            ?: return@nativeWork PhysicalNativeInstructionPreparation.Held
                         untransferredEvidence = evidence
-                        val prepared = PhysicalNativeInstructionLease(binding, DomainId.random(), original.nativeRequirement.canonicalBytes)
+                        val prepared = PhysicalNativeInstructionLease(binding, DomainId.random(),
+                            original.nativeRequirement.canonicalBytes, instructionRetirementOwner)
                         val entry = LocalPhysicalOriginalCaptureEntry(prepared, original, temporary, evidence, nativeDenial, external) {
                             intake.value?.enqueue(NativeOriginalIntakeLocator(original.nativeRequirement.clientAllocationId))
                         }
@@ -929,7 +1128,7 @@ internal class PhysicalJournalNativeBackend private constructor(
     public suspend fun releaseInstruction(prepared: PhysicalNativeInstructionLease): PhysicalRecordingNativeRelease = try {
         withContext(NonCancellable + nativeDispatcher) {
             mutex.withLock {
-                if (retiredPreparations.any { it === prepared })
+                if (prepared.retiredBy(instructionRetirementOwner))
                     return@withLock PhysicalRecordingNativeRelease.RELEASED
                 val entry = exactOriginalCapture(prepared) ?: run {
                     prepared.binding.denial.deny()
@@ -972,19 +1171,54 @@ internal class PhysicalJournalNativeBackend private constructor(
 
     public suspend fun enqueueRetainedOriginals() {
         val owner = intake.value ?: return
+        // First enrollment holds the mutex across native provisioning. A scan
+        // cannot find retained originals before the owner is published. The
+        // endpoint retries normally, so its sole worker need not wait here.
+        if (nativeOwners.value == null) return
         withContext(nativeDispatcher) { mutex.withLock {
             if (ownerDenial.denied || nativeOwners.value == null) return@withLock
-            val selectors = clientCatalogue.retainedAllocationSelectors() ?: return@withLock
-            if (selectors.isEmpty()) return@withLock
-            val start = ((intakeAfter?.let { selectors.indexOf(it) } ?: -1) + 1) % selectors.size
-            // The core service calls this again after bounded work/retry. Advance even at BUSY
-            // so one already-enqueued/held entry cannot starve later authentic allocations.
-            // Fixed128 only: no guessed IDs, file scan, new allocation or capacity reuse.
-            for (offset in selectors.indices) {
+            // Under held internal authoritativeArchiveReopenOptIn ONLY, when the monotonic parity
+            // pin, live settled-ancestry proof, and exact master+client catalogue watermarks have
+            // ALL verified, enqueue authoritative active/unresolved entries + any unsealed entry
+            // not in verified recentSettled. Otherwise fall back to full exhaustive selectors.
+            val verifiedRoot = if (authoritativeArchiveReopenOptIn) {
+                shadowDiscoveryIndex?.let { index ->
+                    index.verifiedRootOrNull()?.takeIf { root ->
+                        val observed = currentDiscoveryWatermark(masterCatalogue, clientCatalogue)
+                        (root.pendingAppend == null && root.watermark == observed) ||
+                            index.isVerifiedPartialMasterAppend(root, observed)
+                    }
+                }
+            } else null
+            val page = if (!authoritativeArchiveReopenOptIn) {
+                clientCatalogue.retainedIntakeScheduledPage(intakeGeneration, intakeVisitActive)
+            } else null
+            val selectors = page?.selectors ?: if (verifiedRoot != null) {
+                val provenSettled = verifiedRoot.recentSettled.map { it.identity.clientSource.allocationId }.toSet()
+                val activeIds = verifiedRoot.activeEntries.map { it.clientAllocationId }
+                val openedUnproven = clientCatalogue.openedUnsealedAllocationSelectors(verifiedRoot).filterNot { it in provenSettled }
+                LinkedHashSet<DomainId>(activeIds.size + openedUnproven.size).apply {
+                    addAll(activeIds)
+                    addAll(openedUnproven)
+                }.toList()
+            } else {
+                clientCatalogue.retainedAllocationSelectors() ?: return@withLock
+            }
+            val start = (intakeAfter?.let { selectors.indexOf(it) } ?: -1) + 1
+            val count = if (page == null) selectors.size else selectors.size - start
+            // A refusal retains the unqueued position. A complete page advances even if
+            // its newest generation is empty. Fresh captures keep their immediate queue path.
+            for (offset in 0 until count) {
                 currentCoroutineContext().ensureActive()
                 val id = selectors[(start + offset) % selectors.size]
+                if (owner.enqueueDiscovered(NativeOriginalIntakeLocator(id), NativeOriginalDiscoverySource.COHOST) !=
+                    NativeOriginalIntakeSubmission.QUEUED) return@withLock
                 intakeAfter = id
-                if (owner.enqueue(NativeOriginalIntakeLocator(id)) != NativeOriginalIntakeSubmission.QUEUED) break
+            }
+            if (page != null) {
+                intakeAfter = null
+                intakeGeneration = page.nextHistoricalGeneration
+                intakeVisitActive = page.nextVisitActive
             }
         } }
     }
@@ -1025,10 +1259,21 @@ internal class PhysicalJournalNativeBackend private constructor(
                         as? LocalPhysicalDelivery.MasterRawRetained)?.retention ?: return@withLock NativeOriginalAcquire.Held
                     if (retained.resolution || retained.requirement.canonicalBytes != requirement.canonicalBytes ||
                         invocation.denied || denial.denied || ownerDenial.denied) return@withLock NativeOriginalAcquire.Held
+                    // Sticky unresolved durability: an UNKNOWN physical outcome can never be
+                    // downgraded, settled as KNOWN, or archived out of active discovery.
+                    if (retailImportSettlementWitnessOptIn && retained.originalKind == LocalPhysicalOriginalKind.UNKNOWN) {
+                        recordActiveDiscoveryEntry(
+                            requirement = requirement,
+                            domain = domain,
+                            masterSlotIndex = master.journal.receipt.binding.slotIndex,
+                            clientSlotIndex = client.journal.receipt.binding.slotIndex,
+                            state = LocalPhysicalDiscoveryActiveState.UNKNOWN_UNRESOLVED,
+                        )
+                    }
                     val data = NativeOriginalRetained(requirement.command, requirement.domainProfile, requirement.canonicalBytes,
                         retained.certificate, retained.originalBody, listOf(master.journal.receipt.sourceChange, client.journal.receipt.sourceChange))
                     val lease = NativeOriginalRetainedLease(invocation, DomainId.random(), data)
-                    val entry = LocalNativeOriginalIntakeEntry(lease, master.journal, client.journal, leases, denial)
+                    val entry = LocalNativeOriginalIntakeEntry(lease, master.journal, client.journal, leases, denial, retailImportSettlementWitnessOptIn)
                     intakeEntries.value = intakeEntries.value + entry
                     registered = entry
                     transferred = true
@@ -1071,8 +1316,324 @@ internal class PhysicalJournalNativeBackend private constructor(
             val entry = intakeEntries.value.singleOrNull { it.lease === lease && it.lease.invocation === lease.invocation }
                 ?: return@withLock PhysicalRecordingNativeRelease.STORAGE_UNCERTAIN
             val released = entry.settle(disposition)
-            if (released == PhysicalRecordingNativeRelease.RELEASED) intakeEntries.value = intakeEntries.value.filterNot { it === entry }
+            if (released == PhysicalRecordingNativeRelease.RELEASED) {
+                intakeEntries.value = intakeEntries.value.filterNot { it === entry }
+                if (retailImportSettlementWitnessOptIn &&
+                    disposition.state == NativeOriginalIntakeDisposition.State.SETTLED && !ownerDenial.denied) {
+                    val owners = nativeOwners.value
+                    val snapshot = entry.cohostKnownSnapshotAfterRelease()
+                    if (owners != null && snapshot != null &&
+                        (owners.original == null || snapshot.requirement.originalActorId == owners.original.firstActorId)) {
+                        val current = pendingWitnessExpectations.value
+                        val trimmed = if (current.size >= 16) current.drop(current.size - 15) else current
+                        pendingWitnessExpectations.value = trimmed + PendingImportSettlementWitnessExpectation(owners, snapshot)
+                    }
+                }
+            }
             released
+        }
+    }
+
+    /**
+     * One-shot post-release reception of an opaque root-authenticated IMPORT_SETTLED witness.
+     * Independently re-verifies every bound stable-identity field against the consumed pre-release
+     * native snapshot and active cohost catalogues. Missing, mismatched, replayed, UNKNOWN or
+     * denied deliveries are ignored without altering prior release or granting clearing/deletion/vacancy.
+     */
+    public suspend fun observeImportSettlementWitness(witness: NativeOriginalImportSettlementWitness) {
+        if (!retailImportSettlementWitnessOptIn) return
+        withContext(nativeDispatcher) { mutex.withLock {
+            if (ownerDenial.denied || nativeOwners.value == null) return@withLock
+            val current = pendingWitnessExpectations.value
+            val expected = current.singleOrNull {
+                it.snapshot.invocation.invocationId == witness.invocationId &&
+                    it.snapshot.lease.leaseId == witness.leaseId
+            } ?: return@withLock
+            // One-shot consumption before verification: a rejected/replayed witness can never retry.
+            pendingWitnessExpectations.value = current.filterNot { it === expected }
+            val owners = nativeOwners.value ?: return@withLock
+            if (owners !== expected.owners) return@withLock
+            val snapshot = expected.snapshot
+            val stable = witness.stableIdentity
+            if (!witness.belongsTo(authorityOwner) ||
+                !witness.matchesInvocation(snapshot.invocation, snapshot.lease) ||
+                witness.stage != NativeOriginalSettlementStage.IMPORT_SETTLED ||
+                !NativeOriginalStableSettlementIdentity.supportsDomain(stable.domain) ||
+                stable.domain != snapshot.domain ||
+                stable.scope != snapshot.scope ||
+                stable.scope != owners.master.binding.scope ||
+                stable.scope != owners.client.binding.scope ||
+                stable.installationId != owners.master.binding.installationId ||
+                stable.installationId != owners.client.binding.installationId ||
+                stable.authorityDeviceId != owners.master.binding.deviceId ||
+                stable.authorityDeviceId != owners.client.binding.deviceId ||
+                stable.foundingActorId != snapshot.requirement.originalActorId ||
+                stable.recordingOperationId != snapshot.requirement.recordingOperationId ||
+                stable.intentOperationId != snapshot.requirement.intentOperationId ||
+                stable.requirementDigest != snapshot.requirementDigest ||
+                stable.certificateDigest != snapshot.certificateDigest ||
+                stable.originalBodyDigest != snapshot.originalBodyDigest ||
+                stable.originalSemanticDigest != snapshot.originalSemanticDigest ||
+                stable.masterSource != snapshot.masterSource ||
+                stable.clientSource != snapshot.clientSource) return@withLock
+            owners.original?.let { original ->
+                if (stable.authorityAssignmentId != original.authority.assignmentId ||
+                    stable.authorityDeviceId != original.authority.deviceId ||
+                    stable.authorityEpoch != original.authority.epoch ||
+                    stable.foundingActorId != original.firstActorId) return@withLock
+            }
+            if (ownerDenial.denied) return@withLock
+            val retained = LinkedHashMap(heldImportSettlementWitnesses.value)
+            if (retained.size >= LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES &&
+                snapshot.clientSource.allocationId !in retained) {
+                retained.keys.firstOrNull()?.let(retained::remove)
+            }
+            retained[snapshot.clientSource.allocationId] = witness
+            heldImportSettlementWitnesses.value = retained
+            // Durable persistence: seal any already-closed 100%-accounted generation BEFORE inserting
+            // into recentSettled (preventing 128-entry rollover stall), record positive IMPORT_SETTLED
+            // in A/B root + monotonic parity pin, and seal any generation newly completed by this witness.
+            shadowDiscoveryIndex?.let { index ->
+                try {
+                    val mGen = owners.master.allocationGeneration(stable.masterSource.allocationId)
+                    val cGen = owners.client.allocationGeneration(stable.clientSource.allocationId)
+                    if (mGen != null && cGen != null) {
+                        val watermark = currentDiscoveryWatermark(owners.master, owners.client)
+                        trySealEligibleClosedGenerations(index, owners.master, owners.client, watermark)
+                        val persisted = index.recordImportSettled(
+                            witness = witness,
+                            masterGeneration = mGen,
+                            clientGeneration = cGen,
+                            watermark = watermark,
+                            requireActiveAtCurrentWatermark = authoritativeArchiveReopenOptIn,
+                        )
+                        lastShadowDiscoveryPersist.value = persisted
+                        if (persisted is LocalPhysicalDiscoveryPersistResult.Persisted) {
+                            shadowDiscoveryLoad.value = LocalPhysicalDiscoveryIndexLoad.Loaded(persisted.root)
+                            trySealEligibleClosedGenerations(index, owners.master, owners.client, watermark)
+                        } else if (persisted is LocalPhysicalDiscoveryPersistResult.Refused && index.isUncertain) {
+                            shadowDiscoveryLoad.value = LocalPhysicalDiscoveryIndexLoad.Unmatched(persisted.reason)
+                        }
+                    }
+                } catch (_: Exception) {
+                    lastShadowDiscoveryPersist.value = LocalPhysicalDiscoveryPersistResult.Refused(
+                        LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE)
+                }
+            }
+        } }
+    }
+
+    /** Held diagnostic/verification lookup only; confers no vacancy, clearing or financial authority. */
+    internal fun heldImportSettlementWitness(clientAllocationId: DomainId): NativeOriginalImportSettlementWitness? =
+        if (!retailImportSettlementWitnessOptIn || ownerDenial.denied) null
+        else heldImportSettlementWitnesses.value[clientAllocationId]
+
+    /** Read-only cold-reopen load outcome of the shadow discovery index; confers no omission authority. */
+    internal fun shadowDiscoveryIndexLoad(): LocalPhysicalDiscoveryIndexLoad? =
+        if (!retailImportSettlementWitnessOptIn || ownerDenial.denied) null else shadowDiscoveryLoad.value
+
+    /** Read-only lookup of a canonical persisted positive IMPORT_SETTLED record from the shadow index. */
+    internal fun persistedImportSettled(clientAllocationId: DomainId): LocalPhysicalDiscoverySettledEntry? =
+        if (!retailImportSettlementWitnessOptIn || ownerDenial.denied) null
+        else shadowDiscoveryIndex?.lookupSettledImport(clientAllocationId)
+
+    /** Read-only current verified root of the shadow discovery index. */
+    internal fun shadowDiscoveryRoot(): LocalPhysicalDiscoveryRootV1? =
+        if (!retailImportSettlementWitnessOptIn || ownerDenial.denied) null else shadowDiscoveryIndex?.verifiedRootOrNull()
+
+    /** Read-only provider-issued cold-reopen settled-ancestry proof; confers no omission authority. */
+    internal fun shadowDiscoveryAncestryProof(): com.ukkera.pos.database.NativeOriginalSettledAncestryProof? =
+        if (!retailImportSettlementWitnessOptIn || ownerDenial.denied) null else shadowDiscoveryIndex?.ancestryProof
+
+    /** Read-only O(1) Tier-2 archive point-lookup; gated on verified monotonic pin & ancestry proof. */
+    internal fun lookupArchivedSettled(
+        generation: Int,
+        clientAllocationId: DomainId,
+    ): LocalPhysicalDiscoveryArchiveLookupResult? =
+        if (!retailImportSettlementWitnessOptIn || ownerDenial.denied) null
+        else shadowDiscoveryIndex?.lookupArchivedSettled(generation, clientAllocationId)
+
+    /** Read-only latest archive-before-root generation seal outcome for held verification. */
+    internal fun lastShadowDiscoverySealResult(): LocalPhysicalDiscoverySealResult? =
+        if (!retailImportSettlementWitnessOptIn || ownerDenial.denied) null else lastShadowDiscoverySeal.value
+
+    /** Read-only diagnostic: true iff master catalogue still holds lazily-deferred sealed closed generations. */
+    internal fun masterCatalogueHasDeferredGenerations(): Boolean =
+        !ownerDenial.denied && nativeOwners.value?.master?.hasDeferredGenerations() == true
+
+    /** Read-only diagnostic: true iff client catalogue still holds lazily-deferred sealed closed generations. */
+    internal fun clientCatalogueHasDeferredGenerations(): Boolean =
+        !ownerDenial.denied && nativeOwners.value?.client?.hasDeferredGenerations() == true
+
+    private fun currentDiscoveryWatermark(
+        master: LocalPhysicalAllocationCatalogue,
+        client: LocalPhysicalAllocationCatalogue,
+    ): LocalPhysicalDiscoveryCatalogueWatermark {
+        val (mMax, mTip) = master.catalogueWatermark()
+        val (cMax, cTip) = client.catalogueWatermark()
+        return LocalPhysicalDiscoveryCatalogueWatermark(
+            masterMaxGeneration = mMax,
+            masterTipRootDigest = mTip,
+            clientMaxGeneration = cMax,
+            clientTipRootDigest = cTip,
+            masterTipEntriesDigest = master.catalogueTipEntriesDigest(),
+            clientTipEntriesDigest = client.catalogueTipEntriesDigest(),
+        )
+    }
+
+    private suspend fun recordActiveDiscoveryEntry(
+        requirement: LocalPhysicalJournalRequirementV1,
+        domain: LocalPhysicalJournalDomain,
+        masterSlotIndex: Int,
+        clientSlotIndex: Int,
+        state: LocalPhysicalDiscoveryActiveState,
+        precedingWatermark: LocalPhysicalDiscoveryCatalogueWatermark? = null,
+        reservedAppend: LocalPhysicalDiscoveryPendingAppendV1? = null,
+    ): Boolean {
+        val index = shadowDiscoveryIndex ?: return false
+        try {
+            val mGen = masterCatalogue.allocationGeneration(requirement.masterAllocationId)
+            val cGen = clientCatalogue.allocationGeneration(requirement.clientAllocationId)
+            if (mGen == null || cGen == null) return false
+            val watermark = currentDiscoveryWatermark(masterCatalogue, clientCatalogue)
+            val originalOwner = nativeOwners.value?.original
+            val isFoundingActor = originalOwner == null || requirement.originalActorId == originalOwner.firstActorId
+            val persisted = index.recordActiveAllocation(
+                entry = LocalPhysicalDiscoveryActiveEntry(
+                    clientAllocationId = requirement.clientAllocationId,
+                    masterAllocationId = requirement.masterAllocationId,
+                    masterGeneration = mGen,
+                    clientGeneration = cGen,
+                    masterSlotIndex = masterSlotIndex,
+                    clientSlotIndex = clientSlotIndex,
+                    requirementDigest = retailJournalDigestV3(requirement.canonicalBytes),
+                    state = state,
+                    allocationKind = LocalPhysicalDiscoveryAllocationKind.fromDomain(domain, isFoundingActor),
+                ),
+                watermark = watermark,
+                precedingWatermark = if (authoritativeArchiveReopenOptIn) precedingWatermark ?: watermark else null,
+                reservedAppend = reservedAppend,
+            )
+            lastShadowDiscoveryPersist.value = persisted
+            if (persisted is LocalPhysicalDiscoveryPersistResult.Persisted) {
+                shadowDiscoveryLoad.value = LocalPhysicalDiscoveryIndexLoad.Loaded(persisted.root)
+                // If this allocation closed a predecessor generation on both master and client,
+                // seal any predecessor generation that is already 100% settled/accounted.
+                trySealEligibleClosedGenerations(index, masterCatalogue, clientCatalogue, watermark)
+            } else if (persisted is LocalPhysicalDiscoveryPersistResult.Refused && index.isUncertain) {
+                shadowDiscoveryLoad.value = LocalPhysicalDiscoveryIndexLoad.Unmatched(persisted.reason)
+            }
+            return persisted is LocalPhysicalDiscoveryPersistResult.Persisted
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            lastShadowDiscoveryPersist.value = LocalPhysicalDiscoveryPersistResult.Refused(
+                LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE)
+            return false
+        }
+    }
+
+    private suspend fun trySealEligibleClosedGenerations(
+        index: LocalPhysicalDiscoveryIndexStore,
+        master: LocalPhysicalAllocationCatalogue,
+        client: LocalPhysicalAllocationCatalogue,
+        watermark: LocalPhysicalDiscoveryCatalogueWatermark,
+    ) {
+        val closedLimit = minOf(watermark.masterMaxGeneration, watermark.clientMaxGeneration)
+        if (closedLimit <= 0) return
+        val verified = index.verifiedRootOrNull() ?: return
+        val candidateGens = verified.recentSettled
+            .asSequence()
+            .map { it.clientGeneration }
+            .filter { it in 0 until closedLimit && !verified.isGenerationSealed(it) }
+            .distinct()
+            .sorted()
+            .toList()
+        for (gen in candidateGens) {
+            val current = index.verifiedRootOrNull() ?: break
+            if (current.isGenerationSealed(gen)) continue
+            val settledInGen = current.recentSettled.filter { it.clientGeneration == gen || it.masterGeneration == gen }
+            val activeInGen = current.activeEntries.filter { it.clientGeneration == gen || it.masterGeneration == gen }
+            val ready = settledInGen.isNotEmpty() &&
+                settledInGen.size + activeInGen.size == LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES &&
+                settledInGen.all { it.clientGeneration == gen && it.masterGeneration == gen } &&
+                activeInGen.all {
+                    it.clientGeneration == gen && it.masterGeneration == gen &&
+                        (!it.allocationKind.sealableWhenImportSettled ||
+                            it.state == LocalPhysicalDiscoveryActiveState.UNKNOWN_UNRESOLVED)
+                }
+            if (!ready) continue
+            val masterGenRoot = master.generationRootDigest(gen) ?: continue
+            val clientGenRoot = client.generationRootDigest(gen) ?: continue
+            val sealed = index.sealClosedGeneration(
+                generation = gen,
+                masterGenerationRootDigest = masterGenRoot,
+                clientGenerationRootDigest = clientGenRoot,
+                watermark = watermark,
+            )
+            lastShadowDiscoverySeal.value = sealed
+            if (sealed is LocalPhysicalDiscoverySealResult.Sealed) {
+                shadowDiscoveryLoad.value = LocalPhysicalDiscoveryIndexLoad.Loaded(sealed.root)
+                if (authoritativeArchiveReopenOptIn) {
+                    master.acceptSettledGenerationSeal(sealed)
+                    client.acceptSettledGenerationSeal(sealed)
+                }
+            } else if (sealed is LocalPhysicalDiscoverySealResult.Refused && index.isUncertain) {
+                shadowDiscoveryLoad.value = LocalPhysicalDiscoveryIndexLoad.Unmatched(sealed.reason)
+                break
+            }
+        }
+    }
+
+    /**
+     * Completes cold-reopen settled-ancestry verification OUTSIDE [mutex] against the live native
+     * history owner before any persisted positive IMPORT_SETTLED result can be exposed.
+     * Shadow/inert only: never affects catalogue acquisition, intake, or full discovery.
+     */
+    internal suspend fun verifyShadowDiscoveryAncestry(
+        expectedOwner: Any,
+        verify: suspend (com.ukkera.pos.database.NativeOriginalSettledAncestryQuery) ->
+            com.ukkera.pos.database.NativeOriginalSettledAncestryVerification,
+    ) {
+        if (!retailImportSettlementWitnessOptIn) return
+        currentCoroutineContext().ensureActive()
+        val pending = withContext(nativeDispatcher) {
+            mutex.withLock {
+                if (ownerDenial.denied) return@withLock null
+                if (nativeOwners.value?.original?.originalClientOwner !== expectedOwner) return@withLock null
+                val index = shadowDiscoveryIndex ?: return@withLock null
+                if (!index.needsAncestryVerification) return@withLock null
+                val query = index.buildAncestryQuery()
+                if (query == null) {
+                    shadowDiscoveryLoad.value = LocalPhysicalDiscoveryIndexLoad.Unmatched(
+                        LocalPhysicalDiscoveryRefusalReason.SETTLED_ANCESTRY_UNPROVEN)
+                    return@withLock null
+                }
+                Triple(index, query, index.root.sealedRootDigest)
+            }
+        } ?: return
+        val (index, query, expectedRootDigest) = pending
+        val verification = try {
+            verify(query)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        currentCoroutineContext().ensureActive()
+        withContext(nativeDispatcher) {
+            mutex.withLock {
+                if (ownerDenial.denied ||
+                    nativeOwners.value?.original?.originalClientOwner !== expectedOwner ||
+                    shadowDiscoveryIndex !== index ||
+                    index.root.sealedRootDigest != expectedRootDigest) return@withLock
+                if (verification == null) {
+                    shadowDiscoveryLoad.value = LocalPhysicalDiscoveryIndexLoad.Unmatched(
+                        LocalPhysicalDiscoveryRefusalReason.SETTLED_ANCESTRY_UNPROVEN)
+                    return@withLock
+                }
+                shadowDiscoveryLoad.value = index.applyAncestryVerification(verification, expectedOwner)
+            }
         }
     }
 
@@ -1096,8 +1657,30 @@ internal class PhysicalJournalNativeBackend private constructor(
                 mutex.withLock {
                     currentCoroutineContext().ensureActive()
                     if (ownerDenial.denied || nativeOwners.value == null) return@withLock LocalPhysicalDelivery.Held
-                    val expected = clientCatalogue.readExpectedReceipt(clientAllocationId) ?: return@withLock LocalPhysicalDelivery.Held
+                    val index = shadowDiscoveryIndex?.takeIf { authoritativeArchiveReopenOptIn }
+                    val root = index?.verifiedRootOrNull()?.takeIf {
+                        it.sealedAllocationRoot != null && it.watermark == currentDiscoveryWatermark(masterCatalogue, clientCatalogue)
+                    }
+                    val archived = if (index != null && root != null) {
+                        index.lookupSealedAllocation(root, PhysicalArchiveAllocationSide.CLIENT, clientAllocationId)
+                    } else null
+                    if (archived != null) {
+                        val retained = index?.lookupArchivedSettled(archived.generation, clientAllocationId)
+                            as? LocalPhysicalDiscoveryArchiveLookupResult.Found ?: return@withLock LocalPhysicalDelivery.Held
+                        val identity = retained.entry.identity
+                        check(identity.masterSource.allocationId == archived.masterId &&
+                            identity.masterSource.nativeSlotIndex == archived.masterSlot &&
+                            identity.clientSource.allocationId == archived.clientId &&
+                            identity.clientSource.nativeSlotIndex == archived.clientSlot &&
+                            identity.requirementDigest == archived.requirementDigest)
+                    }
+                    val expected = clientCatalogue.readExpectedReceipt(clientAllocationId, archived?.generation)
+                        ?: return@withLock LocalPhysicalDelivery.Held
                     val requirement = expected.binding.requirement
+                    if (archived != null) {
+                        check(expected.binding.slotIndex == archived.clientSlot && requirement.masterAllocationId == archived.masterId &&
+                            retailJournalDigestV3(requirement.canonicalBytes) == archived.requirementDigest)
+                    }
                     val domain = domains.singleOrNull { it.command == requirement.command && it.domainProfile == requirement.domainProfile }
                         ?: return@withLock LocalPhysicalDelivery.Held
                     if (!validJournalInput {
@@ -1109,7 +1692,8 @@ internal class PhysicalJournalNativeBackend private constructor(
                     }) return@withLock LocalPhysicalDelivery.Held
                     // Explicit existing-only lookup. Even a missing/corrupt master can never
                     // cause fresh capacity/allocation or erase the client's retained obligation.
-                    val client = ownedJournal(clientCatalogue, clientJournals, requirement, domain, create = false)
+                    val client = ownedJournal(clientCatalogue, clientJournals, requirement, domain, create = false,
+                        retainedGeneration = archived?.generation)
                     if (client !is LocalPhysicalJournalOpen.Opened || client.journal.receipt.sourceCommitment != expected.sourceCommitment)
                         return@withLock LocalPhysicalDelivery.Held
                     val original = (client.journal.readOriginal() as? LocalPhysicalOriginalRead.Read)?.snapshot
@@ -1120,8 +1704,10 @@ internal class PhysicalJournalNativeBackend private constructor(
                             ?: return@withLock LocalPhysicalDelivery.Held
                         pending = LocalPhysicalDelivery.ClientRetained(linked.resolutionOperationId, linked.bodyDigest)
                     } else pending = LocalPhysicalDelivery.ClientRetained(requirement.recordingOperationId, journalBodyDigest(originalBody))
-                    val master = ownedJournal(masterCatalogue, masterJournals, requirement, domain, create = false)
+                    val master = ownedJournal(masterCatalogue, masterJournals, requirement, domain, create = false,
+                        retainedGeneration = archived?.generation)
                     if (master !is LocalPhysicalJournalOpen.Opened) return@withLock checkNotNull(pending)
+                    if (archived != null) check(master.journal.receipt.binding.slotIndex == archived.masterSlot)
                     val sample = PhysicalJournalDenial()
                     val captured = captureLocalPairNative(master.journal, client.journal) { sample.deny() }
                         ?: return@withLock checkNotNull(pending)
@@ -1147,6 +1733,10 @@ internal class PhysicalJournalNativeBackend private constructor(
     /** Immediate one-way denial before waiting for worker/native cleanup. No native IO here. */
     public fun deny() {
         ownerDenial.deny()
+        pendingWitnessExpectations.value = emptyList()
+        heldImportSettlementWitnesses.value = emptyMap()
+        shadowDiscoveryLoad.value = null
+        lastShadowDiscoveryPersist.value = null
         intakeEntries.value.forEach { it.lease.invocation.deny() }
         invocations.value.forEach { it.lease.binding.latch.deny() }
         externalCustodies.value.forEach { it.deny() }
@@ -1213,6 +1803,17 @@ internal class PhysicalJournalNativeBackend private constructor(
                         val clientClosed = try { owners.client.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
                         if (masterClosed != LocalPhysicalSpoolClose.CLOSED || clientClosed != LocalPhysicalSpoolClose.CLOSED) complete = false
                     }
+                    shadowDiscoveryIndex?.let { index ->
+                        val indexClosed = try { index.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+                        if (indexClosed != LocalPhysicalSpoolClose.CLOSED) complete = false
+                        else shadowDiscoveryIndex = null
+                    }
+                    if (unreturnedDiscoveryOwner) complete = false
+                    for (index in uncertainDiscoveryIndexes.toList()) {
+                        val indexClosed = try { index.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+                        if (indexClosed != LocalPhysicalSpoolClose.CLOSED) complete = false
+                        else uncertainDiscoveryIndexes.remove(index)
+                    }
                     if (complete) {
                         // Only after every native capture/journal/catalogue has certainly
                         // closed may a held native-only external uncertainty be resolved.
@@ -1268,7 +1869,8 @@ internal class PhysicalJournalNativeBackend private constructor(
         nativePhaseEntered: Boolean, nativeWorkReturned: Boolean) {
         withContext(NonCancellable + nativeDispatcher) { mutex.withLock {
             if (!nativePhaseEntered || (nativeWorkReturned && !unreturnedJournalOwner &&
-                    journalAwaitingTransfer == null && nativeOwnerAttempt?.unreturnedNativeOwner != true)) {
+                    journalAwaitingTransfer == null && nativeOwnerAttempt?.unreturnedNativeOwner != true &&
+                    !unreturnedDiscoveryOwner && uncertainDiscoveryIndexes.isEmpty())) {
                 if (owner.releaseAfterNativeCleanup()) forgetReleasedExternal(owner) else deny()
             } else { owner.retainNativeUncertainty(); deny() }
         } }
@@ -1315,9 +1917,7 @@ internal class PhysicalJournalNativeBackend private constructor(
     private fun retireTerminalInstructionOwners() {
         val completed = originalCaptures.value.filter { it.canCloseNativeOwners }
         if (completed.isNotEmpty()) {
-            check(retiredPreparations.size + completed.size <=
-                LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES * LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS)
-            completed.forEach { retiredPreparations += it.prepared }
+            completed.forEach { it.prepared.markRetired(instructionRetirementOwner) }
             originalCaptures.value = originalCaptures.value.filterNot { it in completed }
         }
         continuations.value = continuations.value.filterNot { it.retired }
@@ -1329,8 +1929,13 @@ internal class PhysicalJournalNativeBackend private constructor(
      * its immutable catalogue/journal bytes remain the only authority for a later existing-only
      * reopen. A HELD close is retained and never treated as free capacity.
      */
-    private fun retireIdleJournals(owned: MutableMap<DomainId, LocalPhysicalJournal>): Boolean {
-        if (owned.size < LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES) return true
+    private fun retireIdleJournals(
+        owned: MutableMap<DomainId, LocalPhysicalJournal>,
+        selected: ((DomainId) -> Boolean)? = null,
+    ): Boolean {
+        if (selected == null && owned.size < LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES) return true
+        val candidates = if (selected == null) owned.toList() else owned.filterKeys(selected).toList()
+        if (candidates.isEmpty()) return true
         val pinned = mutableSetOf<LocalPhysicalJournal>()
         invocations.value.forEach { entry ->
             pinned += entry.native.master
@@ -1346,21 +1951,40 @@ internal class PhysicalJournalNativeBackend private constructor(
             owned.values.forEach { if (entry.pinsJournal(it)) pinned += it }
         }
         journalAwaitingTransfer?.let { pinned += it }
-        for ((id, journal) in owned.toList()) {
+        var complete = true
+        for ((id, journal) in candidates) {
             if (journal in pinned) continue
             val closed = try { journal.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
-            if (closed == LocalPhysicalSpoolClose.CLOSED) owned.remove(id)
+            if (closed == LocalPhysicalSpoolClose.CLOSED) owned.remove(id) else complete = false
         }
-        return owned.size < LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES
+        return if (selected == null) owned.size < LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES else complete
+    }
+
+    private fun journalAcquireRefusal(
+        result: LocalPhysicalJournalOpen,
+        catalogue: LocalPhysicalAllocationCatalogue,
+    ): PhysicalRecordingAcquire {
+        if (catalogue.nativeCleanupUncertain || unreturnedJournalOwner || journalAwaitingTransfer != null) {
+            deny()
+            return PhysicalRecordingAcquire.StorageUncertain
+        }
+        return if (result === LocalPhysicalJournalOpen.Busy) PhysicalRecordingAcquire.Busy else PhysicalRecordingAcquire.Held
     }
 
     private fun ownedJournal(catalogue: LocalPhysicalAllocationCatalogue,
         owned: MutableMap<DomainId, LocalPhysicalJournal>, requirement: LocalPhysicalJournalRequirementV1,
-        domain: LocalPhysicalJournalDomain, create: Boolean): LocalPhysicalJournalOpen {
+        domain: LocalPhysicalJournalDomain, create: Boolean,
+        archiveAbsence: LocalPhysicalDiscoveryIndexStore.SealedAllocationAbsence? = null,
+        retainedGeneration: Int? = null): LocalPhysicalJournalOpen {
+        check(retainedGeneration == null || !create)
         retireTerminalInstructionOwners()
         val id = if (catalogue.binding.role == LocalPhysicalSpoolRole.MASTER) requirement.masterAllocationId else requirement.clientAllocationId
-        owned[id]?.let { journal -> return if (journal.receipt.binding.requirement.canonicalBytes == requirement.canonicalBytes)
-            LocalPhysicalJournalOpen.Opened(journal) else LocalPhysicalJournalOpen.IdentityConflict }
+        owned[id]?.let { journal ->
+            if (retainedGeneration != null && catalogue.allocationGeneration(id) != retainedGeneration)
+                return LocalPhysicalJournalOpen.Held
+            return if (journal.receipt.binding.requirement.canonicalBytes == requirement.canonicalBytes)
+                LocalPhysicalJournalOpen.Opened(journal) else LocalPhysicalJournalOpen.IdentityConflict
+        }
         if (owned.size >= LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES && !retireIdleJournals(owned))
             return LocalPhysicalJournalOpen.Busy
         if (unreturnedJournalOwner || journalAwaitingTransfer != null) return LocalPhysicalJournalOpen.Held
@@ -1371,12 +1995,13 @@ internal class PhysicalJournalNativeBackend private constructor(
         var transferred = false
         var result: LocalPhysicalJournalOpen = LocalPhysicalJournalOpen.Held
         try {
-            val opened = if (create) when (val fresh = catalogue.allocate(requirement, domain)) {
+            val opened = if (create) when (val fresh = catalogue.allocate(requirement, domain, archiveAbsence)) {
                 // Only explicit authenticated ID conflict permits protected-catalogue recovery.
                 // BUSY/HELD/torn/unknown paths must NEVER fall back to a new or adopted allocation.
                 LocalPhysicalJournalOpen.IdentityConflict -> catalogue.openExisting(id, domain)
                 else -> fresh
-            } else catalogue.openExisting(id, domain)
+            } else if (retainedGeneration != null) catalogue.openExistingInGeneration(retainedGeneration, id, domain)
+            else catalogue.openExisting(id, domain)
             if (opened !is LocalPhysicalJournalOpen.Opened) {
                 if (opened !== LocalPhysicalJournalOpen.Held) unreturnedJournalOwner = false
                 result = opened
@@ -1422,6 +2047,8 @@ internal data class OriginalAndroidPhysicalOwnerIdentity(
 internal class PhysicalJournalGateOwnerAttempt {
     var master: LocalPhysicalAllocationCatalogue? = null
     var client: LocalPhysicalAllocationCatalogue? = null
+    var discoveryIndex: LocalPhysicalDiscoveryIndexStore? = null
+    var discoveryIndexLoad: LocalPhysicalDiscoveryIndexLoad? = null
     val journals: MutableList<LocalPhysicalJournal> = ArrayList(LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES)
     var nativePreparation: PhysicalJournalNativePreparation? = null
     // Native factory HELD/throw may include an uncertain close before it can return an owner.
@@ -1437,10 +2064,11 @@ internal class PhysicalJournalGateOwnerAttempt {
         }
         val first = try { master?.close() ?: LocalPhysicalSpoolClose.CLOSED } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
         val second = try { client?.close() ?: LocalPhysicalSpoolClose.CLOSED } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+        val index = try { discoveryIndex?.close() ?: LocalPhysicalSpoolClose.CLOSED } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
         val preparation = try { nativePreparation?.close() ?: LocalPhysicalSpoolClose.CLOSED }
             catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
         return if (complete && first == LocalPhysicalSpoolClose.CLOSED && second == LocalPhysicalSpoolClose.CLOSED &&
-            preparation == LocalPhysicalSpoolClose.CLOSED)
+            index == LocalPhysicalSpoolClose.CLOSED && preparation == LocalPhysicalSpoolClose.CLOSED)
             LocalPhysicalSpoolClose.CLOSED else LocalPhysicalSpoolClose.HELD
     }
 }
@@ -1543,42 +2171,54 @@ internal class PhysicalJournalLeaseOwnership(leases: List<PhysicalSpoolLease>) {
 
 private fun captureLocalPairNative(master: LocalPhysicalJournal, client: LocalPhysicalJournal,
     newAction: Boolean = false, allocatedOnly: Boolean = false,
-    onRetirement: () -> Unit): List<PhysicalSpoolLease>? {
-    // Catalogue capture returns TWO already-owned leases. Keep each returned collection and
-    // each journal lease in its own cleanup reference BEFORE any bulk append or allocation.
-    var masterCatalogue: List<PhysicalSpoolLease> = emptyList()
-    var clientCatalogue: List<PhysicalSpoolLease> = emptyList()
-    var masterJournal: PhysicalSpoolLease? = null
-    var clientJournal: PhysicalSpoolLease? = null
+    onRetirement: () -> Unit): List<PhysicalSpoolLease>? =
+    captureLocalPairNativeCopies(master, client, newAction, allocatedOnly, 1, onRetirement)?.single()
+
+private fun captureLocalPairNativeCopies(master: LocalPhysicalJournal, client: LocalPhysicalJournal,
+    newAction: Boolean, allocatedOnly: Boolean = false, copies: Int, onRetirement: () -> Unit): List<List<PhysicalSpoolLease>>? {
+    check(copies in 1..2 && (copies == 1 || newAction))
+    // Each populated reference owns its native captures before flattening can allocate.
+    var masterCatalogue: List<List<PhysicalSpoolLease>> = emptyList()
+    var clientCatalogue: List<List<PhysicalSpoolLease>> = emptyList()
+    var masterJournal: List<PhysicalSpoolLease> = emptyList()
+    var clientJournal: List<PhysicalSpoolLease> = emptyList()
+    var masterRetained: PhysicalSpoolLease? = null
+    var clientRetained: PhysicalSpoolLease? = null
     var transferred = false
     try {
         if (!samePhysicalPair(master, client)) return null
-        masterCatalogue = master.catalogue.capture(onRetirement) ?: return null
-        clientCatalogue = client.catalogue.capture(onRetirement) ?: return null
-        masterJournal = (if (newAction) master.captureNewAction(allocatedOnly = allocatedOnly, onRetirement = onRetirement)
-            else master.capture(onRetirement)) ?: return null
-        clientJournal = (if (newAction) client.captureNewAction(allocatedOnly = allocatedOnly, onRetirement = onRetirement)
-            else client.capture(onRetirement)) ?: return null
-        // This construction may allocate/copy; all six references still have local cleanup.
-        // The hint is not the ownership proof. Transfer follows complete carrier construction.
-        val captured = buildList<PhysicalSpoolLease>(6) {
-            addAll(masterCatalogue)
-            addAll(clientCatalogue)
-            add(checkNotNull(masterJournal))
-            add(checkNotNull(clientJournal))
+        masterCatalogue = master.catalogue.captureCopies(copies, master.receipt.binding.allocationId, onRetirement) ?: return null
+        clientCatalogue = client.catalogue.captureCopies(copies, client.receipt.binding.allocationId, onRetirement) ?: return null
+        if (newAction) {
+            masterJournal = master.captureNewActionCopies(copies, allocatedOnly, onRetirement) ?: return null
+            clientJournal = client.captureNewActionCopies(copies, allocatedOnly, onRetirement) ?: return null
+        } else {
+            masterRetained = master.capture(onRetirement) ?: return null
+            clientRetained = client.capture(onRetirement) ?: return null
+        }
+        val captured = List(copies) { owner ->
+            buildList(6) {
+                addAll(masterCatalogue[owner])
+                addAll(clientCatalogue[owner])
+                add(if (newAction) masterJournal[owner] else checkNotNull(masterRetained))
+                add(if (newAction) clientJournal[owner] else checkNotNull(clientRetained))
+            }
         }
         transferred = true
         return captured
     } finally {
         if (!transferred) {
             try { onRetirement() } finally {
-                val masterCatalogueReleased = releasePhysicalSpoolLeases(masterCatalogue)
-                val clientCatalogueReleased = releasePhysicalSpoolLeases(clientCatalogue)
-                val masterJournalReleased = releasePhysicalSpoolLease(masterJournal)
-                val clientJournalReleased = releasePhysicalSpoolLease(clientJournal)
-                check(masterCatalogueReleased && clientCatalogueReleased && masterJournalReleased && clientJournalReleased) {
-                    "physical.journal.lease_cleanup"
-                }
+                var complete = true
+                var index = 0
+                while (index < masterCatalogue.size) if (!releasePhysicalSpoolLeases(masterCatalogue[index++])) complete = false
+                index = 0
+                while (index < clientCatalogue.size) if (!releasePhysicalSpoolLeases(clientCatalogue[index++])) complete = false
+                if (!releasePhysicalSpoolLeases(masterJournal)) complete = false
+                if (!releasePhysicalSpoolLeases(clientJournal)) complete = false
+                if (!releasePhysicalSpoolLease(masterRetained)) complete = false
+                if (!releasePhysicalSpoolLease(clientRetained)) complete = false
+                check(complete) { "physical.journal.lease_cleanup" }
             }
         }
     }

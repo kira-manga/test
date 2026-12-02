@@ -241,4 +241,62 @@ class DepositStoreIntegrationTest {
             assertEquals(egp(1_000), store.balance().expectedCash)
         } finally { kernel.close() }
     }
+
+    @Test fun branchReportSeparatesDepositsFromSalesAndCashCloseIncludesNetDeposits(): Unit = runBlocking {
+        val kernel = DepositNativeFixture()
+        try {
+            val (store) = prepare(kernel)
+            val collected = recorded(store.deposit(collect())).deposit
+
+            suspend fun reportPage(section: LocalBranchReportSectionV1): LocalBranchReportResultV1.Page =
+                assertIs<LocalBranchReportResultV1.Page>(
+                    LocalBranchReportReadCodec.decode(
+                        assertIs<ReadReply.Data>(store.read(LocalBranchReportReadCodec.request(LocalBranchReportQueryV1(section)))).payload,
+                    ),
+                )
+
+            // 1. After collecting 2 x EGP 1.00 = EGP 2.00: HELD with pendingCount=2; PAID_SALES stays EGP 0.00
+            val heldPage = reportPage(LocalBranchReportSectionV1.CONTAINER_DEPOSITS)
+            val heldRow = heldPage.rows.single()
+            assertEquals(collected.id, heldRow.id)
+            assertEquals("HELD", heldRow.status)
+            assertEquals(2, heldRow.pendingCount)
+            assertEquals(sale, heldRow.relatedDocumentId)
+            assertEquals(session, heldRow.cashSessionId)
+            assertEquals(
+                mapOf(
+                    LocalBranchReportMetricV1.DEPOSIT_COLLECTED to egp(200),
+                    LocalBranchReportMetricV1.DEPOSIT_REFUNDED to egp(0),
+                    LocalBranchReportMetricV1.DEPOSIT_OUTSTANDING to egp(200),
+                ),
+                heldRow.amounts.associate { it.metric to it.amount },
+            )
+            val salesRow = reportPage(LocalBranchReportSectionV1.PAID_SALES).rows.single()
+            assertEquals(egp(0), salesRow.amounts.single { it.metric == LocalBranchReportMetricV1.PAID_DOCUMENT_TOTAL }.amount)
+
+            // 2. After partial refund of 1 container (EGP 1.00): PARTIALLY_RETURNED, pendingCount=1, outstanding=100
+            recorded(store.deposit(refund(collected.id, depositRevision = 0, sessionRevision = 1, count = 1)))
+            val partialRow = reportPage(LocalBranchReportSectionV1.CONTAINER_DEPOSITS).rows.single()
+            assertEquals("PARTIALLY_RETURNED", partialRow.status)
+            assertEquals(1, partialRow.pendingCount)
+            assertEquals(
+                mapOf(
+                    LocalBranchReportMetricV1.DEPOSIT_COLLECTED to egp(200),
+                    LocalBranchReportMetricV1.DEPOSIT_REFUNDED to egp(100),
+                    LocalBranchReportMetricV1.DEPOSIT_OUTSTANDING to egp(100),
+                ),
+                partialRow.amounts.associate { it.metric to it.amount },
+            )
+
+            // 3. Cash close expected cash includes opening (1000) + collected (200) - refunded (100) = 1100
+            val ownCash = assertIs<LocalCashReadResultV1.OwnCash>(LocalCashReadCodec.decode(
+                assertIs<ReadReply.Data>(store.read(LocalCashReadCodec.request(LocalCashQueryV1.OwnCash))).payload))
+            store.cash(LocalCashRequestV1.BeginClosing(session, store.balance().revision, ownCash.workRevision))
+            val cashReportRow = reportPage(LocalBranchReportSectionV1.CASH_SESSIONS).rows.single()
+            val cashAmounts = cashReportRow.amounts.associate { it.metric to it.amount }
+            assertEquals(egp(1_100), cashAmounts[LocalBranchReportMetricV1.EXPECTED_CASH])
+            assertEquals(egp(200), cashAmounts[LocalBranchReportMetricV1.PAY_INS])
+            assertEquals(egp(100), cashAmounts[LocalBranchReportMetricV1.PAY_OUTS])
+        } finally { kernel.close() }
+    }
 }

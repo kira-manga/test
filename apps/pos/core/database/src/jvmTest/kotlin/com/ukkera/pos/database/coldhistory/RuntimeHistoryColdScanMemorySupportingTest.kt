@@ -120,6 +120,29 @@ class RuntimeHistoryColdScanMemorySupportingTest {
     }
 
     @Test
+    fun supportingCompletedTraversalRetiresWithoutReleasingTheLiveProofBudget() {
+        val memory = RuntimeHistoryColdMemory()
+        memory.reserve(OTHER_CALLER_BYTES)
+        memory.reserveOwnedCommand(2)
+        val ledger = RuntimeHistoryColdScanMemory(memory)
+        try {
+            ledger.retain(17L)
+            ledger.beforeTraversalAllocation(ANNOUNCED_BYTES)
+            assertBudget(memory, OTHER_CALLER_BYTES + 17L + 2L * ANNOUNCED_BYTES, 1, 2)
+            ledger.retireTraversal()
+            assertBudget(memory, OTHER_CALLER_BYTES + 17L, 1, 2)
+            ledger.retireTraversal()
+            assertBudget(memory, OTHER_CALLER_BYTES + 17L, 1, 2)
+        } finally {
+            ledger.close()
+        }
+        assertBudget(memory, OTHER_CALLER_BYTES, 1, 2)
+        memory.releaseOwnedCommand(2)
+        memory.release(OTHER_CALLER_BYTES)
+        assertBudget(memory, 0L)
+    }
+
+    @Test
     fun supportingCapacityRefusalLeavesAllCountersUnchangedAndAllowsAccountingReuse() {
         val memory = RuntimeHistoryColdMemory()
         memory.reserve(OTHER_CALLER_BYTES)

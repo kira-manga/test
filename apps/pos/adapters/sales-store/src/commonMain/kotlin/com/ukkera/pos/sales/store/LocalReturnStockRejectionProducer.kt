@@ -111,7 +111,7 @@ private class ReturnStockDispositionRejectionSources(private val command: Runtim
         val profile = LocalReturnEntitlementProvenanceProfile
         val key = profile.contribution(original.operationId)
         if (original.aggregateWrites.none { it.key == key }) {
-            check(original.aggregateWrites.none { it.key.kind in setOf(profile.LOCATOR, profile.CONTRIBUTION) } &&
+            check(original.aggregateWrites.none { it.key.kind in setOf(profile.LOCATOR, profile.CONTRIBUTION, LocalReturnEntitlementWitnessProfile.KIND) } &&
                 original.claimChanges.none { it.key.namespace == profile.NAMESPACE } && command.aggregateSource(key) == null)
             claim(profile.contributionClaim(original.operationId), null)
         } else {

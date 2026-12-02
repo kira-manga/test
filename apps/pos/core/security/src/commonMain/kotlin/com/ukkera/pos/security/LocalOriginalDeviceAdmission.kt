@@ -36,6 +36,9 @@ public class LocalDeviceAdmissionReceiptPermit internal constructor(
     internal val controller: NativeLocalDeviceAdmissionController,
     internal val record: NativeDeviceAdmissionRecordV1,
 ) {
+    /** Original descriptive commitments only; membership still needs the current protected census. */
+    public val originalActionId: DomainId get() = record.pairing.body.originalActionId
+    public val authorityDigest: PayloadDigest get() = LocalDevicePairingApproval(record.pairing).authorityDigest
     public val requested: LocalDevicePairingDefinition get() = record.pairing.body.requested()
     public val request: LocalProvisioningRequest get() = requested.request
     public val expectedEventDigest: PayloadDigest? get() = record.evidence()?.images?.last()?.plaintextDigest
@@ -58,11 +61,14 @@ public class NativeDeviceAdmissionFrame internal constructor(
     public val frameId: DomainId get() = native.frameId
     public val requested: LocalDevicePairingDefinition get() = permit.requested
     public val authorityDigest: PayloadDigest get() = permit.authorityDigest
-    public val nativeBindingDigest: PayloadDigest = NativeDeviceAdmissionWireV1.binding(this).let {
+    public val nativeBindingDigest: PayloadDigest = (if (requested.readmission == null)
+        NativeDeviceAdmissionWireV1.binding(this) else DeviceReadmissionEffectsWireV1.binding(this)).let {
         try { sha256(it) } finally { it.fill(0) }
     }
     public suspend fun retainOriginalPreparedEffect(intent: NativeHistoryOriginalIntentV2,
         evidence: LocalDeviceAdmissionEffectEvidence): Unit = controller.retainDeviceAdmissionEffect(this, intent, evidence)
+    public suspend fun retainOriginalPreparedReadmissionEffect(intent: NativeHistoryOriginalIntentV2,
+        evidence: LocalDeviceReadmissionEffectEvidenceV1): Unit = controller.retainDeviceAdmissionEffect(this, intent, evidence)
     override fun toString(): String = "NativeDeviceAdmissionFrame([REDACTED])"
 }
 
@@ -81,7 +87,7 @@ internal interface SelfOwnedDeviceAdmissionFrameOwner {
     suspend fun bindDeviceAdmissionFrame(native: SelfOwnedNativeRoomFrame,
         permit: NativeLocalDeviceAdmissionPermit): NativeDeviceAdmissionFrame
     suspend fun retainDeviceAdmissionEffect(frame: NativeDeviceAdmissionFrame,
-        intent: NativeHistoryOriginalIntentV2, evidence: LocalDeviceAdmissionEffectEvidence)
+        intent: NativeHistoryOriginalIntentV2, evidence: NativeDeviceAdmissionEffectProof)
 }
 
 public suspend fun SelfOwnedNativeHistoryCustody.bindOriginalDeviceAdmissionFrame(native: SelfOwnedNativeRoomFrame,

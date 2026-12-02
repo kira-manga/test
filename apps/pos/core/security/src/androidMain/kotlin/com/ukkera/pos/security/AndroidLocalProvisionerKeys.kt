@@ -448,9 +448,13 @@ internal class AndroidLocalProvisionerKeys(
      * cut, real head approval and exact forced SIGNING_INTENT before AND after this sign. */
     override fun signDevicePairingEndorsement(record: NativeDevicePairingRecordV1,
         approval: AndroidLocalInstallerAuthentication.DevicePairingHeadApproval,
-        actualPairingsOwner: AndroidLocalCompanyDevicePairings): ByteArray {
+        actualPairingsOwner: AndroidLocalCompanyDevicePairings,
+        preReadCompany: LocalCompanyAuthorityStateV1?,
+        preReadLedger: NativeDevicePairingStateV1?,
+        preReadSnapshot: OriginalNativeHistorySnapshot?): ByteArray {
         val original = requireCompanyBootstrap()
-        val retained = registry.readDevicePairings(this)?.records?.singleOrNull {
+        val preLedger = preReadLedger ?: registry.readDevicePairings(this) ?: keyFailure()
+        val retained = preLedger.records.singleOrNull {
             it.body.originalActionId == record.body.originalActionId
         } ?: keyFailure()
         if (retained != record || record.phase != LocalDevicePairingPhase.SIGNING_INTENT) keyFailure()
@@ -461,14 +465,17 @@ internal class AndroidLocalProvisionerKeys(
             head.accountRevision != approval.accountRevision || head.credentialRevision != approval.credentialRevision ||
             head.retainedRevision != approval.retainedRevision || head.osBootCount != approval.boot ||
             head.deadlineElapsedMillis != approval.expires) keyFailure()
-        actualPairingsOwner.requireSigningCurrent(record, approval, this, registry)
+        val companyView = preReadCompany?.let { SelfOwnedCompanyStateView.of(it) }
+        actualPairingsOwner.requireSigningCurrent(record, approval, this, registry,
+            preReadCompany = companyView, preReadLedger = preLedger, preReadSnapshot = preReadSnapshot)
         val message = NativeDevicePairingWireV1.endorsementMessage(record)
         return try {
             val signature = AndroidP256Primitives.sign(checkedKey(SelfOwnedNativeKeyRoleV1.ROOT) as PrivateKey, message)
             try {
                 checkedKey(SelfOwnedNativeKeyRoleV1.ROOT)
-                actualPairingsOwner.requireSigningCurrent(record, approval, this, registry)
-                if (registry.readDevicePairings(this)?.records?.singleOrNull {
+                val postLedger = actualPairingsOwner.requireSigningCurrent(record, approval, this, registry,
+                    preReadCompany = companyView, preReadLedger = preLedger, preReadSnapshot = preReadSnapshot)
+                if (postLedger.records.singleOrNull {
                         it.body.originalActionId == record.body.originalActionId
                     } != record) keyFailure()
                 signature
@@ -477,10 +484,10 @@ internal class AndroidLocalProvisionerKeys(
     }
 
     /** Historical original-root DATA verification, never consent/cut/deadline renewal. */
-    override fun verifyDevicePairing(record: NativeDevicePairingRecordV1) {
+    override fun verifyDevicePairing(record: NativeDevicePairingRecordV1, preReadCompany: LocalCompanyAuthorityStateV1?) {
         if (record.phase != LocalDevicePairingPhase.APPROVED || record.rootEndorsement.size != 64) keyFailure()
         val original = requireCompanyBootstrap(); val origin = record.body.origin
-        val company = registry.readCompanyState(this) ?: keyFailure()
+        val company = preReadCompany ?: registry.readCompanyState(this) ?: keyFailure()
         val rootBytes = company.original.root.copyWireBytes()
         val rootDigest = try { sha256(rootBytes) } finally { rootBytes.fill(0) }
         if (origin.coordinates.scope.organizationId != original.original.organizationId ||
@@ -577,7 +584,8 @@ internal class AndroidLocalProvisionerKeys(
                 snapshot.definition.originalRequestId, snapshot.definitionDigest)
             if (attempt.headAccountRevision != approval.accountRevision || attempt.headCredentialRevision != approval.credentialRevision ||
                 attempt.installationPurposeRevision != approval.purposeRevision || attempt.installationKeyRevision != approval.keyRevision ||
-                attempt.osBootCount != environment.bootCount || work.clock() >= attempt.deadlineElapsedMillis) keyFailure()
+                attempt.osBootCount != environment.bootCount || attempt.deadlineElapsedMillis != approval.actionDeadline ||
+                work.clock() >= attempt.deadlineElapsedMillis) keyFailure()
             approval.bindInstallationAttempt(attempt.issuedAttemptId)
             val original = requireCompanyBootstrap()
             if (frame.signerKeyId != original.key(LocalCompanyHeadKeyRoleV1.INSTALLATION).keyId) keyFailure()

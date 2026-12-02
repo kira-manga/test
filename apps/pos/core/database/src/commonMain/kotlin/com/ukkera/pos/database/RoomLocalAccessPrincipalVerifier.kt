@@ -9,6 +9,7 @@ import com.ukkera.pos.security.LocalAccessEligibility
 import com.ukkera.pos.security.LocalAccessTokenHash
 import com.ukkera.pos.security.LocalDeviceAdmission
 import com.ukkera.pos.security.LocalGatewayCredentials
+import com.ukkera.pos.security.NativeHistoryRecordedHeadV2
 import com.ukkera.pos.security.PrincipalVerifier
 import com.ukkera.pos.security.ProtectedLocalStorageFormat
 import com.ukkera.pos.security.VerifiedLocalIdentity
@@ -113,7 +114,8 @@ internal class RoomLocalAccessPrincipalVerifier(
      * transaction is acquired/nested here and no principal leaves the owning operation.
      * The original unborrowed verifyLocal contract below is unchanged. */
     internal suspend fun authenticateAtReadWriter(database: MasterRoomDatabase, connection: Transactor,
-        credentials: LocalGatewayCredentials, caller: CoroutineContext): ReadVerification? {
+        credentials: LocalGatewayCredentials, caller: CoroutineContext,
+        captureInitialCommandCut: Boolean = false): ReadVerification? {
         check(database === store.database)
         currentCoroutineContext().ensureActive()
         caller.ensureActive()
@@ -123,6 +125,10 @@ internal class RoomLocalAccessPrincipalVerifier(
         var parsed: ParsedLocalAccessBearer? = null
         var selectedPeer: RoomLocalAccessPeerBinding? = null
         var selectedFacts: RoomLocalAuthorizationFacts? = null
+        val commandCut = if (captureInitialCommandCut) {
+            val frame = checkNotNull(database.runtimeHistoryOwner).frameFor(connection)
+            InitialCommandAuthorizationCut(connection, frame, frame.unmutatedCommandAuthorizationReadCut())
+        } else null
         try {
             // The standard sealed-principal factory calls this real protected adapter.
             // It receives neither a supplied identity nor a precomputed accepting result.
@@ -135,7 +141,7 @@ internal class RoomLocalAccessPrincipalVerifier(
                     val peer = peers.capture(actual.connectionId) ?: return null
                     caller.ensureActive()
                     if (peer.connectionId != actual.connectionId || peer.scope != scope) return null
-                    val reader = store.borrowAuthorizationReader(database, connection)
+                    val reader = store.borrowAuthorizationReader(database, connection, requireGloballyUnmutated = true)
                     val facts = try {
                         val facts = reader.accessFacts(scope, bearer.sessionId) ?: return null
                         if (facts.issuance.deviceId != peer.deviceId || !peer.matchesAdmission(facts.admission) ||
@@ -160,17 +166,35 @@ internal class RoomLocalAccessPrincipalVerifier(
             })
             val principal = factory.authenticateLocal(credentials) ?: return null
             caller.ensureActive()
-            return ReadVerification(principal, checkNotNull(selectedPeer), checkNotNull(selectedFacts), authorization, caller)
+            return ReadVerification(principal, checkNotNull(selectedPeer), checkNotNull(selectedFacts), authorization, caller, commandCut)
         } finally {
             parsed?.close()
         }
     }
 
-    /** Private operation DATA, never a grant. Fresh peer/time checks occur AFTER the
-     * complete native writer/COMMIT/outer cleanup, as in the unborrowed verifier. */
+    /** Exact active parent before the first protected bearer observation. */
+    internal class InitialCommandAuthorizationCut(
+        val connection: Transactor,
+        val frame: RoomRuntimeHistoryFrame,
+        val head: NativeHistoryRecordedHeadV2,
+    )
+
+    /** Private operation data with peer and elapsed-time checks after actual outer cleanup. */
     internal class ReadVerification internal constructor(val principal: LocalEmployeePrincipal,
         private val peer: RoomLocalAccessPeerBinding, private val facts: RoomLocalAuthorizationFacts,
-        private val source: RoomCurrentLocalAuthorizationSource, private val caller: CoroutineContext) {
+        private val source: RoomCurrentLocalAuthorizationSource, private val caller: CoroutineContext,
+        private var commandCut: InitialCommandAuthorizationCut? = null) {
+        internal suspend fun takeInitialCommandFacts(connection: Transactor, frame: RoomRuntimeHistoryFrame,
+            source: RoomCurrentLocalAuthorizationSource, principal: LocalEmployeePrincipal): RoomLocalAuthorizationFacts {
+            val exact = checkNotNull(commandCut)
+            commandCut = null
+            caller.ensureActive()
+            check(this.source === source && this.principal === principal && exact.connection === connection &&
+                exact.frame === frame && exact.head == frame.unmutatedCommandAuthorizationReadCut())
+            if (!peer.isCurrent()) currentLocalAuthorizationDenied()
+            return facts
+        }
+
         internal fun currentAfterRelease(): Boolean {
             caller.ensureActive()
             if (!peer.isCurrent()) return false
@@ -206,7 +230,7 @@ internal class RoomLocalAccessPrincipalVerifier(
             stage = LocalAccessVerificationStage.NATIVE_FACTS
             val result = localSecurityLane(store.database) {
                 val facts = store.transaction { transaction ->
-                    val current = transaction.readLocalAccessFacts(scope, bearer.sessionId) ?: return@transaction null
+                    val current = transaction.readVerifiedLocalAccessFacts(scope, bearer.sessionId) ?: return@transaction null
                     stage = LocalAccessVerificationStage.BINDING
                     if (current.issuance.deviceId != peer.deviceId || !peer.matchesAdmission(current.admission) ||
                         !bearer.matches(current.issuance.tokenHash)) return@transaction null

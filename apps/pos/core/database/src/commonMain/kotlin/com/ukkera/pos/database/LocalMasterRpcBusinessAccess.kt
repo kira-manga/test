@@ -92,6 +92,8 @@ public object LocalMasterLanBusinessRpcKeysV1 {
         ReadKey("stock.items", 1),
         ReadKey("stock.quantities", 1),
         ReadKey("stock.quantity.position", 1),
+        ReadKey("stock.count", 1),
+        ReadKey("local.stock.count.surplus-approval", 1),
         ReadKey("stock.costs", 1),
         ReadKey("stock.transfer", 1),
         ReadKey("stock.transfer.costs", 1),
@@ -112,7 +114,9 @@ public object LocalMasterLanBusinessRpcKeysV1 {
         ReadKey("local.food.floor-read", 1),
         ReadKey("local.purchasing.invoice.read", 2),
         ReadKey("local.purchasing.read", 1),
+        ReadKey("local.purchasing.payables", 2),
         ReadKey("local.purchasing.invoice.match-recognize-source", 2),
+        ReadKey("purchasing.opening-obligations", 1),
         ReadKey("purchasing.document.read", 1),
     )
     private val commands = setOf(

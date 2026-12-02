@@ -14,25 +14,25 @@ import kotlinx.serialization.json.Json
  * Only actual protected sealing fills capture images; predictions are compared separately. */
 @Serializable
 internal data class RuntimeDeviceRevocationImageV1(
-    val tableTag: Int,
-    val recordId: DomainId,
-    val revision: Revision,
-    val plaintextDigest: PayloadDigest,
-) {
-    val table: RuntimeHistoryTableV2 get() = RuntimeHistoryTableV2.fromTag(tableTag)
-    val mutation: RuntimeHistoryMutationKindV2 get() = if (table == RuntimeHistoryTableV2.AUTH_EVENT)
+    override val tableTag: Int,
+    override val recordId: DomainId,
+    override val revision: Revision,
+    override val plaintextDigest: PayloadDigest,
+) : RuntimeAdditionalDeviceRevocationImage {
+    override val table: RuntimeHistoryTableV2 get() = RuntimeHistoryTableV2.fromTag(tableTag)
+    override val mutation: RuntimeHistoryMutationKindV2 get() = if (table == RuntimeHistoryTableV2.AUTH_EVENT)
         RuntimeHistoryMutationKindV2.INSERT else RuntimeHistoryMutationKindV2.UPDATE
 
-    fun validate() {
+    override fun validate() {
         require(table in setOf(RuntimeHistoryTableV2.ADMISSION, RuntimeHistoryTableV2.ACCOUNT, RuntimeHistoryTableV2.AUTH_EVENT))
         if (table == RuntimeHistoryTableV2.ADMISSION) require(revision == Revision(1))
         if (table == RuntimeHistoryTableV2.AUTH_EVENT) require(revision == Revision(0))
     }
-    fun key(scope: BranchScope): ByteArray {
+    override fun key(scope: BranchScope): ByteArray {
         validate()
         return runtimeSecurityKey(table, listOf(scope.storageKey(), recordId.value))
     }
-    fun matches(binding: ProtectedLocalBinding): Boolean = revision == binding.revision &&
+    override fun matches(binding: ProtectedLocalBinding): Boolean = revision == binding.revision &&
         recordId == binding.key.recordId && table.protectedTable == binding.key.table
     override fun toString(): String = "RuntimeDeviceRevocationImageV1([REDACTED])"
 

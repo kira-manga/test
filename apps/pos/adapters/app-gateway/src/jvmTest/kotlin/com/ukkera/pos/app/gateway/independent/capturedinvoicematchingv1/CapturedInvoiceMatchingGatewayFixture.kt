@@ -169,6 +169,8 @@ internal class CapturedInvoiceMatchingScriptedEndpoint(private val fixture: Capt
     var loseNextReply = false
     var includeRecognition = false
     var found: MutationReply.Recorded? = null
+    var mutationDeferral: MutationReply.Deferred? = null
+    var lookupDeferral: LookupReply.Deferred? = null
     var resultOverride: LocalCapturedSupplierInvoiceMatchResultV2? = null
     var rawResultOverride: StoredBytes? = null
     val reads = mutableListOf<ReadRequest>()
@@ -198,6 +200,7 @@ internal class CapturedInvoiceMatchingScriptedEndpoint(private val fixture: Capt
     override suspend fun execute(credentials: LocalGatewayCredentials, request: MutationRequest): MutationReply {
         executions += request
         check(request.command == LocalPurchasingProfile.MATCH_CAPTURED_INVOICE)
+        mutationDeferral?.let { return it }
         val value = resultOverride ?: fixture.result(request)
         val reply = MutationReply.Recorded(request.operationId, fixture.actor, true, "committed",
             rawResultOverride ?: LocalPurchasingCodec.capturedMatchResult(value), Revision(1), JournalSequence(1), fixture.at, false)
@@ -211,6 +214,7 @@ internal class CapturedInvoiceMatchingScriptedEndpoint(private val fixture: Capt
 
     override suspend fun lookup(credentials: LocalGatewayCredentials, identity: OperationIdentity): LookupReply {
         lookups += identity
+        lookupDeferral?.let { return it }
         val reply = found ?: return LookupReply.AbsentAtCurrentWriter(identity.operationId)
         check(reply.operationId == identity.operationId && reply.originalActorId == identity.originalActorId)
         return LookupReply.Found(MutationReply.Recorded(reply.operationId, reply.originalActorId, reply.committed,

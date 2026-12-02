@@ -194,7 +194,9 @@ internal class DesktopLockedDirectory private constructor(
 
     fun names(): Set<String> = files.names(path).toSet() - LOCK
 
-    fun assertContinuity() {
+    fun assertContinuity() { assertContinuityWithNames() }
+
+    fun assertContinuityWithNames(): Set<String> {
         desktopKnown(!closed)
         desktopKnown(baseStamp.sameDirectory(files.observe(base) ?: baseStamp.copy(fileId = "")) &&
             baseStamp.sameDirectory(baseHandle.stamp()))
@@ -202,7 +204,9 @@ internal class DesktopLockedDirectory private constructor(
             directoryStamp.sameDirectory(directoryHandle.stamp()))
         val lockPath = files.child(path, LOCK)
         desktopKnown(lockStamp.sameFile(files.observe(lockPath) ?: lockStamp.copy(fileId = "")) && lockStamp.sameFile(lockHandle.stamp()))
-        desktopKnown(files.names(path).all { it in allowed || it == LOCK || it.endsWith(PENDING) && it.removeSuffix(PENDING) in allowed })
+        val listed = files.names(path)
+        desktopKnown(listed.all { it in allowed || it == LOCK || it.endsWith(PENDING) && it.removeSuffix(PENDING) in allowed })
+        return listed.toSet() - LOCK
     }
 
     /** (stamp, bytes) of [name], or null when absent. */

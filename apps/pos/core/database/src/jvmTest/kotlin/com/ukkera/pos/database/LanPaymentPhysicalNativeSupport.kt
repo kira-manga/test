@@ -8,14 +8,15 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.READ
 
-/** Self-authored, NOT independent. Explicit payment-only native Linux SOFTWARE source for
+/** Self-authored, NOT independent. Explicit native Linux SOFTWARE source for
  * the actual approved Client pairing target. Uses real persistent keys, POSIX inode/owner/
  * volume/boot observations and directory force/readback. No physical reply/force/currentness
  * result is supplied to application production. This is not Keychain/CNG/macOS qualification.
  * Bound to frozen LAN-A07/D04/D06 and the existing immutable payment supporting mapping. */
 internal object LanPaymentPhysicalNativeSupport {
     fun platform(actual: DesktopClientTargetPlatform, roleRoot: Path): DesktopClientTargetPlatform {
-        check(java.lang.Boolean.getBoolean(LanGenuinePaymentSupport.ENABLE_PROPERTY))
+        check(java.lang.Boolean.getBoolean(LanGenuinePaymentSupport.ENABLE_PROPERTY) ||
+            LanDelegatedEnrollmentSupport.enabled())
         return object : DesktopClientTargetPlatform by actual {
             override fun physicalJournalNative(action: LocalPairedDeviceCredentialJournalAction): DesktopPairedDevicePhysicalJournalNative =
                 Native(actual, roleRoot, action)

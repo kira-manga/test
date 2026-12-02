@@ -69,11 +69,16 @@ public data class LocalRefundAttemptViewV1(
 )
 
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 public data class LocalAcceptedReturnViewV1(
     public val returnId: DomainId, public val saleId: DomainId, public val claimId: DomainId, public val portionId: DomainId,
     public val quantity: Quantity, public val revision: Revision, public val requestedDisposition: String,
     public val originalPayable: Money, public val refunded: Money, public val due: Money, public val status: String,
     public val obligations: List<LocalRefundObligationViewV1>, public val attempts: List<LocalRefundAttemptViewV1>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val stockDispositionStatus: LocalReturnStockStatusV1? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val stockPostedQuantity: Quantity? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val stockRemainingQuantity: Quantity? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val completionStatus: LocalReturnCompletionStatusV1? = null,
 )
 
 @Serializable
@@ -112,9 +117,18 @@ public class LocalReturnReadHandler : MasterReadHandler {
     override fun supportsRpcWorkflow(profile: com.ukkera.pos.database.LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
         profile == com.ukkera.pos.database.LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
 
+    override fun supportsRecordedAcceptedReturnRead(normalized: StoredBytes): Boolean =
+        localSalesDecode(normalized, LocalReturnQueryV1.serializer(), 2_048) is LocalReturnQueryV1.Accepted
+
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         check(context.scope == view.scope && context.key == key) { "sales.context.invalid" }
-        return when (val query = localSalesDecode(normalized, LocalReturnQueryV1.serializer(), 2_048)) {
+        val query = localSalesDecode(normalized, LocalReturnQueryV1.serializer(), 2_048)
+        if (view is CommerceLoan) return view.withReturnStockOriginals { shared -> prepareQuery(query, shared, context) }
+        return prepareQuery(query, view, context)
+    }
+
+    private suspend fun prepareQuery(query: LocalReturnQueryV1, view: CommandReadView, context: ReadContext): PreparedRead {
+        return when (query) {
             is LocalReturnQueryV1.Receipt -> {
                 val original = findEntitlement(view, query.saleId)
                     ?: return returnReadUnavailable(context, query.saleId, SecurityAction.RETURN_RECEIPT_LOOKUP)
@@ -210,9 +224,24 @@ private suspend fun returnView(view: CommandReadView, cut: LocalReturnCut, actor
             own, if (own) attempt.originalOperationId else null, active, if (own) attempt.refund?.recordingOperationId else null,
             cash?.id, cash?.revision, activeRecordingProtocolV2(view, active))
     }
+    val stockState = readReturnStockState(view, value.id)?.value
+    stockState?.let {
+        requireLocalSalesSource(
+            it.saleId == value.saleId && it.caseId == value.claimId &&
+                it.portionId == value.portionId && it.acceptedQuantity == value.quantity,
+        )
+    }
+    val stockPosted = stockState?.postedQuantity ?: Quantity(value.quantity.unitId, 0, value.quantity.scale)
+    val stockRemaining = value.quantity - stockPosted
+    val stockStatus = returnStockStatus(stockPosted, value.quantity)
+    val refundSettled = value.refundStatus == com.ukkera.pos.sales.RefundStatus.SETTLED &&
+        value.due.minor == 0L && value.attempts.none { it.status.unresolved() }
+    val completion = returnCompletionStatus(stockStatus, refundSettled)
     return LocalAcceptedReturnViewV1(value.id, value.saleId, value.claimId, value.portionId, value.quantity, value.revision,
         value.requestedDisposition.name, value.originalPayable, value.refunded, value.due, value.refundStatus.name,
-        value.tenderObligations.map { LocalRefundObligationViewV1(it.originalPaymentId, tenderView(it.tender), it.amount) }, attempts)
+        value.tenderObligations.map { LocalRefundObligationViewV1(it.originalPaymentId, tenderView(it.tender), it.amount) }, attempts,
+        stockDispositionStatus = stockStatus, stockPostedQuantity = stockPosted,
+        stockRemainingQuantity = stockRemaining, completionStatus = completion)
 }
 
 internal fun tenderView(tender: Tender): LocalTenderViewV1 = when (tender) {

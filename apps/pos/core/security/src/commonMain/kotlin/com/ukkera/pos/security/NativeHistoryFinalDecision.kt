@@ -45,7 +45,7 @@ public data class NativeHistoryFinalDeadlineDecision internal constructor(
 }
 
 /** Finite append-only retention. Exhaustion is a pre-submission hold, never pruning or adoption
- * of a missing old decision. The current native record is actually encoded before reserving
+ * of a missing old decision. The exact authenticated canonical record size is checked before reserving
  * the complete maximum pending capsule and the scoped final-decision body reservation. No witness is synthesized
  * for this capacity calculation, and no SQL has begun when the original owner performs it. */
 internal object NativeHistoryFinalDecisionCapacity {
@@ -59,40 +59,38 @@ internal object NativeHistoryFinalDecisionCapacity {
     const val MAX_PROTECTED_DECISION_BYTES: Long = 3L * (4 + 36) + (4 + 64) +
         (3L * 8 + 5L * (4 + 64)) + (4 + 64) + MAX_PROTECTED_DECLARATION_BYTES + 2L * (4 + 36) + 8
 
-    fun requireBeforeRoomSubmission(record: NativeHistoryAnchorRecordV2) {
-        requireBeforeRoomSubmission(record, false)
+    fun requireBeforeRoomSubmission(original: OriginalNativeHistorySnapshot) {
+        requireBeforeRoomSubmission(original, false)
     }
 
-    fun requireBeforeApprovedRoomSubmission(record: NativeHistoryAnchorRecordV2) {
-        require(record.parent != null)
-        requireBeforeRoomSubmission(record, true)
+    fun requireBeforeApprovedRoomSubmission(original: OriginalNativeHistorySnapshot) {
+        require(original.record.parent != null)
+        requireBeforeRoomSubmission(original, true)
     }
 
-    private fun requireBeforeRoomSubmission(record: NativeHistoryAnchorRecordV2, approvedPair: Boolean) {
+    private fun requireBeforeRoomSubmission(original: OriginalNativeHistorySnapshot, approvedPair: Boolean) {
+        val record = original.record
         if (record.parent == null) return // Original C1 uses its unchanged lifecycle reservation.
         val slots = if (approvedPair) 2 else 1
         require(record.pending == null && record.finalDeadlineDecisions.size + record.protectedFinalDecisions.size <= MAX_DECISIONS - slots &&
             record.generation <= Long.MAX_VALUE - 3L && record.denialGeneration < Long.MAX_VALUE)
-        val encoded = SelfOwnedNativeHistoryWireV2.encodeRecord(record)
-        try {
-            // Reserve either supported final decision before SQL. Old readers keep their
-            // exact bytes; a retained newer format also keeps every pending nullable flag.
-            val formatGrowth = when (record.recordFormat) {
-                SelfOwnedNativeHistoryWireV2.FORMAT -> SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_DOMAIN.length.toLong() -
-                    SelfOwnedNativeHistoryWireV2.CAPACITY_RECORD_DOMAIN.length + 8L
-                SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_FORMAT -> SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_DOMAIN.length.toLong() -
-                    SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_DOMAIN.length + 4L
-                else -> 0L
-            }
-            val pendingGrowth = 3L * 8 + 5L * (4 + 64) + 4L +
-                SelfOwnedNativeHistoryWireV2.MAX_CAPSULE_BYTES +
-                (if (record.recordFormat >= SelfOwnedNativeHistoryWireV2.BUSINESS_PUBLICATION_RECORD_FORMAT) 3L else 2L) +
-                (if (approvedPair) MAX_DECLARATION_BYTES + MAX_PROTECTED_DECLARATION_BYTES
-                    else maxOf(MAX_DECLARATION_BYTES, MAX_PROTECTED_DECLARATION_BYTES))
-            val reserved = formatGrowth + pendingGrowth +
-                (if (approvedPair) MAX_DECISION_BYTES + MAX_PROTECTED_DECISION_BYTES
-                    else maxOf(MAX_DECISION_BYTES, MAX_PROTECTED_DECISION_BYTES))
-            require(encoded.size.toLong() <= SelfOwnedNativeHistoryWireV2.MAX_ANCHOR_BYTES.toLong() - reserved)
-        } finally { encoded.fill(0) }
+        // Reserve either supported final decision before SQL. Old readers keep their
+        // exact bytes; a retained newer format also keeps every pending nullable flag.
+        val formatGrowth = when (record.recordFormat) {
+            SelfOwnedNativeHistoryWireV2.FORMAT -> SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_DOMAIN.length.toLong() -
+                SelfOwnedNativeHistoryWireV2.CAPACITY_RECORD_DOMAIN.length + 8L
+            SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_FORMAT -> SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_DOMAIN.length.toLong() -
+                SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_DOMAIN.length + 4L
+            else -> 0L
+        }
+        val pendingGrowth = 3L * 8 + 5L * (4 + 64) + 4L +
+            SelfOwnedNativeHistoryWireV2.MAX_CAPSULE_BYTES +
+            (if (record.recordFormat >= SelfOwnedNativeHistoryWireV2.BUSINESS_PUBLICATION_RECORD_FORMAT) 3L else 2L) +
+            (if (approvedPair) MAX_DECLARATION_BYTES + MAX_PROTECTED_DECLARATION_BYTES
+                else maxOf(MAX_DECLARATION_BYTES, MAX_PROTECTED_DECLARATION_BYTES))
+        val reserved = formatGrowth + pendingGrowth +
+            (if (approvedPair) MAX_DECISION_BYTES + MAX_PROTECTED_DECISION_BYTES
+                else maxOf(MAX_DECISION_BYTES, MAX_PROTECTED_DECISION_BYTES))
+        require(original.canonicalRecordBytes.toLong() <= SelfOwnedNativeHistoryWireV2.MAX_ANCHOR_BYTES.toLong() - reserved)
     }
 }

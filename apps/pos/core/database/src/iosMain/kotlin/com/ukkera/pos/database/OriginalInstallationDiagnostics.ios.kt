@@ -21,3 +21,6 @@ public actual fun reportLocalMasterRpcAuthenticationStage(stage: LocalMasterRpcA
 public actual fun reportLocalMasterRpcReadFailure(stage: LocalMasterRpcReadStage, failure: Throwable?) = Unit
 
 internal actual fun reportLocalAccessVerificationFailure(stage: LocalAccessVerificationStage, failure: Throwable?) = Unit
+
+internal actual fun retainedOriginalReadProfileEnabled(): Boolean = false
+internal actual fun reportRetainedOriginalReadProfile(line: String) = Unit

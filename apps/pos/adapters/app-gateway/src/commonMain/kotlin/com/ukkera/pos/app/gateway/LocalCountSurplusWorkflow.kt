@@ -12,7 +12,6 @@ import com.ukkera.pos.inventory.StockCustody
 import com.ukkera.pos.inventory.store.LocalStockCommands
 import com.ukkera.pos.inventory.store.LocalStockCountView
 import com.ukkera.pos.inventory.store.LocalStockQueries
-import com.ukkera.pos.inventory.store.LocalStockStoreProfile
 import com.ukkera.pos.types.DomainId
 
 internal data class CountSurplusCut(val approval: LocalCountSurplusApprovalViewV1?, val reply: ReadReply.Data)
@@ -62,7 +61,7 @@ internal suspend fun countSurplusWorkflow(access: GatewayAccess, query: LocalWor
     if (count != null && count.countId != approval.countId) unavailable()
     val postForm = if (count != null && count.counted == null && !approval.consumed && count.storageRevision == approval.countRevision &&
         count.capturedQuantity == approval.capturedQuantity && count.position.serialId == null &&
-        access.installed.has(LocalStockStoreProfile.COUNT_POST) && access.allow(LocalAction.COUNT_POST, count.countId)) {
+        access.allow(LocalAction.COUNT_POST, count.countId) && stockCountPostAvailable(access, serialized = false)) {
         form(LocalAction.COUNT_POST, listOf(idField(LocalField.COUNT_ID, count.countId),
             revisionField(LocalField.EXPECTED_COUNT_REVISION, count.storageRevision),
             idField(LocalField.COUNT_SURPLUS_BASIS_ID, approval.approvalId),

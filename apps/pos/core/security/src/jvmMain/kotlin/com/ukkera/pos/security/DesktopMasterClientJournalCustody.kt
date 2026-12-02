@@ -3,6 +3,7 @@ package com.ukkera.pos.security
 import dev.p2pkit.core.security.JvmSecureIdentityStore
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.util.HexFormat
 
 /**
  * Same-device original (cohost) client journal custody of the desktop Master SERVICE. Everything
@@ -145,7 +146,7 @@ public class DesktopMasterClientJournalCustody private constructor(
         private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         private fun lowerHex(c: Char): Boolean = c in '0'..'9' || c in 'a'..'f'
         private fun sha256(value: String): ByteArray = MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray())
-        private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        private fun hex(bytes: ByteArray): String = HexFormat.of().formatHex(bytes)
 
         /** Live composition of the running Windows/macOS Master service. Unsupported hosts refuse. */
         public fun open(service: SelfOwnedInstalledIdentityTargetV2): DesktopMasterClientJournalCustody =

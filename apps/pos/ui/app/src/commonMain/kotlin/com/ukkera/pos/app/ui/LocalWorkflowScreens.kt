@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -174,6 +175,9 @@ internal fun localProblem(problem: LocalServiceProblem): String = when (problem)
     LocalServiceProblem.PURCHASING_CAPACITY_REQUIRED -> LocalAppLanguage.current.text(LocalText(
         "The complete purchasing history does not fit this read. Nothing was shown as empty, zero or matched. A bounded history/paging extension is required.",
         "لا يتسع هذا الفحص لسجل الشراء الكامل. لم تُعرض البيانات كفارغة أو صفرية أو مطابقة. يلزم دعم قراءة السجل على أجزاء محدودة."))
+    LocalServiceProblem.PURCHASING_MATCH_SOURCE_UNAVAILABLE -> LocalAppLanguage.current.text(LocalText(
+        "The invoice match source is unavailable. Retry the saved request when the source is available.",
+        "مصدر مطابقة الفاتورة غير متاح. أعد محاولة الطلب المحفوظ عند توفر المصدر."))
     LocalServiceProblem.FOOD_TARGET_UNAVAILABLE, LocalServiceProblem.FOOD_CAPACITY_REQUIRED,
     LocalServiceProblem.FOOD_NOT_PRECOLLECTION, LocalServiceProblem.FOOD_PAYMENT_UNRESOLVED -> LocalAppLanguage.current.text(foodUnavailableText(checkNotNull(foodUnavailableReason(problem))))
     LocalServiceProblem.REPORT_RESTART_REQUIRED -> LocalAppLanguage.current.text(LocalText(
@@ -1237,13 +1241,15 @@ private fun PricePreviewControls(draft: LocalPricePreviewDraft, enabled: Boolean
         IdentifierText(language.text(LocalText("SKU", "الصنف")), draft.controls.skuId.value)
         IdentifierText(language.text(LocalText("Base unit · quantity scale", "الوحدة الأساسية · دقة الكمية")),
             "${draft.controls.unitId.value} · ${draft.controls.quantityScale}")
+        val quantityError = if (draft.issue == LocalField.QUANTITY) copy(Copy.INPUT_INVALID) else null
         OutlinedTextField(value = draft.quantity, onValueChange = { if (it.length <= 32) changeQuantity(it) },
-            enabled = enabled, singleLine = true, isError = draft.issue == LocalField.QUANTITY,
+            enabled = enabled, singleLine = true, isError = quantityError != null,
             label = { Text(language.text(LocalText("Exact quantity", "الكمية الدقيقة"))) },
-            supportingText = { if (draft.issue == LocalField.QUANTITY) Text(copy(Copy.INPUT_INVALID)) },
+            supportingText = { quantityError?.let { Text(it) } },
             textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { preview() }), modifier = Modifier.fillMaxWidth())
+            keyboardActions = KeyboardActions(onDone = { preview() }),
+            modifier = Modifier.fillMaxWidth().semantics { quantityError?.let { error(it) } })
         Text(language.text(LocalText("Channel", "القناة")), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("COUNTER" to LocalText("Counter", "الكاونتر"), "DINE_IN" to LocalText("Dine in", "داخل المكان"),
@@ -1334,7 +1340,14 @@ internal fun RecordValues(values: List<LocalRecordValue>) {
 
 @Composable
 internal fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().touchTarget().toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
+    ConfirmRow(label, checked, enabled, validationError = null, change)
+}
+
+@Composable
+private fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, validationError: String?,
+    change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().touchTarget().semantics { validationError?.let { error(it) } }
+        .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -1342,7 +1355,7 @@ internal fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, chang
 }
 
 @Composable
-private fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, enabled: Boolean, isError: Boolean,
+internal fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, enabled: Boolean, isError: Boolean,
     chooseReference: () -> Unit, change: (LocalDraftValue) -> Unit) {
     val language = LocalAppLanguage.current
     val focusManager = LocalFocusManager.current
@@ -1351,21 +1364,27 @@ private fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, e
     var choosing by remember(field.field) { mutableStateOf(false) }
     LaunchedEffect(enabled, field.readOnly) { if (!editable) choosing = false }
     val label = language.text(field.label)
+    val validationError = if (isError) copy(Copy.INPUT_INVALID) else null
     when (field.kind) {
         LocalInputKind.CHECKBOX -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ConfirmRow(label, (input.selected as? LocalScalarValue.Flag)?.value ?: false, editable) { change(LocalDraftValue(selected = LocalScalarValue.Flag(it))) }
-            if (isError) Text(copy(Copy.INPUT_INVALID), color = MaterialTheme.colorScheme.error)
+            ConfirmRow(label, (input.selected as? LocalScalarValue.Flag)?.value ?: false, editable, validationError) {
+                change(LocalDraftValue(selected = LocalScalarValue.Flag(it)))
+            }
+            validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
         }
         LocalInputKind.CHOICE, LocalInputKind.REFERENCE, LocalInputKind.MULTI_CHOICE, LocalInputKind.MULTI_REFERENCE -> {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(label + if (field.required) " *" else "", style = MaterialTheme.typography.labelLarge)
                 OutlinedButton(onClick = { if (field.referenceSource != null) chooseReference() else choosing = true }, enabled = editable,
-                    modifier = Modifier.fillMaxWidth().touchTarget().semantics { contentDescription = label }) {
+                    modifier = Modifier.fillMaxWidth().touchTarget().semantics {
+                        contentDescription = label
+                        validationError?.let { error(it) }
+                    }) {
                     val chosen = selectedLabels(field, input).map(language::text)
                     Text(if (chosen.isEmpty()) copy(Copy.CHOOSE_VALUE) else chosen.joinToString(" · "))
                 }
-                if (isError) Text(copy(Copy.INPUT_INVALID), color = MaterialTheme.colorScheme.error)
+                validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
                 if (field.referenceSource != null && !field.required && input.selected != null)
                     TextButton(onClick = { change(LocalDraftValue()) }, enabled = editable, modifier = Modifier.touchTarget()) {
@@ -1382,7 +1401,7 @@ private fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, e
                 enabled = enabled, readOnly = field.readOnly, label = { Text(label + if (field.required) " *" else "") },
                 singleLine = field.kind != LocalInputKind.MULTILINE, minLines = if (field.kind == LocalInputKind.MULTILINE) 3 else 1,
                 isError = isError, supportingText = {
-                    if (isError) Text(copy(Copy.INPUT_INVALID))
+                    if (validationError != null) Text(validationError)
                     else field.help?.let { Text(language.text(it)) } ?: if (!field.required) Text(copy(Copy.OPTIONAL)) else Unit
                 },
                 textStyle = MaterialTheme.typography.bodyLarge.let { if (technical) it.copy(textDirection = TextDirection.Ltr) else it },
@@ -1392,7 +1411,7 @@ private fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, e
                     else -> KeyboardType.Text
                 }, imeAction = if (field.kind == LocalInputKind.MULTILINE) ImeAction.Default else ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus))
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { validationError?.let { error(it) } })
         }
     }
 }

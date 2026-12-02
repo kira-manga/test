@@ -50,7 +50,7 @@ internal class LocalCompanyBusinessPublicationCore(
     /** Same native worker/registry/root, before the actual writer attach and BEGIN. */
     fun captureRoomObservation(frame: SelfOwnedNativeRoomFrame): NativeCompanyBusinessPublicationObservation? {
         val snapshot = readTrust().currentCompletedSnapshot() ?: return null
-        try { NativeBusinessPublicationObservationWire.requireBeforeRoomSubmission(frame.original.record) }
+        try { NativeBusinessPublicationObservationWire.requireBeforeRoomSubmission(frame.original) }
         catch (_: IllegalArgumentException) { return null } // Optional source capacity, never known absence.
         return NativeCompanyBusinessPublicationObservation(frame, snapshot)
     }

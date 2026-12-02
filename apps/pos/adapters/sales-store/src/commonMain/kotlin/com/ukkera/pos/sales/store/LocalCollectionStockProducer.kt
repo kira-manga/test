@@ -16,6 +16,23 @@ internal const val COMMERCE_STOCK_EFFECT_V2 = "sales.stock.row_effect"
 internal fun commerceLinkKey(key: AggregateKey): AggregateKey = AggregateKey(COMMERCE_STOCK_LINK_KIND_V2,
     foodId("stock-commerce-source-v2", "${key.kind}/${key.id.value}"))
 internal fun commerceLinkSchema(): String = "$COMMERCE_STOCK_LINK_KIND_V2/v2"
+
+/** Exactly the commerce producer link of a paid sale: a canonical, self-hashed CommerceRowLinkV2
+ * under its own derived key that names a paid-sale row. The paid sale is inserted once, so its
+ * link is inserted once with it and never rewritten. Order, context, collection, entitlement,
+ * return-stock and every other producer link stays updateable and is never selected. */
+internal object PaidSaleCommerceLinkSelectorV1 : PermanentRowSelectorV1 {
+    override fun permanent(row: StoredAggregate): Boolean {
+        if (row.key.kind != COMMERCE_STOCK_LINK_KIND_V2 || row.schema != commerceLinkSchema() ||
+            row.digest != sha256(row.payload.copyBytes())) return false
+        return try {
+            val link = localSalesDecode(row.payload, CommerceRowLinkV2.serializer())
+            link.kind == LocalSalesStoreProfile.SALE_KIND &&
+                row.key == commerceLinkKey(AggregateKey(link.kind, link.id)) &&
+                localSalesEncode(link, CommerceRowLinkV2.serializer()) == row.payload
+        } catch (_: IllegalArgumentException) { false } catch (_: IllegalStateException) { false }
+    }
+}
 @Serializable internal data class CommerceRowLinkV2(val scope: BranchScope, val kind: String, val id: DomainId,
     val generation: Revision, val digest: PayloadDigest, val operationId: OperationId, val actorId: DomainId,
     val command: String, val version: Int, val semanticDigest: PayloadDigest)
@@ -36,6 +53,80 @@ internal class CommerceLoan(private val borrowed: CommandReadView, override val 
     override val commerceTenderPolicies: HistoricalSalesTenderPolicySourceV1 = commerceTenderPolicies(borrowed),
     override val commerceOriginalSources: LocalFinancialOriginalSourceServices? = (borrowed as? CommerceStockView)?.commerceOriginalSources,
 ) : CommerceStockView, FinancialOriginalProofCarrier {
+    private var capturingSources = true
+    private val sourceSink: StreamedCommandSink? get() = if (capturingSources) sink else null
+    private var returnStockOriginals: LocalStockOriginalRead? = null
+    private var qualifyingReturnStock = false
+    private var checkedReturnCases: MutableMap<Pair<OperationId, Boolean>, PayloadDigest>? = null
+    internal var returnPaymentOriginals: CommandReadView? = null
+        private set
+
+    internal suspend fun <T> withoutSourceCapture(read: suspend () -> T): T {
+        if (!capturingSources) return read()
+        capturingSources = false
+        try { return withoutCommerceSourceCapture(borrowed, read) }
+        finally { capturingSources = true }
+    }
+
+    internal suspend fun <T> withReturnStockOriginals(read: suspend (CommandReadView) -> T): T {
+        if (returnStockOriginals != null) return read(returnPaymentOriginals ?: this)
+        check(returnPaymentOriginals == null && !qualifyingReturnStock)
+        // The entire compound read stays on the same protected loan. Its
+        // original-only stock batch rechecks all reused literal fragments before returning.
+        return withNormalizedPaymentOriginalProof(this) { stockSources ->
+            withPaymentStockOriginals(stockSources) { originals ->
+                returnStockOriginals = originals
+                returnPaymentOriginals = stockSources
+                checkedReturnCases = linkedMapOf()
+                try { read(stockSources) }
+                finally {
+                    checkedReturnCases = null
+                    returnPaymentOriginals = null
+                    returnStockOriginals = null
+                }
+            }
+        }
+    }
+
+    internal suspend fun requireAcceptedReturnCase(original: RetainedCommandEvidence, native: Boolean, read: suspend () -> Unit) {
+        val completed = checkedReturnCases
+        if (completed == null) {
+            read()
+            return
+        }
+        requireStockRelational()
+        // A regular retained read must never satisfy the native BEFORE proof used
+        // while collecting payment evidence. Both completions are loan-local.
+        val key = original.operationId to native
+        val digest = completed[key]
+        if (digest == null) {
+            read()
+            if (completed.size < 64) completed[key] = original.journalHash
+            return
+        }
+        // The complete CASE producer has closed inside this same SQL transaction.
+        // Fresh reads still match the exact original and its literal immutable event row.
+        check(digest == original.journalHash)
+        val reopened = returnCaseEvidence(this, original.operationId, LocalReturnCaseDependencies())
+        requireSameFoodPaymentOriginal(reopened, original)
+        val event = returnCaseEventRow(this, original.operationId)
+        val write = reopened.aggregateWrites.single { it.key == event.stored.key }
+        check(event.value.action == LocalReturnCaseActionV1.ACCEPTED &&
+            write.storageGeneration == event.stored.revision && write.schema == event.stored.schema &&
+            write.payload == event.stored.payload && write.payloadDigest == event.stored.digest)
+    }
+
+    internal suspend fun requireReturnStockProducer(view: CommandReadView, original: RetainedStreamedCommand) {
+        val originals = returnStockOriginals
+        if (originals == null || qualifyingReturnStock) {
+            commerceStock.requireRelationalProducer(view, original)
+            return
+        }
+        qualifyingReturnStock = true
+        try { originals.requireProducer(view, commerceStock, original) }
+        finally { qualifyingReturnStock = false }
+    }
+
     private val currentSourceBudget by lazy { FinancialOriginalSourceBudget() }
     override val originalSourceBudget: FinancialOriginalSourceBudget
         get() = financialOriginalProof?.sourceBudget ?: (borrowed as? OriginalSourceBudgetCarrier)?.originalSourceBudget ?: currentSourceBudget
@@ -50,19 +141,20 @@ internal class CommerceLoan(private val borrowed: CommandReadView, override val 
     override suspend fun stockRelationalAccess(): StockRelationalAccess = borrowed.requireStockRelational()
     override suspend fun aggregate(key: AggregateKey): StoredAggregate? {
         val row = borrowed.aggregate(key)
-        if (sink != null && key.kind !in StockRelationalKindsV2.all) {
+        val capture = sourceSink
+        if (capture != null && key.kind !in StockRelationalKindsV2.all) {
             // Food owns explicit original identities; its full reader records the exact producer
             // after validation, not an invented identity inferred from the current actor.
             val food = key.kind in LocalFoodProfileV1.kinds || key.kind == FoodQuotationStorageV1.RECIPE_QUOTATION ||
                 key.kind in foodFinancialDocumentKinds
-            if (row == null) sink.source(StreamedSourceObservationV2.CurrentAbsent(key))
+            if (row == null) capture.source(StreamedSourceObservationV2.CurrentAbsent(key))
             else if (!food && !normalizedCommerceRow(scope, row))
-                sink.source(StreamedSourceObservationV2.Current(key, row.revision, row.schema, row.payload, row.digest))
+                capture.source(StreamedSourceObservationV2.Current(key, row.revision, row.schema, row.payload, row.digest))
         }
         return row
     }
     override suspend fun claim(key: ClaimKey): DomainId? = borrowed.claim(key).also {
-        if (sink != null) sink.source(StreamedSourceObservationV2.Claim(key, it))
+        sourceSink?.source(StreamedSourceObservationV2.Claim(key, it))
     }
     override suspend fun aggregateKeys(kind: String, after: DomainId?, limit: Int): AggregateKeyPage = borrowed.aggregateKeys(kind, after, limit)
     override suspend fun claimKeys(namespace: String, prefix: String, after: String?, limit: Int): ClaimKeyPage = borrowed.claimKeys(namespace, prefix, after, limit)
@@ -84,13 +176,18 @@ internal class CommerceLoan(private val borrowed: CommandReadView, override val 
     override suspend fun foodPaymentValueMismatchOriginalSources(operationId: OperationId): RuntimeHistoricalFoodPaymentValueMismatchSources? =
         borrowed.foodPaymentValueMismatchOriginalSources(operationId)
     override suspend fun observeRecoveryResources(resources: Set<RecoveryResourceKey>) {
-        for (resource in resources) sink?.resource(resource)
+        val capture = sourceSink ?: return
+        for (resource in resources) capture.resource(resource)
     }
+    override suspend fun returnEntitlementWitnessHeld(): Boolean = borrowed.returnEntitlementWitnessHeld()
+    override suspend fun returnEntitlementWitnessReplayHeld(): Boolean = borrowed.returnEntitlementWitnessReplayHeld()
+    override suspend fun reportReturnEntitlementWalk(line: String) = borrowed.reportReturnEntitlementWalk(line)
+
     override suspend fun recordCommerceOriginal(row: StoredAggregate, original: RetainedStreamedCommand) {
-        sink?.source(StreamedSourceObservationV2.Aggregate(row.key, row.revision, row.schema, row.payload, row.digest, original.identity.producer))
+        sourceSink?.source(StreamedSourceObservationV2.Aggregate(row.key, row.revision, row.schema, row.payload, row.digest, original.identity.producer))
     }
     suspend fun recordLegacy(row: StoredAggregate, original: RetainedCommandEvidence) {
-        sink?.source(StreamedSourceObservationV2.Aggregate(row.key, row.revision, row.schema, row.payload, row.digest,
+        sourceSink?.source(StreamedSourceObservationV2.Aggregate(row.key, row.revision, row.schema, row.payload, row.digest,
             StreamedProducerIdentityV2(original.operationId, original.command, original.originalActorId, original.semanticDigest)))
     }
 }
@@ -106,6 +203,11 @@ internal fun commerceTenderPolicies(view: CommandReadView): HistoricalSalesTende
     (view as? CommerceStockView)?.commerceTenderPolicies ?: UnavailableHistoricalSalesTenderPolicySourceV1
 internal fun commerceRepository(view: CommandReadView): LocalStockRepository =
     (view as? CommerceStockView)?.commerceStock ?: error("sales.stock.same_loan_repository_required")
+internal suspend fun requireReturnStockProducer(view: CommandReadView, original: RetainedStreamedCommand) {
+    val loan = commerceSourceOwner(view)
+    if (loan != null) loan.requireReturnStockProducer(view, original)
+    else commerceRepository(view).requireRelationalProducer(view, original)
+}
 internal suspend fun commerceRecordLegacy(view: CommandReadView, row: StoredAggregate, original: RetainedCommandEvidence) {
     when (view) {
         is CommerceLoan -> view.recordLegacy(row, original)
@@ -128,13 +230,22 @@ private fun normalizedCommerceRow(scope: BranchScope, row: StoredAggregate): Boo
 /** Attach the installed repository to ordinary production readers without changing their auth. */
 internal class CommerceReadHandler(private val delegate: MasterReadHandler, private val stock: LocalStockRepository,
     private val tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1,
-    private val originals: LocalFinancialOriginalSourceServices? = null) : MasterReadHandler {
+    private val originals: LocalFinancialOriginalSourceServices? = null,
+    private val shareReturnProofs: Boolean = false) : MasterReadHandler {
     override val key: ReadKey get() = delegate.key
     override fun normalize(input: StoredBytes): StoredBytes = delegate.normalize(input)
+    override fun supportsSettledCheckpointRetailCashierPreview(normalized: StoredBytes): Boolean =
+        delegate.supportsSettledCheckpointRetailCashierPreview(normalized)
     override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
         delegate.supportsRpcWorkflow(profile, normalized)
-    override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead =
-        delegate.prepare(normalized, commerceLoan(view, stock, tenderPolicies, originals), context)
+    override fun supportsRecordedAcceptedReturnRead(normalized: StoredBytes): Boolean =
+        delegate.supportsRecordedAcceptedReturnRead(normalized)
+    override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
+        val loan = commerceLoan(view, stock, tenderPolicies, originals)
+        return if (shareReturnProofs && loan is CommerceLoan)
+            loan.withReturnStockOriginals { delegate.prepare(normalized, loan, context) }
+        else delegate.prepare(normalized, loan, context)
+    }
 }
 
 /** Attach the SAME installed repository to real return/CASE/counter-receipt command reads. The original
@@ -165,7 +276,8 @@ private class CommerceCurrentSource(val row: StoredAggregate, val linkRow: Store
  * Every selected link/write is checked in this call. An enclosing collection-instruction
  * proof may share only exact, fully closed immutable ancestry on the SAME active loan;
  * no qualification survives that proof or substitutes for a selected current write. */
-internal suspend fun requireCommerceCurrent(view: CommandReadView, vararg rows: StoredAggregate) {
+internal suspend fun requireCommerceCurrent(view: CommandReadView, vararg rows: StoredAggregate,
+    verifiedPaymentStart: OperationId? = null) {
     check(rows.isNotEmpty() && rows.size <= 2 && rows.map { it.key }.distinct().size == rows.size)
     val selected = rows.map { row ->
         val linkRow = view.aggregate(commerceLinkKey(row.key)) ?: error("sales.stock.current_source_missing")
@@ -182,7 +294,9 @@ internal suspend fun requireCommerceCurrent(view: CommandReadView, vararg rows: 
             is RetainedOriginalV2.Streamed -> {
                 val value = original.evidence
                 check(value.identity.producer == identity)
-                commerceRepository(view).requireRelationalProducer(view, value)
+                val owner = commerceSourceOwner(view)
+                if (owner == null) commerceRepository(view).requireRelationalProducer(view, value)
+                else owner.requireReturnStockProducer(view, value)
                 requireCommerceWrite(value, *sources.flatMap { listOf(it.row, it.linkRow) }.toTypedArray())
                 for (source in sources) commerceRecordOriginal(view, source.row, value)
             }
@@ -192,7 +306,13 @@ internal suspend fun requireCommerceCurrent(view: CommandReadView, vararg rows: 
                     value.scope == view.scope && value.operationId == identity.operationId &&
                     value.command == identity.command && value.originalActorId == identity.originalActorId &&
                     value.semanticDigest == identity.semanticDigest)
-                requireNormalizedPaymentOrigin(view, value)
+                val selectedCollection = sources.singleOrNull()
+                val verified = selectedCollection != null && value.operationId == verifiedPaymentStart &&
+                    value.committed && value.nativeOriginalProvenance == null &&
+                    value.command == LocalFinancialJournalProfileV3.COLLECTION_COMMAND &&
+                    value.aggregateWrites.any { it.key.kind == StockReadEvidenceV1.KIND } &&
+                    view.requireStockRelational().authenticateCheckoutCollection(selectedCollection.row, selectedCollection.linkRow)
+                if (!verified) requireNormalizedPaymentOrigin(view, value)
                 for (source in sources) {
                     requireRetailRetainedRowV3(value, source.row)
                     requireRetailRetainedRowV3(value, source.linkRow)
@@ -253,8 +373,8 @@ internal class CommerceWrites(private val view: CommandReadView, private val con
 }
 
 /** Production literal producer accounting. No historical grants or fake retained evidence. */
-internal class CommerceProof(val original: RetainedStreamedCommand) {
-    val sources = LocalCommerceOriginalSources(original)
+internal class CommerceProof(val original: RetainedStreamedCommand, stock: LocalStockRelationalInspection? = null) {
+    val sources = LocalCommerceOriginalSources(original, stock)
     val writes = linkedMapOf<AggregateKey, RetainedAggregateWrite>()
     private val used = mutableSetOf<AggregateKey>()
     private val claims = mutableListOf<RetainedClaimChange>()
@@ -262,7 +382,7 @@ internal class CommerceProof(val original: RetainedStreamedCommand) {
     private val effects = linkedMapOf<AggregateKey, CommerceRowEffectV2>()
     private var bytes = 0L
     suspend fun load() {
-        original.frames { frame -> when (frame) {
+        sources.frames { frame -> when (frame) {
             is RetainedCommandFrameV2.Write -> if (frame.value.key.kind !in StockRelationalKindsV2.all) {
                 // Financial DOMAIN frames are finite4MiB each, stock allocation cardinality is not.
                 bytes += frame.value.payload.size
@@ -315,7 +435,7 @@ internal class CommerceProof(val original: RetainedStreamedCommand) {
         stock.stockClaimSources { source ->
             if (source.key !in sources.consumedClaims) requiredClaims.claim(source)
         }
-        original.frames { frame -> when (val source = (frame as? RetainedCommandFrameV2.Source)?.value) {
+        sources.frames { frame -> when (val source = (frame as? RetainedCommandFrameV2.Source)?.value) {
             is StreamedSourceObservationV2.Current -> {
                 check(source.key.kind !in StockRelationalKindsV2.all)
                 if (source.key !in sources.consumed) actualAuthorities.current(source)
@@ -368,7 +488,7 @@ public class LocalCollectionStockProducer(private val quoteSource: TransactionSa
     override val commands: Set<CommandKey> = setOf(StockStreamingCommandsV2.COLLECTION)
     override suspend fun requireComplete(original: RetainedStreamedCommand, stock: LocalStockRelationalInspection) {
         check(original.identity.producer.command in commands && LocalCollectionStockCodecV2.normalize(original.normalized) == original.normalized)
-        val proof = CommerceProof(original); proof.load()
+        val proof = CommerceProof(original, stock); proof.load()
         when (val request = LocalCollectionStockCodecV2.decode(original.normalized)) {
             is LocalCollectionStockRequestV2.CreateOrder -> requireCreatedCollectionOrder(proof, stock, request, quoteSource)
             is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> requireReplacedCollectionOrder(proof, stock, request, quoteSource)
@@ -495,9 +615,12 @@ internal suspend fun emitCommerceRowResources(sink: StreamedCommandSink) {
         }
     }
 }
-internal suspend fun commerceRowResources(original: RetainedStreamedCommand): Set<RecoveryResourceKey> = buildSet {
+internal suspend fun commerceRowResources(original: RetainedStreamedCommand): Set<RecoveryResourceKey> =
+    commerceRowResources(LocalCommerceOriginalSources(original))
+
+internal suspend fun commerceRowResources(sources: LocalCommerceOriginalSources): Set<RecoveryResourceKey> = buildSet {
     // buildSet's lambda is inline; each source is metadata only, never an accumulated stock cut.
-    original.frames { frame ->
+    sources.frames { frame ->
         val key = when (frame) {
             is RetainedCommandFrameV2.Write -> frame.value.key
             is RetainedCommandFrameV2.Source -> when (val value = frame.value) {
@@ -827,14 +950,16 @@ private suspend fun requireBegunCollection(proof: CommerceProof, stock: LocalSto
             value.ordinal == 0 && value.lineCount == before.quote.lines.size && value.expiresAt == request.reservationExpiresAt)
         check(stock.beforeReservation(value.reservationId) == null)
         val lines = checkNotNull(before.stockRequirements.normalizedLines)
-        var lineCount = 0
+        // Frames are ordered by their derived effect IDs. The persisted ordinal
+        // binds each original demand line to the quote regardless of that order.
+        val seenOrdinals = mutableSetOf<Int>()
         stock.demandLines(value.reservationId) { line ->
             val demand = lines.getOrNull(line.ordinal) ?: error("sales.stock.demand_ordinal")
-            check(line.ordinal == lineCount++ && line.reservationId == value.reservationId &&
+            check(seenOrdinals.add(line.ordinal) && line.reservationId == value.reservationId &&
                 line.request == LocalStockAllocationRequest(demand.portionId, demand.skuId, demand.warehouseId, demand.quantity))
             authorityResources += quotes.requireOriginalReservationAuthority(proof.sources, line)
         }
-        check(lineCount == lines.size)
+        check(seenOrdinals.size == lines.size)
     }
     check(count == 1)
     val header = checkNotNull(stock.reservation(request.reservationId))
@@ -867,13 +992,16 @@ private suspend fun requireFinalizedCollection(proof: CommerceProof, stock: Loca
         check(proof.sources.claim(LocalSalesStoreProfile.unique("payment_attempt", attempt.id)) == collection.id)
         if (attempt.payment != null) check(proof.sources.claim(LocalSalesStoreProfile.unique("payment_record", attempt.id)) == collection.id)
     }
-    val beforeReservation = checkNotNull(stock.beforeReservation(collection.reservationId))
+    val allocations = RetailAllocationCheck(checkNotNull(collection.stockRequirements.normalizedLines), collection.reservationId)
+    val beforeReservation = checkNotNull(stock.beforeReservationWithMembers(collection.reservationId,
+        { allocations.observe(it) }, { }))
     val reservationExpiry = beforeReservation.expiresAtEpochMillis
     check(beforeReservation.revision == request.reservationRevision && beforeReservation.status == ReservationStatus.RESERVED &&
         beforeReservation.holdCount == 0L && beforeReservation.issueId == null &&
         (reservationExpiry == null || reservationExpiry > proof.original.identity.recordedAt.value.toEpochMilliseconds()))
-    requireNormalizedCollectionReservation(collection, beforeReservation) { stock.beforeAllocations(collection.reservationId, it) }
-    stock.beforeHolds(collection.reservationId) { error("sales.stock.held_finalization") }
+    requireNormalizedCollectionBinding(collection, beforeReservation)
+    allocations.finish(beforeReservation)
+    check(collection.saleId == null)
     check(stock.beforeIssue(request.issueId) == null)
     var issues = 0
     stock.issueIntents { check(issues++ == 0 && it == LocalStockReservedIssue(collection.reservationId,
@@ -889,15 +1017,13 @@ private suspend fun requireFinalizedCollection(proof: CommerceProof, stock: Loca
         issue.requiredStationIds.isEmpty() && issue.startedStationIds.isEmpty() && issue.disposition == null)
     check(issue.allocationCount == header.allocationCount)
     requireRetailIssueSlices(checkNotNull(collection.stockRequirements.normalizedLines), issue) { stock.issueSlices(issue.id, it) }
-    val afterOrder = postedOrder(proof, request.orderId); val after = postedCollection(proof, request.collectionId)
     val saleKey = LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, request.saleId)
     val entitlementKey = LocalSalesStoreProfile.key(LocalSalesStoreProfile.ENTITLEMENT_KIND, request.saleId)
     check(proof.sources.aggregate(saleKey) == null && proof.sources.aggregate(entitlementKey) == null)
-    val sale = SalesSnapshotCodec.decodePaidSale(proof.write(saleKey).payload.copyBytes().decodeToString(throwOnInvalidSequence = true),
-        SalesSnapshotBinding(SalesSnapshotKind.PAID_SALE, proof.sources.scope, request.saleId, Revision(0)))
-    val entitlement = SalesSnapshotCodec.decodeReceiptEntitlement(proof.write(entitlementKey).payload.copyBytes().decodeToString(throwOnInvalidSequence = true),
-        SalesSnapshotBinding(SalesSnapshotKind.RECEIPT_ENTITLEMENT, proof.sources.scope, request.saleId, Revision(0)))
-    NormalizedRetailHistory.requireFinalized(order, collection, afterOrder, after, sale, entitlement, actor, request.issueId)
+    // The actual AFTER payloads must equal these canonical encodings byte for
+    // byte in account(). Avoid parsing and encoding each retained AFTER twice.
+    val (afterOrder, after, sale, entitlement) = NormalizedRetailHistory.finalized(order, collection,
+        request.saleId, actor, request.issueId)
     val (workRow, work) = originalWork(proof.sources, order.ownerId)
     val afterWork = work.copy(revision = work.revision.next(), orderIds = work.orderIds - order.id)
     proof.account(orderRow.key, originalBytes(SalesSnapshotCodec.encodeOrder(afterOrder)), LocalSalesStoreProfile.schema(orderRow.key.kind), orderRow, true)

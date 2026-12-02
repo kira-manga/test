@@ -10,6 +10,7 @@ import com.ukkera.pos.security.LocalAccountSessionState
 import com.ukkera.pos.security.LocalAccessIssuance
 import com.ukkera.pos.security.LocalAccessTokenHash
 import com.ukkera.pos.security.LocalDeviceAdmission
+import com.ukkera.pos.security.LocalDeviceAdmissionPlaintextCodecV1
 import com.ukkera.pos.security.LocalSessionPolicy
 import com.ukkera.pos.security.LocalSessionRecord
 import com.ukkera.pos.security.MonotonicMoment
@@ -87,16 +88,11 @@ internal object ProtectedLocalSecurityCodec {
     }
 
     fun encodeAdmission(value: LocalDeviceAdmission): ByteArray = protectedCodec {
-        val wire = AdmissionWire.capture(value)
-        wire.value()
-        writeProtected(ProtectedLocalTable.ADMISSION, AdmissionWire.serializer(), wire)
+        LocalDeviceAdmissionPlaintextCodecV1.encode(value)
     }
 
     fun decodeAdmission(binding: ProtectedLocalBinding, plaintext: ByteArray): LocalDeviceAdmission = protectedCodec {
-        readProtected(binding, plaintext, ProtectedLocalTable.ADMISSION, AdmissionWire.serializer(),
-            decode = { it.value() },
-            bind = { requirePayloadBinding(binding, it.scope, it.deviceId, it.revision) },
-            encode = ::encodeAdmission)
+        LocalDeviceAdmissionPlaintextCodecV1.decode(binding, plaintext)
     }
 
     fun encodeThrottle(value: PersistentThrottleState): ByteArray = protectedCodec {
@@ -134,14 +130,12 @@ internal object ProtectedLocalSecurityCodec {
 
 private const val ACCOUNT_WIRE_SCHEMA = "ukkera.protected-local-account/v1"
 private const val POLICY_WIRE_SCHEMA = "ukkera.activated-local-policy/v1"
-private const val ADMISSION_WIRE_SCHEMA = "ukkera.local-device-admission/v1"
 private const val THROTTLE_WIRE_SCHEMA = "ukkera.persistent-throttle/v1"
 private const val ISSUANCE_WIRE_SCHEMA = "ukkera.local-access-issuance/v1"
 private const val PASSWORD_WIRE_ALGORITHM = "PBKDF2-HMAC-SHA256/POST-HMAC-SHA256/v1"
 private const val MAX_ACCOUNT_SESSIONS = 256
 private const val MAX_POLICY_GRANTS = 1024
 private const val MAX_GRANT_TARGETS = 256
-private const val MAX_ADMISSION_CAPABILITIES = 64
 
 private val protectedJson = Json {
     encodeDefaults = true
@@ -456,30 +450,6 @@ private class ThrottlePolicyWire(
     companion object {
         fun capture(value: ThrottlePolicy): ThrottlePolicyWire = ThrottlePolicyWire(value.freeFailures,
             value.initialDelayMillis, value.maximumDelayMillis, value.attemptTimeoutMillis)
-    }
-}
-
-@Serializable
-private class AdmissionWire(
-    val schema: String,
-    val scope: BranchScope,
-    val deviceId: DomainId,
-    val revision: Revision,
-    val admitted: Boolean,
-    val publicKeyIdentifier: String?,
-    val publicFingerprint: String?,
-    val capabilities: List<String>,
-) {
-    fun value(): LocalDeviceAdmission {
-        require(schema == ADMISSION_WIRE_SCHEMA)
-        return LocalDeviceAdmission(scope, deviceId, revision, admitted, publicKeyIdentifier, publicFingerprint,
-            checkedSet(capabilities, MAX_ADMISSION_CAPABILITIES))
-    }
-
-    companion object {
-        fun capture(value: LocalDeviceAdmission): AdmissionWire = AdmissionWire(ADMISSION_WIRE_SCHEMA,
-            value.scope, value.deviceId, value.revision, value.admitted, value.publicKeyIdentifier, value.publicFingerprint,
-            boundedSnapshot(value.capabilities, MAX_ADMISSION_CAPABILITIES).sorted())
     }
 }
 

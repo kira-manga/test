@@ -70,3 +70,6 @@ internal actual fun reportRuntimeHistoryStage(stage: RuntimeHistoryDiagnosticSta
     try { android.util.Log.i("UkkeraNativeOwner", "Runtime history phase: ${stage.name}") }
     catch (_: Throwable) { /* Observation cannot change the outcome or skip mandatory denial. */ }
 }
+
+internal actual fun retainedOriginalReadProfileEnabled(): Boolean = false
+internal actual fun reportRetainedOriginalReadProfile(line: String) = Unit

@@ -75,14 +75,27 @@ public class LocalDeviceAdmissionIntents(private val storage: LocalSetupIntentSt
 
     /** Adopt only an exact original returned by the actual native review port, not UI bytes. */
     public fun retainOriginal(context: Context, action: LocalDevicePairingAction): Record = withSetupLock(monitor) {
-        val identity = identity(context, action)
-        val existing = records(context)
+        retainIdentity(identity(context, action))
+    }
+    /** Separate explicit native readmission profile; no ordinary initial profile is broadened. */
+    public fun retainReadmissionOriginal(context: Context, action: LocalDevicePairingAction): Record = withSetupLock(monitor) {
+        val requested = action.requested; val sdk = checkNotNull(requested.sdkIdentity); val challenge = action.challenge
+        require(isExplicitSetupReadmissionDefinition(requested) && requested.request.scope == context.scope &&
+            requested.admission.scope == context.scope && requested.admission.admitted &&
+            requested.admission.deviceId != context.cohostDeviceId && challenge.cohostDeviceId == context.cohostDeviceId &&
+            challenge.reviewContext.coordinates.installationId == context.installationId)
+        retainIdentity(Identity(context, action.originalActionId, requested.request.requestId, requested.admission.deviceId,
+            requested.target.keyId, sdk.originalAcquisitionId, sdk.originalPreparationId, requested.definitionDigest.value,
+            requested.request.contentDigest.value, challenge.challengeDigest.value, sdk.descriptorDigest.value, challenge.rootFingerprint))
+    }
+    private fun retainIdentity(identity: Identity): Record {
+        val existing = records(identity.context)
         existing.singleOrNull { it.identity.actionId == identity.actionId }?.let {
-            require(it.identity == identity); return@withSetupLock it
+            require(it.identity == identity); return it
         }
         require(existing.size < MAXIMUM_RECORDS && existing.none { it.unresolvedAttempt })
         write(filename(identity.actionId, "intent"), identityFields(identity, "intent"), false)
-        original(identity)
+        return original(identity)
     }
 
     public fun original(identity: Identity): Record = withSetupLock(monitor) {

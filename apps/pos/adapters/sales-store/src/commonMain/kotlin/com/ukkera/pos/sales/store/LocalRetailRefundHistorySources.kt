@@ -15,6 +15,23 @@ internal class RetailRefundHistorySources(val returned: LocalReturnCut, val cash
     val rows: List<Pair<String, StoredAggregate>> get() = retailRefundBeforeRowsV3(returned, cash)
 }
 
+/** Immutable sold portion DATA, including the exact streamed quote/finalize/capture
+ * lineage already proved by the existing whole native source readers. No return or
+ * deposit entitlement, current policy or employee authority is created. */
+internal suspend fun retailHistorySaleSource(command: BusinessOriginalProgram, id: DomainId): LocalReturnSaleCut {
+    val source = refundHistoryRequired(command, LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, id))
+    val row = source.row
+    check(row.schema == LocalSalesStoreProfile.schema(row.key.kind) && row.revision == Revision(1))
+    val sale = SalesSnapshotCodec.decodePaidSale(row.text(),
+        SalesSnapshotBinding(SalesSnapshotKind.PAID_SALE, command.scope, id, row.domainRevision()))
+    val prices = refundHistoryPrices(command, sale, source)
+    val policy = refundHistoryReturnPolicyCapture(command, sale, prices?.value)
+    check(command.claim(LocalSalesStoreProfile.unique("sale", id)) == sale.orderId &&
+        command.claim(LocalSalesStoreProfile.unique("sale_order", sale.orderId)) == id &&
+        command.claim(LocalSalesStoreProfile.unique("return_entitlement", id)) == id)
+    return LocalReturnSaleCut(LocalSalesRow(row, sale), prices, policy)
+}
+
 /** Same source/current custody links as the real refund reader. Every present row must come
  * from its strictly earlier WHOLE native business join. In particular an ELIGIBLE DTO, legacy
  * claim, stale commerce link or missing original rights/delivery producer is not qualified here. */
@@ -29,6 +46,13 @@ internal suspend fun retailRefundHistorySources(command: RuntimeHistoricalComman
  * journal target or recording capability for nonphysical exchange calculations. */
 internal suspend fun retailRefundHistorySources(command: BusinessOriginalProgram,
     saleId: DomainId, claimId: DomainId, returnId: DomainId, sessionId: DomainId): RetailRefundHistorySources {
+    return RetailRefundHistorySources(retailHistoryReturnSource(command, saleId, claimId, returnId), refundHistoryCash(command, sessionId))
+}
+
+/** Whole accepted-return DATA in the same order as live exchange preparation,
+ * before its replacement collection capture starts. No cash or authority is invented. */
+internal suspend fun retailHistoryReturnSource(command: BusinessOriginalProgram,
+    saleId: DomainId, claimId: DomainId, returnId: DomainId): LocalReturnCut {
     val saleSource = refundHistoryRequired(command, LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, saleId))
     val saleRow = saleSource.row
     check(saleRow.schema == LocalSalesStoreProfile.schema(saleRow.key.kind) && saleRow.revision == Revision(1))
@@ -114,7 +138,7 @@ internal suspend fun retailRefundHistorySources(command: BusinessOriginalProgram
     val work = refundHistoryWork(command, accepted.acceptingOperatorId)
     check((accepted.id in work.value.returnIds) == (accepted.due.minor != 0L || accepted.unresolved))
     val returned = LocalReturnCut(claimed, LocalSalesRow(acceptedRow, accepted), work)
-    return RetailRefundHistorySources(returned, refundHistoryCash(command, sessionId))
+    return returned
 }
 
 /** The immutable claim's actual whole legacy Accept owns the initial liability.

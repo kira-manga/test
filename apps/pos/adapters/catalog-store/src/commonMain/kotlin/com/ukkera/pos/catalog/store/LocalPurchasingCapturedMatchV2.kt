@@ -48,6 +48,16 @@ internal data class PurchasingCapturedMatchCutV2(
         ?: purchasingInitialProgress(purchasingInvoiceClaim(invoice))
 }
 
+internal class PurchasingApprovalHistoryUnavailable : IllegalStateException()
+
+internal suspend fun requireCapturedMatchApprovalHistory(view: CommandReadView, order: PurchasingRow?) {
+    val record = order?.value ?: return
+    val value = (record.body as? PurchasingBody.Order)?.value ?: return
+    val deadline = value.validUntil ?: return
+    if (!view.hasOriginalPurchaseApprovalDeadline(record.producer.operationId, deadline))
+        throw PurchasingApprovalHistoryUnavailable()
+}
+
 internal fun purchasingCapturedMatchResourcesV2(
     invoice: PurchasingRow, selection: LocalCapturedSupplierInvoiceMatchSourceQueryV2,
 ): Set<RecoveryResourceKey> {
@@ -287,11 +297,28 @@ internal class PurchasingCapturedMatchHandlerV2(private val stock: LocalStockRep
         }
         val selection = request.sourceQuery()
         val baseResources = purchasingCapturedMatchResourcesV2(selected, selection) + supplierSettlementResource(request.matchId)
+        val selectedOrder = reader.order(request.orderId)
+        try {
+            requireCapturedMatchApprovalHistory(view, selectedOrder)
+        } catch (_: PurchasingApprovalHistoryUnavailable) {
+            return preparedCapturedMatchV2(context, request, selected, baseResources,
+                PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE) { _, _ ->
+                error("Unavailable original approval history must defer before evaluation")
+            }
+        }
         return try {
             val cut = purchasingCapturedMatchCutV2(reader, selection, request.matchId,
                 { receiptId, lineId -> stock.purchaseReceiptFacts(view, receiptId, lineId) },
                 { invoice -> requirePurchasingCrossAccounts(reader, invoice, stock, view) })
-            preparedCapturedMatchV2(context, request, selected, cut.resources) { authorization, at ->
+            val restriction = try {
+                if (cut.order?.row?.key != selectedOrder?.row?.key || cut.order?.row?.revision != selectedOrder?.row?.revision)
+                    requireCapturedMatchApprovalHistory(view, cut.order)
+                null
+            } catch (_: PurchasingApprovalHistoryUnavailable) {
+                PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE
+            }
+            preparedCapturedMatchV2(context, request, selected, cut.resources, restriction) { authorization, at ->
+                check(restriction == null) { "Unavailable original approval history must defer before evaluation" }
                 val slice = purchasingCapturedMatchSliceV2(selection, cut, request)
                 reader.requireSupplierHydrationCapacity()
                 purchasingCapturedMatchEffectsV2(request, cut, slice) { kind, id, before, body ->
@@ -312,6 +339,7 @@ internal class PurchasingCapturedMatchHandlerV2(private val stock: LocalStockRep
 
 private fun preparedCapturedMatchV2(context: CommandContext, request: LocalMatchCapturedSupplierInvoiceV2,
     invoice: PurchasingRow, resources: Set<RecoveryResourceKey>,
+    restriction: PreparedMutationAdmissionRestriction? = null,
     block: (AuthorizedAction, UtcInstant) -> ProposedOutcome,
 ): PreparedMutation = object : PreparedMutation() {
     override val requirement: AuthorizationRequirement = purchasingCapturedMatchRequirementV2(context.scope, invoice.value.id,
@@ -319,6 +347,7 @@ private fun preparedCapturedMatchV2(context: CommandContext, request: LocalMatch
     override val allowsActionApproval: Boolean = false
     override val affectedResources: Set<RecoveryResourceKey> = resources + RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId)
     override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> = purchasingRecoveryBarriers
+    override val admissionRestriction: PreparedMutationAdmissionRestriction? = restriction
     override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
         check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE &&
             authorization.isBoundTo(requirement, context.originalActorId) && authorization.approvalId == null)

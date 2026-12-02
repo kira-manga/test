@@ -132,6 +132,29 @@ public data class LocalReturnStockAllocationViewV1(
 @Serializable
 public enum class LocalReturnStockStatusV1 { PENDING, PARTIALLY_POSTED, POSTED }
 
+/**
+ * Joined completion projection across independent inspected stock disposition and original-tender
+ * refund payout. A return is COMPLETE only when both authorized tracks are terminal with zero
+ * remaining stock quantity, zero refund due, and zero unresolved physical refund attempts.
+ */
+@Serializable
+public enum class LocalReturnCompletionStatusV1 {
+    PENDING_STOCK_AND_REFUND,
+    STOCK_POSTED_REFUND_PENDING,
+    REFUND_SETTLED_STOCK_PENDING,
+    COMPLETE,
+}
+
+public fun returnCompletionStatus(
+    stockStatus: LocalReturnStockStatusV1,
+    refundSettled: Boolean,
+): LocalReturnCompletionStatusV1 = when {
+    stockStatus == LocalReturnStockStatusV1.POSTED && refundSettled -> LocalReturnCompletionStatusV1.COMPLETE
+    stockStatus == LocalReturnStockStatusV1.POSTED -> LocalReturnCompletionStatusV1.STOCK_POSTED_REFUND_PENDING
+    refundSettled -> LocalReturnCompletionStatusV1.REFUND_SETTLED_STOCK_PENDING
+    else -> LocalReturnCompletionStatusV1.PENDING_STOCK_AND_REFUND
+}
+
 @Serializable
 public sealed interface LocalReturnStockReadResultV1 {
     @Serializable public data object NotAvailable : LocalReturnStockReadResultV1

@@ -8,8 +8,10 @@ import com.ukkera.pos.database.ReadContext
 import com.ukkera.pos.database.ReadKey
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.database.StoredBytes
+import com.ukkera.pos.database.requireStockRelational
 import com.ukkera.pos.inventory.StockOwnership
 import com.ukkera.pos.inventory.store.LocalStockRepository
+import com.ukkera.pos.sales.CollectionLock
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
@@ -74,33 +76,10 @@ public class LocalCollectionStockReadHandler(private val stock: LocalStockReposi
                 revision = cut.collection.value.revision
                 val collection = cut.collection.value
                 if (collection.stockRequirements.normalized) {
-                    val page = mutableListOf<Pair<String, LocalCollectionStockHoldV2>>()
-                    var remaining = 0L
-                    var cursorPresent = query.afterHold == null
-                    val normalizedStock = normalizedCollectionStockRead(loan, stock, collection) { member ->
-                        val hold = member.hold
-                        val cursor = hold.reason.name + "/" + (hold.position?.let {
-                            com.ukkera.pos.inventory.store.LocalStockRelationalProfileV2.positionKey(it).id.value } ?: "none")
-                        if (cursor == query.afterHold) cursorPresent = true
-                        if (query.afterHold == null || cursor > query.afterHold) {
-                            check(remaining < Long.MAX_VALUE); remaining++
-                            val item = LocalCollectionStockHoldV2(hold.reason.name, hold.position?.pool?.skuId, hold.position?.pool?.warehouseId,
-                                hold.position?.lotId, (hold.position?.pool?.ownership as? StockOwnership.SupplierOwned)?.supplierId,
-                                hold.position?.custody?.name, hold.position?.serialId)
-                            page += cursor to item
-                            page.sortBy { it.first }
-                            if (page.size > query.holdLimit) page.removeAt(page.lastIndex)
-                        }
-                    }
-                    val header = normalizedStock.header
-                    val read = normalizedStock.read
-                    check(cursorPresent) { "sales.stock.stale_hold_cursor" }
-                    result = LocalCollectionStockReadResultV2.NormalizedCut(collection.id, header.id, header.revision, header.status.name,
-                        header.allocationCount, header.holdCount, page.map { it.second }, if (remaining > page.size) page.last().first else null,
-                        checkNotNull(collection.stockRequirements.normalizedLines).map { it.skuId }.distinct().sortedBy { it.value }.map {
-                            val item = read.itemVersion(it)
-                            LocalSalesStockRevisionV1(item.skuId, checkNotNull(item.storageRevision))
-                        })
+                    val cutResult = if (collection.saleId == null) loan.requireStockRelational().withVerifiedCheckoutStock {
+                        normalizedCut(loan, query, collection)
+                    } else null
+                    result = cutResult ?: normalizedCut(loan, query, collection)
                     return localSalesRead(context, SecurityAction.ORDER_READ, query.collectionId, revision, context.actorId,
                         "collection.read.stock.v2", result, LocalCollectionStockReadResultV2.serializer())
                 }
@@ -121,5 +100,36 @@ public class LocalCollectionStockReadHandler(private val stock: LocalStockReposi
         }
         return localSalesRead(context, SecurityAction.ORDER_READ, query.collectionId, revision, context.actorId,
             "collection.read.stock.v2", result, LocalCollectionStockReadResultV2.serializer())
+    }
+
+    private suspend fun normalizedCut(loan: CommandReadView, query: LocalCollectionStockQueryV2,
+        collection: CollectionLock): LocalCollectionStockReadResultV2.NormalizedCut {
+        val page = mutableListOf<Pair<String, LocalCollectionStockHoldV2>>()
+        var remaining = 0L
+        var cursorPresent = query.afterHold == null
+        val normalizedStock = normalizedCollectionStockRead(loan, stock, collection) { member ->
+            val hold = member.hold
+            val cursor = hold.reason.name + "/" + (hold.position?.let {
+                com.ukkera.pos.inventory.store.LocalStockRelationalProfileV2.positionKey(it).id.value } ?: "none")
+            if (cursor == query.afterHold) cursorPresent = true
+            if (query.afterHold == null || cursor > query.afterHold) {
+                check(remaining < Long.MAX_VALUE); remaining++
+                val item = LocalCollectionStockHoldV2(hold.reason.name, hold.position?.pool?.skuId, hold.position?.pool?.warehouseId,
+                    hold.position?.lotId, (hold.position?.pool?.ownership as? StockOwnership.SupplierOwned)?.supplierId,
+                    hold.position?.custody?.name, hold.position?.serialId)
+                page += cursor to item
+                page.sortBy { it.first }
+                if (page.size > query.holdLimit) page.removeAt(page.lastIndex)
+            }
+        }
+        val header = normalizedStock.header
+        val read = normalizedStock.read
+        check(cursorPresent) { "sales.stock.stale_hold_cursor" }
+        return LocalCollectionStockReadResultV2.NormalizedCut(collection.id, header.id, header.revision, header.status.name,
+            header.allocationCount, header.holdCount, page.map { it.second }, if (remaining > page.size) page.last().first else null,
+            checkNotNull(collection.stockRequirements.normalizedLines).map { it.skuId }.distinct().sortedBy { it.value }.map {
+                val item = read.itemVersion(it)
+                LocalSalesStockRevisionV1(item.skuId, checkNotNull(item.storageRevision))
+            })
     }
 }

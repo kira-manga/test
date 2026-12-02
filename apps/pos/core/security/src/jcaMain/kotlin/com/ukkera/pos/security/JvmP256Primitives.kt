@@ -38,14 +38,24 @@ internal object JvmP256Primitives {
     private val verificationDomain = ECDomainParameters(CustomNamedCurves.getByName("secp256r1"))
     // Public curve arithmetic only. Keep BC's point precomputation across fresh nonce
     // verifications; no signature result, private key, native state or grant is retained.
-    private val verificationPoints = java.util.LinkedHashMap<ECPoint, org.bouncycastle.math.ec.ECPoint>(16, 0.75f, true)
-    private fun verificationPoint(key: ECPublicKey): org.bouncycastle.math.ec.ECPoint {
-        val coordinates = key.w
-        synchronized(verificationPoints) { verificationPoints[coordinates]?.let { return it } }
-        val calculated = verificationDomain.curve.createPoint(coordinates.affineX, coordinates.affineY)
+    private class ValidatedPublicPoint(val bytes: ByteArray) {
+        private val hash = bytes.contentHashCode()
+        override fun hashCode(): Int = hash
+        override fun equals(other: Any?): Boolean = other is ValidatedPublicPoint && bytes.contentEquals(other.bytes)
+    }
+    private val verificationPoints = java.util.LinkedHashMap<ValidatedPublicPoint, org.bouncycastle.math.ec.ECPoint>(16, 0.75f, true)
+    private fun verificationPoint(publicPoint: ByteArray): org.bouncycastle.math.ec.ECPoint {
+        require(publicPoint.size == 65 && publicPoint[0].toInt() == 4)
+        val lookup = ValidatedPublicPoint(publicPoint)
+        synchronized(verificationPoints) { verificationPoints[lookup]?.let { return it } }
+        val x = publicPoint.copyOfRange(1, 33); val y = publicPoint.copyOfRange(33, 65)
+        val coordinate = try { ECPoint(BigInteger(1, x), BigInteger(1, y)) } finally { x.fill(0); y.fill(0) }
+        requirePoint(coordinate)
+        val calculated = verificationDomain.curve.createPoint(coordinate.affineX, coordinate.affineY)
+        val key = ValidatedPublicPoint(publicPoint.copyOf())
         return synchronized(verificationPoints) {
-            verificationPoints[coordinates] ?: calculated.also {
-                verificationPoints[coordinates] = it
+            verificationPoints[key] ?: calculated.also {
+                verificationPoints[key] = it
                 if (verificationPoints.size > 64) verificationPoints.entries.iterator().run { next(); remove() }
             }
         }
@@ -158,9 +168,8 @@ internal object JvmP256Primitives {
     /** Nonce-based native possession proofs are single use and never enter the reuse cache. */
     fun verifyFresh(publicPoint: ByteArray, message: ByteArray, raw: ByteArray): Boolean = try {
         require(message.size <= SelfOwnedInstallationProfileV1.MAXIMUM_REGISTRY_BYTES + 65_536)
-        val key = publicKey(publicPoint)
+        val point = verificationPoint(publicPoint)
         val (r, s) = signatureScalars(raw)
-        val point = verificationPoint(key)
         val verifier = ECDSASigner()
         verifier.init(false, ECPublicKeyParameters(point, verificationDomain))
         val digest = hash(message)

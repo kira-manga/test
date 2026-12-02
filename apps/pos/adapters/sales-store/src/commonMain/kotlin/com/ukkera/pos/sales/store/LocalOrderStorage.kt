@@ -11,6 +11,7 @@ import com.ukkera.pos.sales.SalesSnapshotBinding
 import com.ukkera.pos.sales.SalesSnapshotCodec
 import com.ukkera.pos.sales.SalesSnapshotKind
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import kotlinx.serialization.Serializable
 
@@ -44,11 +45,11 @@ internal suspend fun readOriginalOrderBefore(view: BusinessOriginalProgram, id: 
 /** Both selected current roots must close before any collection cut can return.
  * The private reader never exposes an unchecked normalized order to its callers. */
 internal suspend fun readOrderWithCollectionSource(view: CommandReadView, id: DomainId,
-    collection: StoredAggregate): LocalOrderCut {
+    collection: StoredAggregate, verifiedPaymentStart: OperationId?): LocalOrderCut {
     check(collection.key.kind == LocalSalesStoreProfile.COLLECTION_KIND)
     return readOrderCut(view, id) { row, normalized ->
-        if (normalized) requireCommerceCurrent(view, collection, row)
-        else requireCommerceCurrent(view, collection)
+        if (normalized) requireCommerceCurrent(view, collection, row, verifiedPaymentStart = verifiedPaymentStart)
+        else requireCommerceCurrent(view, collection, verifiedPaymentStart = verifiedPaymentStart)
     }
 }
 
@@ -90,7 +91,9 @@ internal fun requireSelectedQuote(selection: LocalOrderSelectionV1, quote: Prici
     if (normalized) validateNormalizedSelection(selection) else validateSelection(selection)
     requireLocalSalesSource(quote.snapshotId == quoteId && quote.revision == revision && quote.currency == selection.currency &&
         quote.lines.map { Triple(it.lineId, it.portionId, it.quantity) }.sortedBy { it.second.value } ==
-        selection.lines.map { Triple(it.lineId, it.portionId, it.quantity) }.sortedBy { it.second.value }) {
+        selection.lines.map { Triple(it.lineId, it.portionId, it.quantity) }.sortedBy { it.second.value } &&
+        quote.charges.map { it.chargeId }.sortedBy { it.value } ==
+        selection.charges.map { it.chargeId }.sortedBy { it.value }) {
         "sales.quote.source_mismatch"
     }
 }

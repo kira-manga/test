@@ -17,6 +17,7 @@ internal enum class RuntimeHistoryReadHold {
     RECOVERY_ORIGIN_AND_RESOURCE_CROSSWALKS_UNJOINED,
     FOOD_CURRENT_TYPED_CENSUS_WRITER_CLOSURE_UNJOINED,
     ORIGINAL_COHOST_DEVICE_REVOKED, // Historical proof is not permission for revoked-device Room/RUN startup.
+    FINITE_PURCHASE_APPROVAL_FINAL_DECISION_UNAVAILABLE, // Intact finite purchase approval lacks its native final-deadline decision.
 }
 
 /**

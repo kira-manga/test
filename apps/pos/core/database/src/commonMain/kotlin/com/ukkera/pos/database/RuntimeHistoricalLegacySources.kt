@@ -60,6 +60,7 @@ public class RuntimeHistoricalLegacySources internal constructor(
     private val originalBefore: suspend (OperationId) -> RetainedOriginalV2?,
     private val aggregatePage: suspend (String, DomainId?, Int) -> AggregateKeyPage,
     private val claimPage: suspend (String, String, String?, Int) -> ClaimKeyPage,
+    private val receiptEventsBefore: suspend (DomainId) -> List<RuntimeNativeLiteralAggregateSource>?,
 ) {
     public val evidence: RetainedCommandEvidence get() = original.evidence
     public val requirement: AuthorizationRequirement = requirement.copy()
@@ -76,6 +77,8 @@ public class RuntimeHistoricalLegacySources internal constructor(
     }
 
     public suspend fun aggregateSource(key: AggregateKey): RuntimeNativeLiteralAggregateSource? = loan.read { aggregateBefore(key) }
+    public suspend fun receiptEventSources(saleId: DomainId): List<RuntimeNativeLiteralAggregateSource>? =
+        loan.read { receiptEventsBefore(saleId) }
     public suspend fun claimSource(key: ClaimKey): RuntimeNativeLiteralClaimSource? = loan.read { claimBefore(key) }
     public suspend fun earlierOriginal(operationId: OperationId): RetainedOriginalV2? = loan.read { originalBefore(operationId) }
     public suspend fun aggregateKeys(kind: String, after: DomainId?, limit: Int): AggregateKeyPage = loan.read { aggregatePage(kind, after, limit) }

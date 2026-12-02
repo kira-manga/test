@@ -34,6 +34,18 @@ public class LocalFinancialOriginalSourceServices(
         return scope.withRoot { use(scope.view) }
     }
 
+    /** A nested accepted-return source is qualified from its own original native rows. */
+    internal suspend fun requireRecordedCase(view: CommandReadView, original: RetainedCommandEvidence) {
+        check(original.command == LocalReturnCaseProfileV1.COMMAND)
+        val scope = LocalFinancialOriginalProofScope(this, view, original)
+        scope.withRoot {
+            check(view.withLegacyBusinessSources(original.operationId) { graph ->
+                scope.requireCurrentSubject(graph)
+                true
+            } == true) { "sales.return.stock.case_native_source_required" }
+        }
+    }
+
     /** Qualify the native-selected CURRENT writer on its own genuine BEFORE graph.
      * It is never disguised as an ancestor of a different historical result. The same
      * request retains cumulative budgets; current disclosure authority is still separate. */

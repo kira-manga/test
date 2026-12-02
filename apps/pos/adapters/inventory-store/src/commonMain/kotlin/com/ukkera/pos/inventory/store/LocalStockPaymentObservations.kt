@@ -61,32 +61,27 @@ public class LocalStockPaymentCustody internal constructor(
 
 /** Current actual-owner reads. Availability is complete PositionMembers, not a favorable row list. */
 public suspend fun LocalStockRepository.observePaymentReservation(view: CommandReadView, reservationId: DomainId,
-    observeResource: (suspend (RecoveryResourceKey) -> Unit)? = null): LocalStockPaymentCut {
-    val read = observeRelational(view)
-    // Activation was already read and fully qualified on this actual loan. Its only alias is
-    // its real branch key; every subsequent header/member/position/item alias comes from record().
-    observeResource?.invoke(RecoveryResourceKey(com.ukkera.pos.recovery.RecoveryResourceKind.STOCK, view.scope.branchId))
-    read.paymentResourceObserver = observeResource
-    try {
-        return read.withCompletedProducerProof {
-            val allocations = mutableListOf<InventoryAllocationRecord>()
-            val own = linkedMapOf<StockPositionKey, Quantity>()
-            // Collect the existing selected allocation cut during the SAME complete checked
-            // member range. Normal return still proves both allocation and hold counts;
-            // callbacks alone cannot establish completeness or replace source verification.
-            val header = read.reservationWithMembers(reservationId, { _, record ->
-                allocations += record
-                val allocation = record.allocation
-                own[allocation.position] = own[allocation.position]?.plus(allocation.quantity) ?: allocation.quantity
-            }, { }) ?: missingStock()
-            localStockCheck(allocations.size.toLong() == header.allocationCount)
-            val positions = linkedMapOf<StockPositionKey, Pair<InventoryPositionAvailability, Quantity>>()
-            for ((position, quantity) in own) positions[position] = read.availability(position) to quantity
-            val items = own.keys.map { it.pool.skuId }.distinct().sortedBy { it.value }.map { read.itemVersion(it) }
-            localStockCheck(items.all { it.storageRevision != null })
-            LocalStockPaymentCut(header, allocations, items, positions)
-        }
-    } finally { read.paymentResourceObserver = null }
+    observeResource: (suspend (RecoveryResourceKey) -> Unit)? = null): LocalStockPaymentCut =
+    observePaymentReservation(view, reservationId, false, observeResource)
+
+public suspend fun LocalStockRepository.observeRetailPaymentReservation(view: CommandReadView, reservationId: DomainId,
+    observeResource: (suspend (RecoveryResourceKey) -> Unit)? = null): LocalStockPaymentCut =
+    observePaymentReservation(view, reservationId, true, observeResource)
+
+private suspend fun LocalStockRepository.observePaymentReservation(view: CommandReadView, reservationId: DomainId,
+    verifiedCheckout: Boolean, observeResource: (suspend (RecoveryResourceKey) -> Unit)?): LocalStockPaymentCut {
+    suspend fun observe(useCheckpoint: Boolean): LocalStockPaymentCut {
+        val read = observeRelational(view)
+        // Activation stays fully qualified, inside the same selected read as the reservation.
+        observeResource?.invoke(RecoveryResourceKey(com.ukkera.pos.recovery.RecoveryResourceKind.STOCK, view.scope.branchId))
+        read.paymentResourceObserver = observeResource
+        try {
+            return if (useCheckpoint) read.paymentReservation(reservationId)
+            else read.withCompletedProducerProof { read.paymentReservation(reservationId) }
+        } finally { read.paymentResourceObserver = null }
+    }
+    if (verifiedCheckout) view.requireStockRelational().withVerifiedCheckoutStock { observe(true) }?.let { return it }
+    return observe(false)
 }
 
 /** SAME actual-owner read and finite capture as payment reservations. Issued recipe goods are
@@ -293,11 +288,16 @@ public object LocalStockPaymentObservations {
                 localStockCheck(literal.key == position)
                 var held = Quantity(literal.onHand.unitId, 0, literal.onHand.scale)
                 val actualOwn = mutableSetOf<DomainId>()
-                range(StockQueryV2.PositionMembers(LocalStockRelationalProfileV2.positionKey(position).id)) { index ->
+                val positionId = LocalStockRelationalProfileV2.positionKey(position).id
+                val reserving = StockQueryV2.ReservingPositionMembers(positionId)
+                val query = if (observed.sources.any { it is StreamedSourceObservationV2.StockRange && it.query == reserving })
+                    reserving else StockQueryV2.PositionMembers(positionId)
+                range(query) { index ->
                     when (val body = member(index).body) {
                         is StockRelationalBody.Allocation -> {
                             localStockCheck(body.value.allocation.position == position)
                             val owner = header(body.value.reservationId)
+                            localStockCheck(query != reserving || owner.value.retainsStockClaim)
                             requireAllocation(owner, body.value)
                             if (checkedHeaders.add(owner.value.id)) members(owner)
                             if (owner.value.retainsStockClaim) held += body.value.allocation.quantity
@@ -384,6 +384,14 @@ public object LocalStockPaymentObservations {
     }
 
     /** Actual retained originals on the real view's loan. No accepting resolver or fake streamed command. */
+    /** Selected stock points at the authenticated payment's original cut. The genuine
+     * owner decides whether it can serve the recorded selection on this loan. */
+    public suspend fun recordedOriginalStock(view: CommandReadView, observed: StockReadObservations,
+        owner: RetainedCommandEvidence): RetainedCommandEvidence? =
+        view.requireStockRelational().recordedPaymentStock(owner) {
+            records(observed).mapValues { (_, record) -> record.producer }
+        }
+
     public suspend fun requireOriginalStock(view: CommandReadView, stock: LocalStockRepository, observed: StockReadObservations, owner: RetainedCommandEvidence): Unit =
         requireOriginalStockSources(view, stock, observed, owner, null)
 
@@ -397,13 +405,29 @@ public object LocalStockPaymentObservations {
         localStockCheck(view.scope == observed.scope && owner.scope == observed.scope && owner.committed)
         val access = view.requireStockRelational()
         for ((operationId, rows) in records(observed).values.groupBy { it.producer.operationId }) {
-            val original = (access.originals.read(operationId) as? RetainedOriginalV2.Streamed)?.evidence ?: unavailableProducer()
-            localStockCheck(original.identity.scope == owner.scope && original.identity.producer.operationId != owner.operationId &&
-                (original.identity.assignmentId != owner.assignmentId || original.identity.authorityEpoch != owner.authorityEpoch ||
-                    original.identity.sequence < owner.sequence))
-            if (originals == null) stock.requireRelationalProducer(view, original)
-            else originals.requireProducer(view, stock, original)
-            requireOriginalStockWrites(original, rows)
+            fun requirePredecessor(original: RetainedStreamedCommand) {
+                localStockCheck(original.identity.scope == owner.scope && original.identity.producer.operationId != owner.operationId &&
+                    (original.identity.assignmentId != owner.assignmentId || original.identity.authorityEpoch != owner.authorityEpoch ||
+                        original.identity.sequence < owner.sequence))
+            }
+            if (originals == null) {
+                val original = (access.originals.read(operationId) as? RetainedOriginalV2.Streamed)?.evidence ?: unavailableProducer()
+                requirePredecessor(original)
+                stock.requireRelationalProducer(view, original)
+                requireOriginalStockWrites(original, rows)
+            } else {
+                val keys = rows.mapTo(mutableSetOf()) { it.key }
+                val writes = ArrayList<RetainedCommandFrameV2.Write>()
+                var selected = false
+                val original = originals.qualifyPaymentOriginal(view, stock, operationId, select = { frame ->
+                    selected = true
+                    if (frame is RetainedCommandFrameV2.Write && frame.value.key in keys) writes += frame
+                }, before = ::requirePredecessor)
+                requireOriginalStockWrites(original, rows) { consume ->
+                    if (selected) for (write in writes) consume(write)
+                    else original.frames(consume)
+                }
+            }
         }
     }
 
@@ -427,7 +451,8 @@ public object LocalStockPaymentObservations {
      * finite set during one genuine stream traversal, before returning any proof. No stream,
      * row or successful qualification is cached for another read or native/Room lifetime. */
     private suspend fun requireOriginalStockWrites(original: RetainedStreamedCommand,
-        rows: List<StockRelationalRecordV2>) {
+        rows: List<StockRelationalRecordV2>,
+        frames: suspend (suspend (RetainedCommandFrameV2) -> Unit) -> Unit = original::frames) {
         localStockCheck(rows.isNotEmpty())
         val selected = linkedMapOf<AggregateKey, StockRelationalRecordV2>()
         for (row in rows) {
@@ -435,7 +460,7 @@ public object LocalStockPaymentObservations {
             localStockCheck(selected.put(row.key, row) == null, LocalStockFailure.STORAGE_INCONSISTENT)
         }
         val found = mutableSetOf<AggregateKey>()
-        original.frames { frame ->
+        frames { frame ->
             val write = (frame as? RetainedCommandFrameV2.Write)?.value ?: return@frames
             val row = selected[write.key] ?: return@frames
             localStockCheck(found.add(write.key))

@@ -20,10 +20,11 @@ import kotlin.test.*
 
 /** Self-authored, NOT independent. Real desktop provisioner/Room/native journal on isolated Linux
  * files; the existing Linux OS and software key doubles do NOT qualify macOS/Windows custody. */
-internal class DepositNativeFixture {
+internal class DepositNativeFixture(private val retainEvidence: Boolean = false) {
     private val base = Files.createTempDirectory("deposit-native-test",
         PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
     private val os = LinuxTestOs(base, N.binding(N.macIdentity)) { System.err.println("Desktop native fixture $it") }
+    init { if (retainEvidence) System.err.println("Deposit native SOFTWARE evidence retained at $base") }
     private val profile = SelfOwnedNativeProfileV1.training(LocalTrainingCompositionSlot.TRAINING_1)
     private val factory = DesktopSelfOwnedMasterServiceFactory(DesktopSelfOwnedMasterNativeOwner, DesktopSelfOwnedMasterDiagnostics)
     private var service: AndroidSelfOwnedMasterService? = null
@@ -34,7 +35,11 @@ internal class DepositNativeFixture {
         private set
     val scope: BranchScope get() = coordinates.scope
     val actor: DomainId get() = coordinates.firstActorId
+    val evidenceRoot: java.nio.file.Path get() = base
     val credentials: LocalGatewayCredentials get() = LocalGatewayCredentials(checkNotNull(connection), tokens.access)
+    /** Test-only access to the same real protected endpoint/connection; not a grant. */
+    val endpoint: LocalMasterClient get() = client
+    val localConnectionId: DomainId get() = checkNotNull(connection)
 
     private fun <T> provisioner(block: (SelfOwnedDesktopProvisionerV2) -> T): T {
         val platform = DesktopSelfOwnedOriginalPlatform(os)
@@ -54,7 +59,8 @@ internal class DepositNativeFixture {
         private set
     val serialPublications: LocalMasterSerialPublications get() = checkNotNull((client as LocalMasterEndpoint).serialPublications)
 
-    suspend fun install(signatures: CompanyPublicationSignatureVerifier? = null) {
+    suspend fun install(signatures: CompanyPublicationSignatureVerifier? = null,
+        initialThrottle: ThrottlePolicy = ThrottlePolicy(), authenticate: Boolean = true) {
         val founding = LocalCompanyFoundingFactsV1(SelfOwnedCompanyFactsV1("Synthetic Deposits", "Synthetic Person",
             "installer.one", SelfOwnedKeyProtectionV1.OS_ISOLATED), "Synthetic Head", "head.one",
             LocalCompanyHeadLifetimeV1.UNTIL_LOCAL_DISABLE, LocalCompanyHeadPurposeV1.entries.toSet())
@@ -73,13 +79,14 @@ internal class DepositNativeFixture {
             SecurityAction.WAREHOUSE_CONFIGURE, SecurityAction.OPENING_INVENTORY_APPROVE, SecurityAction.CASH_CONFIGURE,
             SecurityAction.CASH_OPEN, SecurityAction.CASH_MOVE, SecurityAction.CASH_READ, SecurityAction.ORDER_CREATE,
             SecurityAction.COLLECTION_BEGIN, SecurityAction.COLLECTION_FINALIZE, SecurityAction.COLLECTION_FINALIZE_ZERO,
-            SecurityAction.REFUND_RECORD, SecurityAction.RETURN_RECEIPT_LOOKUP)
+            SecurityAction.REFUND_RECORD, SecurityAction.RETURN_RECEIPT_LOOKUP,
+            SecurityAction.BRANCH_REPORT, SecurityAction.CASH_CLOSE)
         val grants = actions.flatMap { action -> listOf(PermissionVerb.PERFORM, PermissionVerb.ADMINISTER).map { verb ->
             PermissionGrant(Permission(action, verb), scope, GrantEffect.ALLOW,
                 PermissionLimits(Money(Currency.EGP, 1_000_000), 10_000), OwnerAccess.OWN_ONLY, actor)
         } }
         val account = LocalAccountProvisioning(actor, LocalLoginIdentifier("owner.one"),
-            ActivatedLocalPolicy(scope, actor, Revision(0), grants, LocalSessionPolicy(2), ThrottlePolicy(), approvalPolicy = null),
+            ActivatedLocalPolicy(scope, actor, Revision(0), grants, LocalSessionPolicy(2), initialThrottle, approvalPolicy = null),
             LocalTokenPolicy(30L * 60_000L, 8L * 3_600_000L), setOf(coordinates.deviceId))
         val definition = installing.prepareOriginalDefinition(account, Revision(1))
         var installed = installing.installOriginal(definition.definition, "head.one", "synthetic-head-pass-2026".toCharArray(),
@@ -88,12 +95,18 @@ internal class DepositNativeFixture {
         assertIs<LocalMasterInstallationOutcome.Installed>(installed)
         assertTrue(installing.quiesceAndClose())
         service = null
-        openOperational(signatures)
+        openOperational(signatures, authenticate = authenticate)
     }
 
-    private suspend fun openOperational(signatures: CompanyPublicationSignatureVerifier?) {
+    private suspend fun openOperational(signatures: CompanyPublicationSignatureVerifier?, requireOperational: Boolean = true,
+        authenticate: Boolean = true) {
         System.err.println("Desktop native fixture operational open entered")
-        val reopened = assertIs<SelfOwnedNativeOpenResult.Opened>(DesktopSelfOwnedInstallationOwner.open(os, profile))
+        val native = DesktopSelfOwnedInstallationOwner.open(os, profile)
+        if (!requireOperational && native is SelfOwnedNativeOpenResult.Unresolved) {
+            assertEquals(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN, native.reason)
+            return
+        }
+        val reopened = assertIs<SelfOwnedNativeOpenResult.Opened>(native)
         publications = assertIs<LocalCompanyAuthorityResult.Value<LocalCompanyBusinessPublications>>(
             reopened.context.readOriginalBusinessPublications()).value
         val registry = LocalBranchCommerceRegistry(signatures ?: NativeCompanyPublicationSignatureVerifier(publications.trust),
@@ -102,21 +115,39 @@ internal class DepositNativeFixture {
         val opened = factory.fromOriginalContext(reopened.context,
             registry.commands, registry.reads, UnavailablePhysicalRecordingExecutionGate, registry.nativeOriginalImports,
             registry.stockProjection, registry.historyProducer)
+        if (!requireOperational && opened is AndroidSelfOwnedMasterOpenResult.Unresolved) {
+            assertEquals(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN, opened.reason)
+            return
+        }
         val operational = assertIs<AndroidSelfOwnedMasterOpenResult.Opened>(opened, "Operational open: $opened")
         service = operational.service
-        client = checkNotNull(operational.service.client)
+        if (!requireOperational) {
+            assertEquals(LocalMasterLifecycleMode.UNRESOLVED, operational.service.mode.value)
+            assertNull(operational.service.client)
+            return
+        }
+        assertEquals(LocalMasterLifecycleMode.OPERATIONAL, operational.service.mode.value)
+        client = checkNotNull(operational.service.client) { "Deposit native admission: ${operational.service.mode.value}" }
         connection = checkNotNull(operational.service.localConnectionId)
         assertSame(publications, operational.service.originalLocalClient().originalBusinessPublications())
-        login()
+        if (authenticate) login()
         System.err.println("Desktop native fixture operational open completed")
     }
 
-    suspend fun reopen() {
+    suspend fun reopen(authenticate: Boolean = true, newBoot: Boolean = true) {
         System.err.println("Desktop native fixture cold reopen entered")
         assertTrue(checkNotNull(service).quiesceAndClose())
         service = null
+        if (newBoot) os.nextBoot()
+        openOperational(null, authenticate = authenticate)
+    }
+
+    /** Negative-only path after confirmed close and external integrity damage. An
+     * arbitrary exception/refusal is never accepted as proof of safe native admission. */
+    suspend fun assertDamagedHistoryCannotAdmit() {
+        check(retainEvidence && service == null)
         os.nextBoot()
-        openOperational(null)
+        openOperational(null, requireOperational = false)
     }
 
     /** Corruption check only after the actual service releases its native custody. */
@@ -140,6 +171,7 @@ internal class DepositNativeFixture {
     suspend fun logout() { assertEquals(LocalSignOutResult.Revoked, client.logout(credentials)) }
     suspend fun execute(request: MutationRequest): MutationReply = client.execute(credentials, request)
     suspend fun read(request: ReadRequest): ReadReply = client.read(credentials, request)
+    suspend fun lookup(identity: com.ukkera.pos.recovery.OperationIdentity): LookupReply = client.lookup(credentials, identity)
 
     /** Only this fixture's genuine, uniquely located database; never an application connection. */
     private fun databasePath(): String {
@@ -205,6 +237,7 @@ internal class DepositNativeFixture {
         if (::tokens.isInitialized) tokens.destroy()
         assertTrue(service?.quiesceAndClose() != false, "The native fixture must confirm retirement before cleanup")
         service = null
-        base.toFile().deleteRecursively()
+        if (retainEvidence) System.err.println("Deposit native SOFTWARE evidence retained at $base")
+        else base.toFile().deleteRecursively()
     }
 }

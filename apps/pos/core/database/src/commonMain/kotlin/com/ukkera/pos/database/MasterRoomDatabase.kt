@@ -347,8 +347,8 @@ internal interface MasterDao {
         StockReservationIndexRowV2::class, StockValueIndexRowV2::class, JournalFragmentRowV2::class,
         RuntimeHistoryHeadRowV2::class, RuntimeHistoryEventRowV2::class, RuntimeHistoryRowVersionRowV2::class,
         RuntimeHistoryChunkRowV2::class, RuntimeHistoryRowTipRowV2::class, RuntimeHistoryWriteFrameRowV2::class,
-        RuntimeHistoryCaptureRowV2::class],
-    version = 7,
+        RuntimeHistoryCaptureRowV2::class, RuntimeHistoryStateNodeRow::class, RuntimeHistoryOrdinaryCommitWitnessRow::class],
+    version = RuntimeHistoryProfileV2.PROPOSED_ROOM_VERSION,
     exportSchema = true,
 )
 @ConstructedBy(MasterRoomConstructor::class)

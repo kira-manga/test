@@ -96,6 +96,11 @@ internal fun LocalBranchReportScreen(
         }
         item {
             Notice(reportText(
+                "Local freshness · Standby copy: not configured · Central storage: held until owner approval · Reports read durable local immutable records directly (never a fake cloud sync indicator). Operational alert acknowledgements record operator/time/reason only and never alter money, stock, or obligations; sensitive alert previews remain off by default.",
+                "حداثة البيانات المحلية · النسخة الاحتياطية: غير مُعدّة · التخزين المركزي: موقوف حتى موافقة المالك · تقرأ التقارير السجلات المحلية الثابتة مباشرة (دون مؤشر مزامنة سحابية مضلل). يسجل تأكيد التنبيهات التشغيلية الموظف والوقت والسبب فقط ولا يغير الأموال أو المخزون أو الالتزامات؛ وتبقى معاينات التنبيهات الحساسة متوقفة افتراضيًا."))
+        }
+        item {
+            Notice(reportText(
                 "Period/calendar reports, inventory valuation/cost/margin and a complete incident register are not available in this profile. It reads durable local sources only; missing or inconsistent provenance makes the page unavailable, not zero.",
                 "تقارير الفترات والتقويم وتقييم المخزون والتكلفة والهامش وسجل الحوادث الكامل غير متاحة في هذا الملف. يقرأ المصادر المحلية المحفوظة فقط؛ غياب دليل المصدر أو عدم اتساقه يجعل الصفحة غير متاحة، وليس صفرًا."))
         }
@@ -467,10 +472,11 @@ private fun ReportDocumentCard(section: LocalBranchReportSection, document: Loca
                 ReportScalar(reportText("Original accountable collector ID", "معرف المحصل الأصلي المسؤول"), detail.originalCollectorId.value)
             }
             if (section != LocalBranchReportSection.PAYMENT_CORRECTIONS && section != LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS)
-                ReportScalar(if (section == LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS)
-                reportText("Unresolved refund attempts", "محاولات رد المبلغ غير المحسومة")
-                else reportText("Pending items in this document", "البنود قيد المتابعة في هذا المستند"),
-                language.digits(document.pendingCount.toString()))
+                ReportScalar(when (section) {
+                    LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS -> reportText("Unresolved refund attempts", "محاولات رد المبلغ غير المحسومة")
+                    LocalBranchReportSection.CONTAINER_DEPOSITS -> reportText("Unreturned containers", "العبوات غير المرتجعة")
+                    else -> reportText("Pending items in this document", "البنود قيد المتابعة في هذا المستند")
+                }, language.digits(document.pendingCount.toString()))
             if (section == LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS) Text(
                 if (document.originalPaidDocumentId == null) reportText(
                     "No finalized paid document is linked. This cancellation liability uses actual applied collections, not a quoted or invented sale.",
@@ -642,6 +648,8 @@ private fun reportSectionTitle(section: LocalBranchReportSection): String = when
     LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS -> reportText("FOOD cancellation obligations", "التزامات رد مبالغ إلغاء الطعام")
     LocalBranchReportSection.PAYMENT_CORRECTIONS -> reportText("Linked payment corrections", "تصحيحات الدفع المرتبطة")
     LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> reportText("Retail tender breakdown · selected sale", "تفصيل وسائل دفع التجزئة · بيع محدد")
+    LocalBranchReportSection.CONTAINER_DEPOSITS -> reportText("Container deposits", "تأمينات العبوات")
+    LocalBranchReportSection.TIPS -> reportText("Voluntary tips", "البقشيش الطوعي")
 }
 
 @Composable
@@ -649,7 +657,8 @@ private fun reportRelatedLabel(section: LocalBranchReportSection): String = when
     LocalBranchReportSection.CASH_SESSIONS -> reportText("Drawer ID", "معرف الدرج")
     LocalBranchReportSection.COLLECTIONS, LocalBranchReportSection.PAID_SALES,
     LocalBranchReportSection.FOOD_COLLECTIONS, LocalBranchReportSection.FOOD_PAID_SALES -> reportText("Related order ID", "معرف الطلب المرتبط")
-    LocalBranchReportSection.ACCEPTED_RETURNS -> reportText("Original paid-document ID", "معرف مستند البيع المدفوع الأصلي")
+    LocalBranchReportSection.ACCEPTED_RETURNS, LocalBranchReportSection.CONTAINER_DEPOSITS,
+    LocalBranchReportSection.TIPS -> reportText("Original paid-document ID", "معرف مستند البيع المدفوع الأصلي")
     LocalBranchReportSection.SAFE_TRANSFERS -> reportText("Receiving custody ID", "معرف عهدة الاستلام")
     LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS -> reportText("Original FOOD collection ID", "معرف تحصيل الطعام الأصلي")
     LocalBranchReportSection.PAYMENT_CORRECTIONS -> reportText("Original sale ID", "معرف البيع الأصلي")
@@ -688,4 +697,10 @@ private fun reportSectionNotice(section: LocalBranchReportSection): String = whe
     LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> reportText(
         "Selected normalized retail paid sale v3 · complete original and reconciled tender classification for this paid sale only, not a whole cash session or period; no money movement. The original counted close is unchanged. Missing or damaged sale, payment, close or correction-head provenance makes the selected read unavailable, never an empty result or convenient zero.",
         "بيع تجزئة مدفوع محدد ذو تخزين منظّم v3 · التصنيف الكامل الأصلي وبعد التسوية لوسائل دفع هذا البيع فقط، وليس جلسة نقدية كاملة أو فترة؛ ودون حركة أموال. الإغلاق الأصلي بعد العد لم يتغير. غياب دليل مصدر البيع أو الدفع أو الإغلاق أو رأس التصحيح أو تلفه يجعل القراءة المحددة غير متاحة، وليس نتيجة فارغة أو صفرًا ملائمًا.")
+    LocalBranchReportSection.CONTAINER_DEPOSITS -> reportText(
+        "Receipt-linked refundable container deposits are drawer liability movements, never sales revenue. Collected deposits enter expected cash and actual container refunds leave expected cash; outstanding deposits represent unreturned containers still owed upon physical return.",
+        "تأمينات العبوات القابلة للاسترداد المرتبطة بالإيصال هي حركات التزام في الدرج النقدي وليست إيراد مبيعات. تدخل التأمينات المحصلة في النقدية المتوقعة وتخرج المبالغ المردودة الفعلية منها؛ وتمثل التأمينات القائمة العبوات غير المرتجعة المستحقة عند الإرجاع الفعلي.")
+    LocalBranchReportSection.TIPS -> reportText(
+        "Voluntary tips are recorded in explicit separate custody/accounting and are never item revenue, tax base or automatic employee entitlement.",
+        "يُسجل البقشيش الطوعي في عهدة ومحاسبة منفصلة صراحةً، ولا يُعد إيراد أصناف أو وعاءً ضريبيًا أو استحقاقًا تلقائيًا للموظف.")
 }

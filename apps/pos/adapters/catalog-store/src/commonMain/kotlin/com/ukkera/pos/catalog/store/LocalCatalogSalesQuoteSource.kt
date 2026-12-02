@@ -222,8 +222,9 @@ private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: Loc
         // Canonical handler decoding already owns these immutable scalars. Copy the collection;
         // the returned quote retains no CommandReadView or client collection/backing storage.
         val lines = selection.lines.map { it.copy(modifierIds = it.modifierIds.toList()) }
+        val charges = selection.charges.map { it.toDomain() }
         return SelectedRetailQuote(view.scope, selection.channel.name, lines.map { it to pricing.getValue(it.itemId) },
-            route.warehouseId, cut, stock, resources, normalized, returnPolicyCapture)
+            route.warehouseId, cut, stock, resources, normalized, returnPolicyCapture, charges)
 }
 
 private const val MAX_CAPTURED_PRICE_CONTEXTS: Int = 128
@@ -248,6 +249,7 @@ private class SelectedRetailQuote(
     override val recoveryResources: Set<RecoveryResourceKey>,
     private val normalized: Boolean,
     private val returnPolicyCapture: LocalSalesReturnPolicyCaptureInputV2?,
+    private val charges: List<com.ukkera.pos.pricing.PricingCharge> = emptyList(),
 ) : PreparedSalesQuote {
     override fun quote(quoteId: DomainId, quoteRevision: Revision, at: UtcInstant): LocalSalesQuotedOrder {
         val selected = lines.map { (line, pricing) -> line to pricing.resolve(channel, line.quantity, at) }
@@ -258,16 +260,19 @@ private class SelectedRetailQuote(
                 price.effectiveUnitPrice, price.company.inclusion, price.company.tax)
         }
         val priced = try {
-            OperationalPricingEngine.calculate(PricingRequest(quoteId, quoteRevision, Currency.EGP, resolved))
+            OperationalPricingEngine.calculate(PricingRequest(quoteId, quoteRevision, Currency.EGP, resolved, charges = charges))
         } catch (failure: PricingRejectedException) {
             // Pure pre-collection arithmetic/configuration refusal, not a storage exception or
             // evidence that any physical payment failed. Never blanket-catch financial errors.
             throw LocalSalesQuoteUnavailable(if (failure.failure == PricingFailure.ARITHMETIC_OR_POSTING_LIMIT)
                 LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED else LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
         }
-        if (normalized) return LocalSalesQuotedOrder(priced, RetailStockRequirements.normalized(lines.map { (line, _) ->
-            RetailStockDemandV2(line.portionId, line.itemId, warehouseId, line.quantity)
-        }), LocalSalesPriceSourceProfile.LOCAL_RETAIL_COMPANY_BRANCH_V2,
+        // The pricing engine orders its lines by portion ID. Use that order for the
+        // paired stock demand while leaving the original submitted selection intact.
+        if (normalized) return LocalSalesQuotedOrder(priced, RetailStockRequirements.normalized(
+            lines.map { (line, _) -> RetailStockDemandV2(line.portionId, line.itemId, warehouseId, line.quantity) }
+                .sortedBy { it.portionId.value }
+        ), LocalSalesPriceSourceProfile.LOCAL_RETAIL_COMPANY_BRANCH_V2,
             selected.map { (line, price) -> price.provenance(line.lineId, line.portionId) }, returnPolicyCapture)
         val allocations = try {
             checkNotNull(stock).allocate(checkNotNull(cut), quoteId, quoteRevision, lines.map { (line, _) ->
@@ -521,10 +526,13 @@ private suspend fun originalRetailQuote(source: LocalCommerceOriginalRead, selec
         }.sortedBy { it.portionId.value }, captured.map { it.publication }.sortedBy { it.publicationId.value })
     }
     if (actual != null) check(actual.returnPolicyCapture == expectedCapture) { "sales.return.original_quote_capture_mismatch" }
-    val quote = OperationalPricingEngine.calculate(PricingRequest(quoteId, quoteRevision, Currency.EGP, resolved))
-    val quoted = LocalSalesQuotedOrder(quote, RetailStockRequirements.normalized(selection.lines.map {
-        RetailStockDemandV2(it.portionId, it.itemId, route.warehouseId, it.quantity)
-    }), LocalSalesPriceSourceProfile.LOCAL_RETAIL_COMPANY_BRANCH_V2, provenance, expectedCapture)
+    val quote = OperationalPricingEngine.calculate(
+        PricingRequest(quoteId, quoteRevision, Currency.EGP, resolved, charges = selection.charges.map { it.toDomain() }),
+    )
+    val quoted = LocalSalesQuotedOrder(quote, RetailStockRequirements.normalized(
+        selection.lines.map { RetailStockDemandV2(it.portionId, it.itemId, route.warehouseId, it.quantity) }
+            .sortedBy { it.portionId.value }
+    ), LocalSalesPriceSourceProfile.LOCAL_RETAIL_COMPANY_BRANCH_V2, provenance, expectedCapture)
     if (actual != null) check(StoredPricingSnapshotCodec.encode(quote) == StoredPricingSnapshotCodec.encode(actual.quote) &&
         actual.priceSourceProfile == LocalSalesPriceSourceProfile.LOCAL_RETAIL_COMPANY_BRANCH_V2 &&
         actual.priceSources.sortedBy { it.portionId.value } == provenance.sortedBy { it.portionId.value } &&

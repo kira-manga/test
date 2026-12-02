@@ -721,6 +721,18 @@ public object NormalizedRetailHistory {
     }
     public fun requireFinalized(beforeOrder: OwnedOrder, before: CollectionLock, afterOrder: OwnedOrder, after: CollectionLock,
         sale: PaidSale, entitlement: ReceiptEntitlement, actorId: DomainId, issueId: DomainId) {
+        val expected = finalized(beforeOrder, before, sale.id, actorId, issueId)
+        requireSales(SalesSnapshotCodec.encodeOrder(afterOrder) == SalesSnapshotCodec.encodeOrder(expected.order) &&
+            SalesSnapshotCodec.encodeCollection(after) == SalesSnapshotCodec.encodeCollection(expected.collection) &&
+            SalesSnapshotCodec.encodePaidSale(sale) == SalesSnapshotCodec.encodePaidSale(expected.sale) &&
+            SalesSnapshotCodec.encodeReceiptEntitlement(entitlement) == SalesSnapshotCodec.encodeReceiptEntitlement(expected.entitlement),
+            SalesRule.INVALID_EVIDENCE)
+    }
+
+    /** Reconstruct the four literal AFTER values from the independently bound BEFORE values.
+     * Their canonical encodings must still match the original writes. */
+    public fun finalized(beforeOrder: OwnedOrder, before: CollectionLock, saleId: DomainId,
+        actorId: DomainId, issueId: DomainId): FinalizedSale {
         requireSales(before.stockRequirements.normalized && beforeOrder.stockRequirements.sameSource(before.stockRequirements) &&
             beforeOrder.ownerId == actorId && before.collectorId == actorId && beforeOrder.collectionId == before.id &&
             beforeOrder.id == before.orderId && before.scope == beforeOrder.scope && before.lockedOrderRevision == beforeOrder.revision &&
@@ -729,12 +741,8 @@ public object NormalizedRetailHistory {
             beforeOrder.handoff == null && beforeOrder.paidSaleId == null && before.saleId == null && !before.unresolved &&
             before.collected == before.quote.payable, SalesRule.INVALID_EVIDENCE)
         val payments = before.attempts.mapNotNull { it.payment }
-        val literal = PaidSale(sale.id, beforeOrder.scope, beforeOrder.id, beforeOrder.originalCreatorId, actorId,
+        val sale = PaidSale(saleId, beforeOrder.scope, beforeOrder.id, beforeOrder.originalCreatorId, actorId,
             before.cashSessionId, before.quote, issueId, payments, allocateOriginalTenders(before.quote, payments), before.priceSourceReference, before.returnPolicySourceReference)
-        requireSales(SalesSnapshotCodec.encodeOrder(afterOrder) == SalesSnapshotCodec.encodeOrder(beforeOrder.update(paidSaleId = sale.id)) &&
-            SalesSnapshotCodec.encodeCollection(after) == SalesSnapshotCodec.encodeCollection(before.update(saleId = sale.id)) &&
-            SalesSnapshotCodec.encodePaidSale(sale) == SalesSnapshotCodec.encodePaidSale(literal) &&
-            SalesSnapshotCodec.encodeReceiptEntitlement(entitlement) == SalesSnapshotCodec.encodeReceiptEntitlement(initialEntitlement(literal)),
-            SalesRule.INVALID_EVIDENCE)
+        return FinalizedSale(beforeOrder.update(paidSaleId = saleId), before.update(saleId = saleId), sale, initialEntitlement(sale))
     }
 }

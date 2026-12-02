@@ -26,6 +26,7 @@ import com.ukkera.pos.security.DesktopMasterClientJournalCustody
 import com.ukkera.pos.security.DesktopMasterServiceDirectories
 import com.ukkera.pos.security.DesktopSelfOwnedEnrollmentSource
 import com.ukkera.pos.security.DesktopSelfOwnedInstallationOwner
+import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import com.ukkera.pos.security.MacDesktopFiles
 import com.ukkera.pos.security.MacKeychainSecureIdentityStore
 import com.ukkera.pos.security.SelfOwnedInstalledIdentityTargetV2
@@ -43,41 +44,58 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Path
 
 /**
- * The OS-supervised Master SERVICE mode of the desktop app (Windows packaged service, macOS
- * per-user LaunchAgent). It owns the shared setup coordinator over the service's native custody,
- * serves the local setup console to this package's UI only, and attempts one automatic reopen of a
- * retained original installation. No window, no Client role, no fallback when custody is refused.
+ * The OS-supervised Master service serves this package's independently rooted Live and
+ * training consoles. Live reopens at service startup. Each training slot reopens when
+ * its own console is selected from the installed UI.
  */
 internal class DesktopMasterServiceHost private constructor(
-    service: SelfOwnedInstalledIdentityTargetV2,
-    root: Path,
-    identityStore: () -> JvmSecureIdentityStore,
-    private val endpoint: () -> DesktopSetupIpcEndpoint,
+    private val service: SelfOwnedInstalledIdentityTargetV2,
+    private val identityStore: () -> JvmSecureIdentityStore,
+    private val endpoint: (LocalTrainingCompositionSlot?) -> DesktopSetupIpcEndpoint,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val documents = DesktopSetupIpcDocuments()
-    private val coordinator: LocalSetupCoordinator
-    private val server: DesktopSetupIpcServer
-    private var listening: DesktopSetupIpcEndpoint? = null
+    private class Console(val coordinator: LocalSetupCoordinator, val server: DesktopSetupIpcServer)
+    private val consoles = mutableListOf<Console>()
 
-    init {
+    private fun startConsole(slot: LocalTrainingCompositionSlot?): Console {
+        val documents = DesktopSetupIpcDocuments()
         val factory = DesktopSelfOwnedMasterServiceFactory(DesktopSelfOwnedMasterNativeOwner, DesktopSelfOwnedMasterDiagnostics)
         val services = DesktopMasterSetupNativeServices(DesktopMasterSetupPlatform(
             openProvisioner = { originalOnly ->
-                if (originalOnly) DesktopSelfOwnedEnrollmentSource.openOriginal(service) else DesktopSelfOwnedEnrollmentSource.open(service)
+                when {
+                    slot != null && originalOnly -> DesktopSelfOwnedEnrollmentSource.openTrainingOriginal(service, slot)
+                    slot != null -> DesktopSelfOwnedEnrollmentSource.openTraining(service, slot)
+                    originalOnly -> DesktopSelfOwnedEnrollmentSource.openOriginal(service)
+                    else -> DesktopSelfOwnedEnrollmentSource.open(service)
+                }
             },
             openTarget = { preparation ->
-                if (preparation) DesktopSelfOwnedInstallationOwner.prepareOriginal(service) else DesktopSelfOwnedInstallationOwner.openOriginal(service)
+                when {
+                    slot != null && preparation -> DesktopSelfOwnedInstallationOwner.prepareTraining(service, slot)
+                    slot != null -> DesktopSelfOwnedInstallationOwner.openTraining(service, slot)
+                    preparation -> DesktopSelfOwnedInstallationOwner.prepareOriginal(service)
+                    else -> DesktopSelfOwnedInstallationOwner.openOriginal(service)
+                }
             },
             factory = factory,
             identityStore = identityStore,
             // Same-device original Client over the service's own custody (never the UI-process stores).
-            clientJournals = { DesktopClientJournalStorages.masterService(DesktopMasterClientJournalCustody.open(service)) },
+            clientJournals = {
+                val custody = if (slot == null) DesktopMasterClientJournalCustody.open(service)
+                    else DesktopMasterClientJournalCustody.openTraining(service, slot)
+                DesktopClientJournalStorages.masterService(custody)
+            },
             // Encrypted full-state archives in the service's own owner-only custody and OS recovery key.
-            masterBackups = { DesktopMasterBackups.open(DesktopMasterBackupCustody.open(service)) },
-        ))
+            masterBackups = {
+                val custody = if (slot == null) DesktopMasterBackupCustody.open(service)
+                    else DesktopMasterBackupCustody.openTraining(service, slot)
+                DesktopMasterBackups.open(custody)
+            },
+        ), slot)
+        val root = if (slot == null) DesktopMasterServiceDirectories.setup(service)
+            else DesktopMasterServiceDirectories.setupTraining(service, slot)
         val storages = DesktopSetupStorages(root)
-        coordinator = LocalSetupCoordinator(
+        val coordinator = LocalSetupCoordinator(
             services = services,
             employeeSetupIntents = LocalEmployeeSetupIntents(storages.employee),
             launchRecord = LocalMasterLaunchRecord(storages.launch),
@@ -91,30 +109,55 @@ internal class DesktopMasterServiceHost private constructor(
             lifecycleIntents = LocalMasterLifecycleIntentStore(storages.lifecycle),
             stopBindingIntents = LocalMasterLifecycleIntentStore(storages.stopBinding),
         )
-        server = DesktopSetupIpcServer(coordinator, documents, scope, services.localClient)
+        val server = DesktopSetupIpcServer(coordinator, documents, scope, services.localClient)
+        val listener = endpoint(slot)
+        // An authenticated peer reaches the training endpoint only after explicitly
+        // selecting this slot. Trigger its existing-only reopen on that connection.
+        val selected = if (slot == null) listener else object : DesktopSetupIpcEndpoint by listener {
+            override fun accept() = listener.accept().also { connection ->
+                try { coordinator.reopenRetainedMaster() }
+                catch (failure: Throwable) { connection.close(); throw failure }
+            }
+        }
+        server.serve(selected)
+        return Console(coordinator, server).also { consoles += it }
     }
 
-    fun start() {
-        val opened = endpoint()
-        listening = opened
-        server.serve(opened)
-        coordinator.reopenRetainedMaster()
+    @Synchronized fun start() {
+        check(consoles.isEmpty())
+        val live = startConsole(null)
+        live.coordinator.reopenRetainedMaster()
+        for (slot in LocalTrainingCompositionSlot.entries) {
+            runCatching { startConsole(slot) }.onFailure {
+                DesktopSelfOwnedMasterDiagnostics.warn("Training setup console unavailable for ${slot.name}")
+            }
+        }
         // Scheduled backups: a due check only; creation goes through the operational Master.
         scope.launch {
             while (isActive) {
                 delay(SCHEDULE_CHECK_MILLIS)
-                runCatching { coordinator.runScheduledMasterBackup() }
+                runCatching { live.coordinator.runScheduledMasterBackup() }
                     .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             }
         }
     }
 
     /** Ordinary service stop: unintentional retirement (never an authenticated product STOP). */
-    fun stop(timeoutMillis: Long = 25_000L) {
-        coordinator.lockPresentation()
-        runCatching { listening?.close() }
-        runBlocking { withTimeoutOrNull(timeoutMillis) { runCatching { coordinator.requestRetirement().await() } } }
-        scope.cancel()
+    @Synchronized fun stop(timeoutMillis: Long = 25_000L) {
+        try {
+            for (console in consoles) {
+                runCatching { console.coordinator.lockPresentation() }
+                console.server.close()
+            }
+            runBlocking {
+                withTimeoutOrNull(timeoutMillis) {
+                    val retirements = consoles.mapNotNull { runCatching { it.coordinator.requestRetirement() }.getOrNull() }
+                    for (retirement in retirements) runCatching { retirement.await() }
+                }
+            }
+        } finally {
+            scope.cancel()
+        }
     }
 
     companion object {
@@ -125,23 +168,23 @@ internal class DesktopMasterServiceHost private constructor(
             val identity = DesktopWindowsServiceIdentity.TEST.target()
             DesktopWindowsConsolePeerAccess.grant(identity)
             val family = identity.packageFamilyName
-            return DesktopMasterServiceHost(identity, DesktopMasterServiceDirectories.setup(identity),
+            return DesktopMasterServiceHost(identity,
                 identityStore = { WindowsDpapiSecureIdentityStore.open() },
-                endpoint = { DesktopSetupWindowsPipe.listen(expectedClientFamily = family) })
+                endpoint = { slot -> DesktopSetupWindowsPipe.listen(expectedClientFamily = family, slot = slot) })
         }
 
         /** macOS (test only): the same signed app launched by its per-user LaunchAgent. */
         fun mac(): DesktopMasterServiceHost {
             // Expected identity from the signing build; the running signature must match it exactly.
             val identity = DesktopMacServiceIdentity.configured().getOrThrow()
-            val root = DesktopMasterServiceDirectories.setup(identity)
-            return DesktopMasterServiceHost(identity, root,
+            return DesktopMasterServiceHost(identity,
                 identityStore = { MacKeychainSecureIdentityStore.open() },
-                endpoint = { DesktopSetupUnixIpc.listen(macConsoleDirectory()) })
+                endpoint = { slot -> DesktopSetupUnixIpc.listen(macConsoleDirectory(slot)) })
         }
 
         /** The per-user console directory both the LaunchAgent and the UI resolve (owner-only 0700). */
-        fun macConsoleDirectory(): Path = MacDesktopFiles.applicationSupport().resolve("master-console")
+        fun macConsoleDirectory(slot: LocalTrainingCompositionSlot? = null): Path =
+            MacDesktopFiles.applicationSupport().resolve("master-console" + desktopMasterConsoleSuffix(slot))
 
         /** Runs the macOS service mode until the LaunchAgent terminates the process. */
         fun runMac(): Int {
@@ -154,4 +197,10 @@ internal class DesktopMasterServiceHost private constructor(
             return 0
         }
     }
+}
+
+internal fun desktopMasterConsoleSuffix(slot: LocalTrainingCompositionSlot?): String = when (slot) {
+    null -> ""
+    LocalTrainingCompositionSlot.TRAINING_1 -> ".t1"
+    LocalTrainingCompositionSlot.TRAINING_2 -> ".t2"
 }

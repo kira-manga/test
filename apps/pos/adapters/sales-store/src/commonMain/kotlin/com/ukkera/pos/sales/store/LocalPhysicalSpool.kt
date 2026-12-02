@@ -328,9 +328,34 @@ internal interface PhysicalSpoolFile {
     fun <T> access(block: () -> T): PhysicalSpoolAccess<T>
     fun initialize(bytes: ByteArray)
     fun read(offset: Int, size: Int): ByteArray
+    /** Opaque entry cells only. A native range read proves custody and exact EOF around its IO. */
+    fun readCatalogueEntries(firstSlot: Int, count: Int): ByteArray =
+        readCells(PhysicalNativeLayoutV1.CATALOGUE.catalogueEntryOffset(firstSlot, count), count)
+
+    fun readJournalCapacity(region: PhysicalJournalCapacityRegion): ByteArray =
+        readCells(region.first.offset, region.cellCount)
+
+    private fun readCells(firstOffset: Int, count: Int): ByteArray {
+        val cellBytes = LocalPhysicalJournalFormatV1.CELL_BYTES
+        val bytes = ByteArray(count * cellBytes)
+        var transferred = false
+        try {
+            for (index in 0 until count) {
+                val offset = index * cellBytes
+                read(firstOffset + offset, cellBytes).withSpoolBytes { cell ->
+                    check(cell.size == cellBytes)
+                    cell.copyInto(bytes, offset)
+                }
+            }
+            transferred = true
+            return bytes
+        } finally { if (!transferred) bytes.fill(0) }
+    }
     fun overwrite(offset: Int, bytes: ByteArray)
     fun force()
     fun close(): LocalPhysicalSpoolClose
+    /** Checked by the catalogue owner while it excludes new access and lease capture. */
+    fun canCloseArchivedFile(): Boolean = false
     /** Native-only owned lease. Denial is one-way; never called from a borrowed Room loan. */
     fun capture(onRetirement: () -> Unit): PhysicalSpoolLease? = null
 }
@@ -353,10 +378,11 @@ internal fun releasePhysicalSpoolLease(lease: PhysicalSpoolLease?): Boolean {
  * No allocation/fatal-error/process-survival guarantee or successful cleanup is inferred.
  */
 internal fun cleanupUntransferredPhysicalSpoolCapture(lease: PhysicalSpoolLease?,
-    onRetirement: () -> Unit, originalFailure: Throwable?) {
+    onRetirement: () -> Unit, originalFailure: Throwable?, secondLease: PhysicalSpoolLease? = null) {
     var failure = originalFailure
     try { onRetirement() } catch (caught: Throwable) { if (failure == null) failure = caught }
     try { lease?.release() } catch (caught: Throwable) { if (failure == null) failure = caught }
+    try { secondLease?.release() } catch (caught: Throwable) { if (failure == null) failure = caught }
     val cleanupFailure = failure
     if (originalFailure == null && cleanupFailure != null) throw cleanupFailure
 }

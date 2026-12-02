@@ -5,16 +5,27 @@ import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.AggregateKey
 import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.database.StreamedSourceObservationV2
+import com.ukkera.pos.pricing.ChargeKind
+import com.ukkera.pos.pricing.ChargeRefundTreatment
+import com.ukkera.pos.pricing.PercentageChargeBase
+import com.ukkera.pos.pricing.PricingCharge
+import com.ukkera.pos.pricing.PricingProfiles
 import com.ukkera.pos.pricing.PricingSnapshot
+import com.ukkera.pos.pricing.TaxInclusion
+import com.ukkera.pos.pricing.TaxSnapshot
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.sales.RetailStockRequirements
 import com.ukkera.pos.sales.Tender
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.PercentageRate
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
+import com.ukkera.pos.types.UnitPrice
 import com.ukkera.pos.types.UtcInstant
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -35,11 +46,53 @@ public data class LocalOrderLineV1(
     public val modifierIds: List<DomainId> = emptyList(),
 )
 
+/** Explicit charge rule carried into operational quoting and immutable paid-sale snapshots (#155). */
 @Serializable
+public sealed interface LocalOrderChargeSelectionV1 {
+    public val chargeId: DomainId
+    public val revision: Revision
+    public val kind: ChargeKind
+    public val tax: TaxSnapshot
+    public val refundTreatment: ChargeRefundTreatment
+
+    @Serializable @SerialName("FIXED")
+    public data class Fixed(
+        override val chargeId: DomainId,
+        override val revision: Revision,
+        override val kind: ChargeKind,
+        public val amount: UnitPrice,
+        public val inclusion: TaxInclusion,
+        override val tax: TaxSnapshot,
+        override val refundTreatment: ChargeRefundTreatment,
+    ) : LocalOrderChargeSelectionV1
+
+    @Serializable @SerialName("PERCENTAGE")
+    public data class Percentage(
+        override val chargeId: DomainId,
+        override val revision: Revision,
+        override val kind: ChargeKind,
+        public val rate: PercentageRate,
+        public val eligiblePortionIds: List<DomainId>,
+        override val tax: TaxSnapshot,
+        override val refundTreatment: ChargeRefundTreatment,
+    ) : LocalOrderChargeSelectionV1
+
+    public fun toDomain(): PricingCharge = when (this) {
+        is Fixed -> PricingCharge.Fixed(chargeId, revision, kind, amount, inclusion, tax, refundTreatment)
+        is Percentage -> PricingCharge.Percentage(
+            chargeId, revision, kind, rate, eligiblePortionIds.toSet(), tax, refundTreatment,
+            PercentageChargeBase.DISCOUNTED_ITEM_NET,
+        )
+    }
+}
+
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
 public data class LocalOrderSelectionV1(
     public val activity: LocalSalesActivity, public val channel: LocalSalesChannel,
     public val currency: Currency, public val expectedCatalogRevision: Revision,
     public val lines: List<LocalOrderLineV1>, public val serviceContextId: DomainId? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val charges: List<LocalOrderChargeSelectionV1> = emptyList(),
 )
 
 @Serializable
@@ -79,11 +132,27 @@ public object LocalOrderCommandCodec {
     public fun decode(body: StoredBytes): LocalOrderRequestV1 = localSalesDecode(body, LocalOrderRequestV1.serializer(), 32_768)
 }
 
+internal fun validateSelectionCharges(selection: LocalOrderSelectionV1) {
+    require(selection.charges.size <= PricingProfiles.MAX_CHARGES &&
+        selection.charges.map { it.chargeId }.distinct().size == selection.charges.size) { "sales.charges.invalid" }
+    val portions = selection.lines.map { it.portionId }.toSet()
+    for (charge in selection.charges) {
+        // Never smuggle a delivery charge onto takeaway/counter/dine-in orders (LF-PRICE-05).
+        require(charge.kind != ChargeKind.DELIVERY || selection.channel == LocalSalesChannel.DELIVERY) { "sales.charges.delivery_channel" }
+        if (charge is LocalOrderChargeSelectionV1.Percentage) {
+            require(charge.eligiblePortionIds.isNotEmpty() &&
+                charge.eligiblePortionIds.distinct().size == charge.eligiblePortionIds.size &&
+                charge.eligiblePortionIds.all { it in portions }) { "sales.charges.portions" }
+        }
+    }
+}
+
 internal fun validateSelection(selection: LocalOrderSelectionV1) {
     require(selection.lines.size in 1..128 && selection.lines.map { it.portionId }.distinct().size == selection.lines.size) { "sales.lines.invalid" }
     for (line in selection.lines) {
         require(line.quantity.scaled > 0 && line.modifierIds.size <= 32 && line.modifierIds.distinct().size == line.modifierIds.size) { "sales.lines.invalid" }
     }
+    validateSelectionCharges(selection)
 }
 
 /** Explicit new profile only. The v1 selector/normalizer remains capped at128 with identical bytes. */
@@ -91,6 +160,7 @@ internal fun validateNormalizedSelection(selection: LocalOrderSelectionV1) {
     require(selection.lines.size in 1..256 && selection.lines.map { it.portionId }.distinct().size == selection.lines.size) { "sales.stock.lines.invalid" }
     for (line in selection.lines) require(line.quantity.scaled > 0 && line.modifierIds.size <= 32 &&
         line.modifierIds.distinct().size == line.modifierIds.size) { "sales.stock.lines.invalid" }
+    validateSelectionCharges(selection)
 }
 
 /**

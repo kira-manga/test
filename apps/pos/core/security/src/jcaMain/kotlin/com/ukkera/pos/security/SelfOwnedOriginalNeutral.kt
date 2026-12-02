@@ -392,7 +392,7 @@ internal sealed interface SelfOwnedOriginalRegistryState {
         override val format: SelfOwnedOriginalFormat get() = SelfOwnedOriginalFormat.V2
         override fun originalPreparationSource(bootstrap: SelfOwnedOriginalBootstrap): SelfOwnedOriginalSource {
             if (bootstrap !is SelfOwnedOriginalBootstrap.V2) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-            val allocation = value.allocations.singleOrNull()
+            val allocation = value.allocations.singleOrNull { it.body.serial == 1L }
                 ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
             if (allocation.phase != LocalProvisionerAllocationPhaseV1.GRANT_RETAINED) {
                 selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)

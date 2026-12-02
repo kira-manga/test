@@ -145,7 +145,23 @@ internal data class TargetReadyFields(val identity: SelfOwnedOctetsV1, val keyIn
 internal class TargetResponseSlot(var allocation: TargetResponseAllocation? = null, var allocationReady: TargetAllocationReady? = null,
     var responseIntent: TargetResponseIntent? = null, var complete: TargetComplete? = null,
     var approvedMasterImportIntent: TargetApprovedMasterImportIntent? = null,
-    var approvedMasterEvidence: TargetApprovedMasterEvidence? = null)
+    var approvedMasterEvidence: TargetApprovedMasterEvidence? = null,
+    var readmissionAllocation: TargetReadmissionResponseAllocation? = null)
+
+/** Distinct append DATA for a previously imported approval, never an unsigned
+ * retirement. The actual native owner must rejoin all named predecessor snapshots. */
+internal data class TargetReadmissionResponseAllocation(val index: Int, val responseId: DomainId, val nonce: SelfOwnedOctetsV1,
+    val identityDigest: PayloadDigest, val parentAllocationDigest: PayloadDigest,
+    val previousIntentDigest: PayloadDigest, val previousCompleteDigest: PayloadDigest,
+    val previousMasterImportDigest: PayloadDigest, val previousMasterEvidenceDigest: PayloadDigest,
+    val previousPairingActionId: DomainId, val previousApprovalDigest: PayloadDigest,
+    val originalActionId: DomainId, val originalRequestId: DomainId, val challengeDigest: PayloadDigest,
+    val definitionDigest: PayloadDigest, val osBoot: TargetBoot, val observedElapsed: Long) {
+    init {
+        require(index in 1 until DevicePairingTargetLimitsV1.MAXIMUM_RESPONSE_CYCLES && nonce.size == 32 && observedElapsed >= 0 &&
+            listOf(responseId, previousPairingActionId, originalActionId, originalRequestId).distinct().size == 4)
+    }
+}
 internal data class TargetResponseAllocation(val index: Int, val responseId: DomainId, val nonce: SelfOwnedOctetsV1,
     val identityDigest: PayloadDigest, val parentAllocationDigest: PayloadDigest,
     val previousIntentDigest: PayloadDigest?, val previousCompleteDigest: PayloadDigest?,
@@ -375,6 +391,55 @@ internal object TargetWire {
     fun decodeReady(bytes: ByteArray, variant: TargetWireVariant = TargetWireVariant.ANDROID_V1): TargetReady = selfOwnedDecode(bytes, variant.domain("target-only-signed-private-ready-state/v1")) {
         purpose(variant); TargetReady(octets(DevicePairingTargetLimitsV1.READY_MAX), octets(64))
     }.also { canonical(bytes, ready(it, variant)) }
+    fun isReadmissionAllocation(bytes: ByteArray, variant: TargetWireVariant): Boolean {
+        val reader = SelfOwnedWireReaderV1(bytes)
+        require(reader.string(128) == SelfOwnedInstallationProfileV1.ID)
+        val domain = reader.string(128)
+        val expected = variant.domain("target-explicit-readmission-response-allocation-intent/v1")
+        require(domain == expected || domain == variant.domain("target-explicit-known-unsigned-response-allocation-intent/v1"))
+        return domain == expected
+    }
+    fun readmissionAllocation(value: TargetReadmissionResponseAllocation, variant: TargetWireVariant = value.osBoot.variant): ByteArray =
+        selfOwnedEncode(variant.domain("target-explicit-readmission-response-allocation-intent/v1"), DevicePairingTargetLimitsV1.ALLOCATION_INTENT_MAX) {
+            string(LocalDeviceReadmissionProfileV1.PURPOSE); string(variant.targetProfile)
+            int(value.index); id(value.responseId); octets(value.nonce); string(value.identityDigest.value); string(value.parentAllocationDigest.value)
+            string(value.previousIntentDigest.value); string(value.previousCompleteDigest.value)
+            string(value.previousMasterImportDigest.value); string(value.previousMasterEvidenceDigest.value)
+            id(value.previousPairingActionId); string(value.previousApprovalDigest.value)
+            id(value.originalActionId); id(value.originalRequestId); string(value.challengeDigest.value); string(value.definitionDigest.value)
+            boot(value.osBoot, variant); long(value.observedElapsed)
+        }
+    fun decodeReadmissionAllocation(bytes: ByteArray, variant: TargetWireVariant): TargetReadmissionResponseAllocation =
+        selfOwnedDecode(bytes, variant.domain("target-explicit-readmission-response-allocation-intent/v1")) {
+            require(string(128) == LocalDeviceReadmissionProfileV1.PURPOSE && string(128) == variant.targetProfile)
+            TargetReadmissionResponseAllocation(int(), id(), octets(32), PayloadDigest(string(64)), PayloadDigest(string(64)),
+                PayloadDigest(string(64)), PayloadDigest(string(64)), PayloadDigest(string(64)), PayloadDigest(string(64)),
+                id(), PayloadDigest(string(64)), id(), id(), PayloadDigest(string(64)), PayloadDigest(string(64)), boot(variant), long())
+        }.also { canonical(bytes, readmissionAllocation(it, variant)) }
+    fun readmissionAllocationReadyMessage(ready: ByteArray, allocation: ByteArray, variant: TargetWireVariant): ByteArray =
+        selfOwnedEncode(variant.domain("target-private-readmission-response-allocation-snapshot/v1"), DevicePairingTargetLimitsV1.ALLOCATION_READY_MAX - 1024) {
+            string(LocalDeviceReadmissionProfileV1.PURPOSE); string(variant.targetProfile)
+            field(ready); field(allocation); string("EXPLICIT_REINSTATEMENT_APPEND_NO_ADMISSION_OR_SESSION_RESURRECTION")
+        }
+    fun decodeReadmissionAllocationReadyMessage(value: SelfOwnedOctetsV1, variant: TargetWireVariant): TargetAllocationReadyFields {
+        val bytes = value.copyBytes()
+        return try { selfOwnedDecode(bytes, variant.domain("target-private-readmission-response-allocation-snapshot/v1")) {
+            require(string(128) == LocalDeviceReadmissionProfileV1.PURPOSE && string(128) == variant.targetProfile)
+            val ready = octets(DevicePairingTargetLimitsV1.READY_MAX); val allocation = octets(DevicePairingTargetLimitsV1.ALLOCATION_INTENT_MAX)
+            require(string(128) == "EXPLICIT_REINSTATEMENT_APPEND_NO_ADMISSION_OR_SESSION_RESURRECTION")
+            TargetAllocationReadyFields(ready, allocation)
+        } } finally { bytes.fill(0) }
+    }
+    fun readmissionAllocationReady(value: TargetAllocationReady, variant: TargetWireVariant): ByteArray =
+        selfOwnedEncode(variant.domain("target-signed-readmission-response-allocation-state/v1"), DevicePairingTargetLimitsV1.ALLOCATION_READY_MAX) {
+            string(LocalDeviceReadmissionProfileV1.PURPOSE); string(variant.targetProfile); octets(value.message); octets(value.signature)
+        }
+    fun decodeReadmissionAllocationReady(bytes: ByteArray, variant: TargetWireVariant): TargetAllocationReady =
+        selfOwnedDecode(bytes, variant.domain("target-signed-readmission-response-allocation-state/v1")) {
+            require(string(128) == LocalDeviceReadmissionProfileV1.PURPOSE && string(128) == variant.targetProfile)
+            TargetAllocationReady(octets(DevicePairingTargetLimitsV1.ALLOCATION_READY_MAX - 1024), octets(64))
+        }.also { canonical(bytes, readmissionAllocationReady(it, variant)) }
+
     fun allocation(value: TargetResponseAllocation, variant: TargetWireVariant = value.osBoot.variant): ByteArray = selfOwnedEncode(variant.domain("target-explicit-known-unsigned-response-allocation-intent/v1"),
         DevicePairingTargetLimitsV1.ALLOCATION_INTENT_MAX) {
         purpose(variant); string("ONE_NEW_ALLOCATION_METADATA_SIGNATURE_NO_RETRY_OLD_KEY_AND_HISTORY_RETAINED")

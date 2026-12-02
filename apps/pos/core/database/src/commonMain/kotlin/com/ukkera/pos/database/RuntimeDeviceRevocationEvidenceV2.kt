@@ -28,26 +28,26 @@ internal data class RuntimeDeviceRevocationDependenciesV2(
 @Serializable
 internal data class RuntimeDeviceRevocationEvidenceV2(
     val schema: String = PROFILE,
-    val command: LocalAdministrationCommand,
-    val requirement: RuntimeCommandRequirementV1,
-    val authorization: RuntimeCommandAuthorizationSnapshotV1,
-    val at: MonotonicMoment,
-    val admissionBeforeDigest: PayloadDigest,
-    val accounts: List<RuntimeDeviceRevocationAccountV1>,
-    val images: List<RuntimeDeviceRevocationImageV1>,
-) {
-    val purpose: RuntimeWritePurposeV2 get() = RuntimeWritePurposeV2.DEVICE_ADMINISTRATION
-    val semanticDigest: PayloadDigest get() = localAdministrationRequestDigest(authorization.scope, authorization.actorId, command)
-    val affectedAccounts: List<RuntimeDeviceRevocationAccountV1> get() = accounts.filter { it.affected }
+    override val command: LocalAdministrationCommand,
+    override val requirement: RuntimeCommandRequirementV1,
+    override val authorization: RuntimeCommandAuthorizationSnapshotV1,
+    override val at: MonotonicMoment,
+    override val admissionBeforeDigest: PayloadDigest,
+    override val accounts: List<RuntimeDeviceRevocationAccountV1>,
+    override val images: List<RuntimeDeviceRevocationImageV1>,
+) : RuntimeAdditionalDeviceRevocationEvidence {
+    override val purpose: RuntimeWritePurposeV2 get() = RuntimeWritePurposeV2.DEVICE_ADMINISTRATION
+    override val semanticDigest: PayloadDigest get() = localAdministrationRequestDigest(authorization.scope, authorization.actorId, command)
+    override val affectedAccounts: List<RuntimeDeviceRevocationAccountV1> get() = accounts.filter { it.affected }
 
-    fun protectedFinalDeclaration(): NativeHistoryProtectedFinalDeclaration {
+    override fun protectedFinalDeclaration(): NativeHistoryProtectedFinalDeclaration {
         validate()
         return NativeHistoryProtectedFinalDeclaration(command.requestId, semanticDigest, authorization.actorId,
             authorization.sessionId, authorization.access.issuerContextId, authorization.access.issuedAt,
             at, authorization.access.expiresAtElapsedMillis)
     }
 
-    fun validate() {
+    override fun validate() {
         require(schema == PROFILE)
         authorization.validate()
         require(command.action == LocalAdministrationAction.REVOKE_DEVICE && command.sessionId == null &&
@@ -97,22 +97,22 @@ internal class RuntimeDeviceRevocationCaptureV2 private constructor(
     private val accounts: List<RuntimeDeviceRevocationAccountV1>,
     private val expectedImages: List<RuntimeDeviceRevocationImageV1>,
     private val expectedAccounts: Map<DomainId, PayloadDigest>,
-) {
-    val scope: BranchScope get() = authorization.scope
-    val actorId: DomainId get() = authorization.actorId
-    val requestId: DomainId get() = command.requestId
-    val operatorDeviceId: DomainId get() = authorization.deviceId
-    val targetDeviceId: DomainId get() = command.targetId
-    val operatorAdmissionBeforeDigest: PayloadDigest get() = authorization.dependencies.admission
-    val semanticDigest: PayloadDigest get() = localAdministrationRequestDigest(scope, actorId, command)
-    val expectedWrites: Int get() = expectedImages.size
-    val accountCount: Int get() = expectedAccounts.size
-    val images = mutableListOf<RuntimeDeviceRevocationImageV1>()
+) : RuntimeAdditionalDeviceRevocationCapture {
+    override val scope: BranchScope get() = authorization.scope
+    override val actorId: DomainId get() = authorization.actorId
+    override val requestId: DomainId get() = command.requestId
+    override val operatorDeviceId: DomainId get() = authorization.deviceId
+    override val targetDeviceId: DomainId get() = command.targetId
+    override val operatorAdmissionBeforeDigest: PayloadDigest get() = authorization.dependencies.admission
+    override val semanticDigest: PayloadDigest get() = localAdministrationRequestDigest(scope, actorId, command)
+    override val expectedWrites: Int get() = expectedImages.size
+    override val accountCount: Int get() = expectedAccounts.size
+    override val images = mutableListOf<RuntimeDeviceRevocationImageV1>()
 
-    fun expectedAccount(actor: DomainId): PayloadDigest? = expectedAccounts[actor]
+    override fun expectedAccount(actor: DomainId): PayloadDigest? = expectedAccounts[actor]
 
     /** Borrows only the actual participating protected seal's binding and plaintext digest. */
-    fun captureImage(binding: ProtectedLocalBinding, commitment: PayloadDigest) {
+    override fun captureImage(binding: ProtectedLocalBinding, commitment: PayloadDigest) {
         require(binding.key.scope == scope && images.size < expectedImages.size)
         val image = RuntimeDeviceRevocationImageV1.capture(binding, commitment)
         require(image == expectedImages[images.size])
@@ -123,7 +123,7 @@ internal class RuntimeDeviceRevocationCaptureV2 private constructor(
         RuntimeDeviceRevocationEvidenceV2(command = command, requirement = requirement, authorization = authorization,
             at = at, admissionBeforeDigest = admissionBeforeDigest, accounts = accounts, images = actual).also { it.validate() }
 
-    fun evidence(): RuntimeDeviceRevocationEvidenceV2 {
+    override fun evidence(): RuntimeDeviceRevocationEvidenceV2 {
         require(images == expectedImages)
         return value(images.toList()).also(RuntimeDeviceRevocationEvidenceCodecV2::requireCapsuleCapacity)
     }

@@ -13,7 +13,9 @@ internal class PurchasingReadHandler(private val stock: LocalStockRepository) : 
         if (profile !in setOf(LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE, LocalMasterRpcWorkflowProfile.INVOICE_MATCHING,
                 LocalMasterRpcWorkflowProfile.LAN_BUSINESS)) return false
         val query = LocalPurchasingCodec.decodeQuery(normalized)
-        return query.section == LocalPurchasingSectionV1.ORDER && !query.export && normalize(normalized) == normalized
+        val payable = profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+            query.section == LocalPurchasingSectionV1.PAYABLE && query.includeCosts
+        return (query.section == LocalPurchasingSectionV1.ORDER || payable) && !query.export && normalize(normalized) == normalized
     }
 
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {

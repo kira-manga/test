@@ -8,6 +8,7 @@ import com.ukkera.pos.types.Revision
 internal class RuntimeRetailCustomerReceiptMembershipDelta(
     val saleId: DomainId,
     val locator: RuntimeRetailCustomerReceiptEventLocator,
+    val classifierProfile: PayloadDigest? = null,
 ) {
     override fun toString(): String = "RuntimeRetailCustomerReceiptMembershipDelta([REDACTED])"
 }
@@ -16,6 +17,7 @@ internal class RuntimeRetailCustomerReceiptMembershipDelta(
 internal class RuntimeRetailCustomerReceiptMembershipCommit(
     val installation: LocalBranchInstallationReceiptV2?,
     val delta: RuntimeRetailCustomerReceiptMembershipDelta?,
+    val settledRoot: RuntimeStateTreeRootV1? = null,
 ) {
     override fun toString(): String = "RuntimeRetailCustomerReceiptMembershipCommit([REDACTED])"
 }
@@ -140,7 +142,8 @@ internal class RuntimeRetailCustomerReceiptCapture(
             val saleId = classifier.saleId(scope, after, retained)
             check(command.requirement.documentId == saleId)
             return RuntimeRetailCustomerReceiptMembershipDelta(saleId,
-                RuntimeRetailCustomerReceiptEventLocator(after.key, after.revision, after.schema, after.digest))
+                RuntimeRetailCustomerReceiptEventLocator(after.key, after.revision, after.schema, after.digest),
+                classifier.checkpointProfile)
         } finally {
             retained.normalized.bytes().fill(0); retained.result.bytes().fill(0)
             retained.aggregateWrites.forEach { it.payload.bytes().fill(0) }

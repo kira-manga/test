@@ -154,11 +154,49 @@ internal class DesktopSelfOwnedReceiptMembershipData(
         }
     }
 
+    override suspend fun appendBatch(blocks: List<ByteArray>): List<ByteArray> {
+        input(blocks.size in 1..SelfOwnedNativeReceiptMembershipData.MAX_APPEND_BLOCKS &&
+            blocks.all { it.size in 1..MAX_BLOCK } &&
+            blocks.sumOf { it.size.toLong() } <= SelfOwnedNativeReceiptMembershipData.MAX_APPEND_BYTES)
+        return dataWork { token ->
+            val copied = ArrayList<ByteArray>(blocks.size)
+            try { for (block in blocks) copied += block.copyOf() }
+            catch (failure: Throwable) { copied.forEach { it.fill(0) }; throw failure }
+            task(token, clear = { copied.forEach { it.fill(0) } },
+                dispose = { ids -> ids.forEach { it.fill(0) } }) {
+                val ids = ArrayList<ByteArray>(copied.size)
+                try {
+                    for (block in copied) {
+                        work.requireActive()
+                        ids += appendNative(block, token)
+                    }
+                    ids
+                } catch (failure: Throwable) { ids.forEach { it.fill(0) }; throw failure }
+            }
+        }
+    }
+
     override suspend fun read(blockId: ByteArray): ByteArray {
         input(blockId.size == ID_BYTES)
         return dataWork { token ->
             val copied = blockId.copyOf()
             task(token, clear = { copied.fill(0) }, dispose = { it.fill(0) }) { readNative(copied, token) }
+        }
+    }
+
+    override suspend fun readPair(firstId: ByteArray, secondId: ByteArray): Pair<ByteArray, ByteArray> {
+        input(firstId.size == ID_BYTES && secondId.size == ID_BYTES)
+        return dataWork { token ->
+            val first = firstId.copyOf()
+            val second = secondId.copyOf()
+            task(token, clear = { first.fill(0); second.fill(0) },
+                dispose = { (left, right) -> left.fill(0); right.fill(0) }) {
+                val left = readNative(first, token)
+                try {
+                    val right = readNative(second, token)
+                    left to right
+                } catch (failure: Throwable) { left.fill(0); throw failure }
+            }
         }
     }
 

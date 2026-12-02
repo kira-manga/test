@@ -102,6 +102,8 @@ public class LocalConfigurationHandler(
         LocalConfigurationProfile.WAREHOUSE, LocalConfigurationProfile.BASIS, LocalConfigurationProfile.TENDER, LocalConfigurationProfile.SUPPLIER,
         LocalConfigurationProfile.SALES_ROUTE, LocalConfigurationProfile.CATALOG_CURSOR) + LocalPricingProfile.historyKinds
     override val claimNamespaces: Set<String> = setOf(LocalConfigurationProfile.SOURCE_CLAIM, LocalPricingProfile.VERSION_CLAIM)
+    /** Retained publication payloads are append-only; every later install uses a new key. */
+    override val insertOnceKinds: Set<String> = setOf(LocalConfigurationProfile.PUBLICATION)
     override fun normalize(input: StoredBytes): StoredBytes = LocalConfigurationCodec.encode(LocalConfigurationCodec.decode(input))
     override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean = when (profile) {
         LocalMasterRpcWorkflowProfile.SUPPLIERS ->
@@ -531,6 +533,11 @@ private class ConfigurationReadHandler(private val signatures: CompanyPublicatio
     override val key: ReadKey = LocalConfigurationProfile.QUERY
     override fun normalize(input: StoredBytes): StoredBytes =
         encodeValue(decodeValue(input, LocalConfigurationQueryV1.serializer()), LocalConfigurationQueryV1.serializer())
+    override fun supportsSettledCheckpointRetailCashierPreview(normalized: StoredBytes): Boolean =
+        when (decodeValue(normalized, LocalConfigurationQueryV1.serializer()).kind) {
+            LocalConfigurationProfile.SKU, LocalConfigurationProfile.TENDER -> true
+            else -> false
+        }
     override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean {
         val kind = when (profile) {
             LocalMasterRpcWorkflowProfile.LAN_BUSINESS -> {

@@ -11,6 +11,10 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 
+internal enum class RuntimeFinitePurchaseApprovalDecision {
+    QUALIFIED, ABSENT, DECLARATION_MISMATCH, LATE,
+}
+
 /** Installed at trusted application composition, never selected by a request or by history.
  * Implementations compare real retained business producers; they do not execute handlers,
  * restore an employee session, supply SQL, or construct a historical CommandReadView. */
@@ -76,6 +80,13 @@ public class RuntimeHistoricalActionApproval internal constructor(
     override fun toString(): String = "RuntimeHistoricalActionApproval([REDACTED])"
 }
 
+/** One installed complete streamed producer. Only normal execution on the native
+ * command's genuine reader, followed by its full historical join, can establish prior
+ * completion. It carries no current authority or reusable historical view. */
+public fun interface RuntimeHistoricalStreamedProducer {
+    public suspend fun requireComplete(command: RuntimeHistoricalCommand, original: RetainedStreamedCommand)
+}
+
 /** A core-created, active-scan-bound historical command. All observations come from the
  * complete native-selected before-cut, not today's mutable rows or retained source DTOs.
  * This inert object cannot authenticate, authorize, write, re-prepare, or mint an admission. */
@@ -129,10 +140,13 @@ public class RuntimeHistoricalCommand internal constructor(
         owner.requireActive(this)
         return null
     }
+    private var legacyReadJoined = false
     private var requirementChecked = false
     private var effectsChecked = false
     private var finalDeadlineChecked = false
     private var checkedDeadline: UtcInstant? = null
+    internal var unqualifiedFiniteApprovalAbsent: Boolean = false
+        private set
 
     public suspend fun aggregate(key: AggregateKey): StoredAggregate? {
         owner.requireActive(this)
@@ -183,10 +197,31 @@ public class RuntimeHistoricalCommand internal constructor(
     /** Complete native kind membership with one scoped row at a time. The row's payload
      * is released after consume; retain bounded decoded business facts, not this row or
      * its payload. An exception abandons the whole census, never certifies a prefix. */
-    public suspend fun forEachAggregate(kind: String, consume: suspend (StoredAggregate) -> Unit) {
+    public suspend fun forEachAggregate(kind: String, consume: suspend (StoredAggregate) -> Unit): Unit =
+        forEachAggregate(kind, requireSource = false, consume)
+
+    /** The same BEFORE membership, with each selected row matched to its joined writer
+     * before use. The row and its payload stay scoped to the callback. */
+    public suspend fun forEachSourcedAggregate(kind: String, consume: suspend (StoredAggregate) -> Unit): Unit =
+        forEachAggregate(kind, requireSource = true, consume)
+
+    /** Enumerates the complete selected EVENT membership when the native
+     * lineage supplied an index. False leaves the full census to the caller. */
+    public suspend fun forEachIndexedReceiptEvent(saleId: DomainId, consume: suspend (StoredAggregate) -> Unit): Boolean {
+        owner.requireActive(this)
+        val supplied = owner.forEachIndexedReceiptEventBefore(capture, saleId) { row ->
+            owner.requireActive(this)
+            consume(row)
+            owner.requireActive(this)
+        }
+        owner.requireActive(this)
+        return supplied
+    }
+
+    private suspend fun forEachAggregate(kind: String, requireSource: Boolean, consume: suspend (StoredAggregate) -> Unit) {
         owner.requireActive(this)
         requireProtocolName(kind)
-        owner.forEachAggregateBefore(capture, kind) { row ->
+        owner.forEachAggregateBefore(capture, kind, requireSource) { row ->
             owner.requireActive(this)
             consume(row)
             owner.requireActive(this)
@@ -200,7 +235,8 @@ public class RuntimeHistoricalCommand internal constructor(
     public suspend fun forEachRetailStockBefore(query: StockQueryV2,
         consume: suspend (StockIndexRecordV2, RuntimeHistoricalAggregateSource) -> Unit) {
         owner.requireActive(this)
-        check(query is StockQueryV2.Positions || query is StockQueryV2.PositionMembers || query is StockQueryV2.ReservationMembers)
+        check(query is StockQueryV2.Positions || query is StockQueryV2.PositionMembers ||
+            query is StockQueryV2.ReservingPositionMembers || query is StockQueryV2.ReservationMembers)
         owner.forEachRetailStockBefore(capture, query) { index, source ->
             owner.requireActive(this)
             consume(index, source)
@@ -286,13 +322,12 @@ public class RuntimeHistoricalCommand internal constructor(
         checkedDeadline = expected; finalDeadlineChecked = true
     }
 
-    /** Missing evidence in the complete native snapshot leaves an older finite original
-     * unsupported. A present decision must pass the same exact native comparison; malformed
-     * or mismatched evidence still throws. False checks nothing and cannot qualify effects. */
-    public suspend fun tryRequireFinalDeadlineDecision(expected: UtcInstant): Boolean {
+    /** Check this exact finite purchase approval. An unavailable qualified
+     * witness leaves the original unjoined; malformed native evidence still refuses. */
+    public suspend fun tryRequireFinitePurchaseApprovalDeadline(expected: UtcInstant): Boolean {
         owner.requireActive(this)
         historyShapeV2(!finalDeadlineChecked)
-        if (!owner.hasRetainedFinalDeadlineDecision(capture)) return false
+        if (owner.finitePurchaseApprovalDecision(capture, expected) != RuntimeFinitePurchaseApprovalDecision.QUALIFIED) return false
         requireFinalDeadlineDecision(expected)
         return true
     }
@@ -305,9 +340,19 @@ public class RuntimeHistoricalCommand internal constructor(
         historyShapeV2(capture.configurationRejection == null && capture.employeeConfigurationRejection == null &&
             capture.returnCaseQualificationRejection == null && capture.employeeReturnCaseQualificationRejection == null &&
             capture.returnStockDispositionRejection == null && capture.employeeReturnStockDispositionRejection == null)
+        return joinLegacyReadEvidence()
+    }
+
+    internal suspend fun joinLegacyReadEvidence(): StockReadObservations? {
+        owner.requireActive(this)
         val retained = (original as? RetainedOriginalV2.Legacy)?.evidence ?: unavailable()
         val observed = StockReadEvidenceV1.read(retained) ?: return null
-        owner.requireLegacyReadEvidence(capture, observed)
+        if (!legacyReadJoined) {
+            // Only this active native command can reuse its completed BEFORE
+            // check. Always decode the immutable original for each caller.
+            owner.requireLegacyReadEvidence(capture, observed)
+            legacyReadJoined = true
+        }
         owner.requireActive(this)
         return observed
     }
@@ -316,6 +361,43 @@ public class RuntimeHistoricalCommand internal constructor(
      * and the original native affected resources. No hash/count-only effects certificate. */
     public suspend fun requireLegacyEffects(expected: ProposedOutcome.Apply, resources: Set<RecoveryResourceKey>) {
         owner.requireActive(this)
+        val retained = requireLegacyEffectShape(expected, resources)
+        if (!finalDeadlineChecked) requireFinalDeadlineDecision(expected.mustCommitBefore)
+        historyShapeV2(checkedDeadline == expected.mustCommitBefore)
+        requireEffects(retained, expected)
+        effectsChecked = true
+    }
+
+    /** Observe a finite approval with no qualified deadline witness after
+     * matching its other original dependencies and all effects. The original
+     * stays unjoined and can never supply an admission or sign-in fact. */
+    public suspend fun inspectUnqualifiedFinitePurchaseApproval(expected: ProposedOutcome.Apply,
+        resources: Set<RecoveryResourceKey>) {
+        owner.requireActive(this)
+        historyShapeV2(requirementChecked && !finalDeadlineChecked)
+        val deadline = expected.mustCommitBefore ?: unavailable()
+        val decision = owner.finitePurchaseApprovalDecision(capture, deadline)
+        val observation = when (decision) {
+            RuntimeFinitePurchaseApprovalDecision.ABSENT ->
+                RuntimeHistoryDiagnosticStage.FINITE_PURCHASE_APPROVAL_INTACT_DECISION_ABSENT
+            RuntimeFinitePurchaseApprovalDecision.DECLARATION_MISMATCH ->
+                RuntimeHistoryDiagnosticStage.FINITE_PURCHASE_APPROVAL_INTACT_DEADLINE_MISMATCH
+            RuntimeFinitePurchaseApprovalDecision.LATE ->
+                RuntimeHistoryDiagnosticStage.FINITE_PURCHASE_APPROVAL_INTACT_DECISION_LATE
+            RuntimeFinitePurchaseApprovalDecision.QUALIFIED -> unavailable()
+        }
+        requireEffects(requireLegacyEffectShape(expected, resources), expected)
+        owner.requireActive(this)
+        reportRuntimeHistoryStage(observation)
+        // A conflicting retained witness still follows the original native
+        // refusal path after the exact otherwise-intact command has been checked.
+        if (decision != RuntimeFinitePurchaseApprovalDecision.ABSENT)
+            owner.requireFinalDeadlineDecision(capture, deadline)
+        else unqualifiedFiniteApprovalAbsent = true
+    }
+
+    private fun requireLegacyEffectShape(expected: ProposedOutcome.Apply,
+        resources: Set<RecoveryResourceKey>): RetainedCommandEvidence {
         historyShapeV2(!effectsChecked && capture.nativeOriginal == null && capture.foodPaymentRejection == null &&
             capture.employeeFoodPaymentRejection == null &&
             capture.configurationRejection == null && capture.employeeConfigurationRejection == null &&
@@ -326,10 +408,7 @@ public class RuntimeHistoricalCommand internal constructor(
         historyShapeV2(retained.committed && retained.nativeOriginalProvenance == null && retained.result == expected.result &&
             retained.aggregateWrites.size == expected.changes.size && retained.claimChanges.size == expected.claims.size &&
             retained.jobs.size == expected.jobs.size && capture.resources == resources)
-        if (!finalDeadlineChecked) requireFinalDeadlineDecision(expected.mustCommitBefore)
-        historyShapeV2(checkedDeadline == expected.mustCommitBefore)
-        requireEffects(retained, expected)
-        effectsChecked = true
+        return retained
     }
 
     /** Original terminal business refusal AFTER genuine inline approval preparation. The
@@ -381,9 +460,18 @@ public class RuntimeHistoricalCommand internal constructor(
      * original operation/result/journal/audit/upload/branch mutations. No domain effects,
      * approval, unavailable-trust certificate or supervisor authority enter this path. */
     public suspend fun requirePurchasingPolicyRejection(expected: ProposedOutcome.Reject,
-        resources: Set<RecoveryResourceKey>) {
+        resources: Set<RecoveryResourceKey>): Unit =
+        requirePurchasingRejection(RuntimeHistoricalPurchasingPolicyRejectionProfile.ACTIVATION, expected, resources)
+
+    /** Exact finite purchase-approval validity refusal after replaying the original BEFORE predicates. */
+    public suspend fun requirePurchaseOrderValidityRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit =
+        requirePurchasingRejection(RuntimeHistoricalPurchasingPolicyRejectionProfile.ORDER_VALIDITY, expected, resources)
+
+    private suspend fun requirePurchasingRejection(profile: RuntimeHistoricalPurchasingPolicyRejectionProfile,
+        expected: ProposedOutcome.Reject, resources: Set<RecoveryResourceKey>) {
         owner.requireActive(this)
-        val profile = capture.purchasingPolicyRejection ?: unavailable()
+        historyShapeV2(capture.purchasingPolicyRejection == profile)
         val retained = (original as? RetainedOriginalV2.Legacy)?.evidence ?: unavailable()
         historyShapeV2(!effectsChecked && capture.nativeOriginal == null && capture.supervisorReview == null &&
             capture.configurationRejection == null && capture.employeeConfigurationRejection == null &&
@@ -657,6 +745,97 @@ public class RuntimeHistoricalCommand internal constructor(
         resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
             RuntimeHistoricalConfigurationRejectionProfile.CASH_CLOSING)
 
+    /** Exact safe-float refusal only. The installed program derives the canonical first
+     * refusal and resources from genuine BEFORE originals. Original authority and all five
+     * nonbusiness mutations still close through the existing registered proof machinery. */
+    public suspend fun requireSafeFloatRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalSafeFloatRejectionProfile)
+
+    /** Exact cash close-note refusal only. The installed producer proves the canonical first
+     * refusal from genuine native BEFORE originals without introducing any session or note write. */
+    public suspend fun requireCashCloseNoteRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalCashCloseNoteRejectionProfile)
+
+    /** Exact deposit refusal after whole original signed terms/native BEFORE proof.
+     * The original authority and all five nonbusiness effects remain core-owned. */
+    public suspend fun requireDepositRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalDepositRejectionProfile)
+
+    /** Exact voluntary-tip refusal after whole original paid-sale/session BEFORE proof. */
+    public suspend fun requireTipRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalTipRejectionProfile)
+
+    /** Exact exchange refusal after canonical first-cause/whole native BEFORE proof;
+     * no positive observations/effects or original authority are reconstructed. */
+    public suspend fun requireExchangeRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalExchangeRejectionProfile)
+
+    /** Exact fiscal-document refusal after canonical first-cause/whole native BEFORE proof. */
+    public suspend fun requireFiscalDocumentRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalFiscalDocumentRejectionProfile)
+
+    /** Exact destination-queue refusal after canonical first-cause/whole native BEFORE proof. */
+    public suspend fun requireDestinationQueueRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalDestinationQueueRejectionProfile)
+
+    /** Exact document-reprint refusal after canonical first-cause/whole native BEFORE proof;
+     * no sale, refund, cash, or stock state can be touched. */
+    public suspend fun requireDocumentReprintRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalDocumentReprintRejectionProfile)
+
+    /** Exact fulfillment/COD refusal after canonical first-cause/whole native BEFORE proof. */
+    public suspend fun requireFulfillmentRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalFulfillmentRejectionProfile)
+
+    /** Exact supplied-unpaid incident refusal after canonical first-cause/whole native BEFORE proof. */
+    public suspend fun requireSuppliedUnpaidRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalSuppliedUnpaidRejectionProfile)
+
+    /** Exact operational-alert refusal after canonical first-cause/whole native BEFORE proof;
+     * no money, stock, or obligation is touched. */
+    public suspend fun requireOperationalAlertRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalOperationalAlertRejectionProfile)
+    /** Exact kitchen routing ACK / waste remake refusal after whole native BEFORE proof. */
+    public suspend fun requireKitchenRoutingRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalKitchenRoutingRejectionProfile)
+
+    /** Exact floor occupancy / seat / split-merge refusal after whole native BEFORE proof. */
+    public suspend fun requireFloorTableOpsRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalFloorTableOpsRejectionProfile)
+
+    /** Exact finished-production batch refusal after canonical first-cause/whole native BEFORE proof. */
+    public suspend fun requireProductionBatchRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalProductionBatchRejectionProfile)
+
+    /** Exact configurable-kit/recipe-graph refusal after canonical first-cause/whole native BEFORE proof. */
+    public suspend fun requireConfigurableKitRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalConfigurableKitRejectionProfile)
+
+    /** Exact peripheral output job / route / drawer hardware refusal after whole native BEFORE proof. */
+    public suspend fun requirePeripheralOutputRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalPeripheralOutputRejectionProfile)
+
+    /** Exact authority handover / fencing / old-device return refusal after whole native BEFORE proof. */
+    public suspend fun requireAuthorityHandoverRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalAuthorityHandoverRejectionProfile)
+
     /** CLOSED typed table-assignment refusal only. The installed producer compares the
      * complete original owner-bound requirement and derives the exact refusal/result and
      * resources from genuine BEFORE order, binding and destination originals. Core retains
@@ -699,7 +878,7 @@ public class RuntimeHistoricalCommand internal constructor(
     }
 
     private suspend fun requireConfigurationProfileRejection(expected: ProposedOutcome.Reject,
-        resources: Set<RecoveryResourceKey>, expectedProfile: RuntimeHistoricalConfigurationRejectionProfile) {
+        resources: Set<RecoveryResourceKey>, expectedProfile: RuntimeHistoricalConfigurationRejectionSelector) {
         owner.requireActive(this)
         val profile = capture.configurationRejection ?: unavailable()
         val retained = (original as? RetainedOriginalV2.Legacy)?.evidence ?: unavailable()
@@ -966,16 +1145,20 @@ public class RuntimeHistoricalCommand internal constructor(
     /** Runs the installed repository's ACTUAL complete producer traversal on the genuine
      * native-history reader. Core independently closes every literal source, complete range,
      * estate, native mutation and resource before a successful callback can be counted. */
-    public suspend fun requireStreamedProducer(completeProducer: suspend (RetainedStreamedCommand) -> Unit) {
+    public suspend fun requireStreamedProducer(completeProducer: suspend (RetainedStreamedCommand) -> Unit): Unit =
+        requireStreamedProducer(RuntimeHistoricalStreamedProducer { _, original -> completeProducer(original) })
+
+    public suspend fun requireStreamedProducer(verifier: RuntimeHistoricalStreamedProducer) {
         owner.requireActive(this)
         historyShapeV2(!effectsChecked && capture.configurationRejection == null && capture.employeeConfigurationRejection == null &&
             capture.returnCaseQualificationRejection == null && capture.employeeReturnCaseQualificationRejection == null &&
             capture.returnStockDispositionRejection == null && capture.employeeReturnStockDispositionRejection == null)
         val retained = (original as? RetainedOriginalV2.Streamed)?.evidence ?: unavailable()
         owner.requireStreamedSourcesAndResources(capture, retained)
-        completeProducer(retained)
+        verifier.requireComplete(this, retained)
         owner.requireActive(this)
         if (!finalDeadlineChecked) requireFinalDeadlineDecision(null)
+        capture.completedStreamedProducer = verifier
         effectsChecked = true
     }
 

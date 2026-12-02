@@ -168,6 +168,11 @@ internal class DesktopProvisionerKeysV2(
         return sign(SelfOwnedNativeKeyRoleV1.ROOT, message)
     }
 
+    override fun signInterBranchRouteAuthorization(message: ByteArray): ByteArray {
+        requireInterBranchRouteSigningMessage(message)
+        return sign(SelfOwnedNativeKeyRoleV1.ROOT, message)
+    }
+
     override fun signInstallationApproval(frame: LocalInstallationApprovalFrameV2): ByteArray {
         val intent = company().key(LocalCompanyHeadKeyRoleV1.INSTALLATION)
         if (frame.kind != LocalInstallationApprovalKindV2.HUMAN || frame.signerKeyId != intent.keyId) uncertain()

@@ -29,8 +29,15 @@ internal suspend fun purchasingWorkflow(access: GatewayAccess, query: LocalWorkf
         return LocalWorkflowPage(LocalWorkflow.PURCHASING, emptyList(), emptyList(),
             text("Payables require an explicit cost read. Enable costs with current permission; no balance has been read or inferred as zero.",
                 "تتطلب المستحقات قراءة تكلفة صريحة. فعّل التكلفة بصلاحية سارية؛ لم يُقرأ رصيد ولم يُفترض أنه صفر."))
-    val kind = purchasingRecordKind(section)
     val reference = query.reference
+    if (section == LocalPurchasingSectionV1.PAYABLE && access.installed.has(LocalPayablesDirectoryV2.READ)) {
+        if (reference == null && query.cursor?.startsWith("purchasing-PAYABLE:") != true)
+            return payablesDirectory(access, query)
+        if (reference?.kind == LocalRecordKind.OPENING_SUPPLIER_OBLIGATION)
+            return openingSupplierObligationWorkflow(access, query.copy(
+                purchasing = controls.copy(section = LocalPurchasingSection.OPENING_OBLIGATIONS)))
+    }
+    val kind = purchasingRecordKind(section)
     if (reference != null && (reference.kind != kind || reference.parentId != null || query.cursor != null)) invalid()
     val after = parseCursor(query.cursor, "purchasing-${section.name}")
     val requested = LocalPurchasingQueryV1(section, reference?.id, after, includeCosts = controls.includeCosts)
@@ -86,6 +93,49 @@ internal suspend fun purchasingWorkflow(access: GatewayAccess, query: LocalWorkf
             (editorProblem?.let { " حُفظ عرض المستند، لكن محرره الاختياري غير متاح: ${it.name}." } ?: ""))
     return LocalWorkflowPage(LocalWorkflow.PURCHASING, records, forms, notice,
         cursor("purchasing-${section.name}", cut.page.nextAfter))
+}
+
+private suspend fun payablesDirectory(access: GatewayAccess, query: LocalWorkflowQuery): LocalWorkflowPage {
+    val requested = LocalPayablesQueryV2(parsePayablesCursor(query.cursor))
+    suspend fun load(input: LocalPayablesQueryV2): LocalPayablesPageV2 {
+        val reply = access.read(LocalPayablesDirectoryV2.read(input))
+        return LocalPayablesDirectoryV2.decodePage(reply.payload).also { if (it.query != input) unavailable() }
+    }
+    val initial = load(requested)
+    val page = if (initial.availability == LocalPurchasingReadAvailabilityV1.HYDRATION_CAPACITY_UNAVAILABLE)
+        load(requested.copy(limit = 1)) else initial
+    requirePurchasingAvailable(page.availability)
+    val invoices = page.invoices.filter { value ->
+        query.search.isBlank() || query.search == value.id.value || query.search == value.supplierId.value ||
+            value.reference?.contains(query.search, ignoreCase = true) == true
+    }.map { purchasingDocument(it, LocalRecordKind.SUPPLIER_PAYABLE) }
+    val openings = page.openingObligations.filter { value ->
+        query.search.isBlank() || query.search == value.id.value || query.search == value.supplierId.value ||
+            value.sourceReference.contains(query.search, ignoreCase = true)
+    }.map { value ->
+        LocalRecord(LocalRecordReference(LocalRecordKind.OPENING_SUPPLIER_OBLIGATION, value.id),
+            names(value.supplierNames, value.supplierId),
+            text("Opening supplier obligation", "التزام المورد الافتتاحي"), listOf(
+                recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
+                recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(value.openingDate.canonicalString())),
+                recordValue(fieldLabel(LocalField.EXTERNAL_REFERENCE), literal(value.sourceReference)),
+            ))
+    }
+    val next = page.next?.let { "purchasing-payables-v2:${it.invoiceAfter?.value ?: "-"}:${it.openingAfter?.value ?: "-"}" }
+    return LocalWorkflowPage(LocalWorkflow.PURCHASING, invoices + openings, emptyList(), text(
+        "Recognized invoice balances and opening supplier obligations. Select a document to view its source.",
+        "أرصدة الفواتير المعترف بها والتزامات الموردين الافتتاحية. اختر مستندًا لعرض مصدره."), next)
+}
+
+private fun parsePayablesCursor(value: String?): LocalPayablesCursorV2? {
+    val parts = value?.split(':', limit = 3) ?: return null
+    if (parts.size != 3 || parts[0] != "purchasing-payables-v2") invalid()
+    fun after(value: String): DomainId? = if (value == "-") null else try { DomainId(value) }
+        catch (_: IllegalArgumentException) { invalid() }
+    val invoiceAfter = after(parts[1])
+    val openingAfter = after(parts[2])
+    if (invoiceAfter == null && openingAfter == null) invalid()
+    return LocalPayablesCursorV2(invoiceAfter, openingAfter)
 }
 
 internal data class PurchasingCut(val page: LocalPurchasingPageV1, val reply: ReadReply.Data)

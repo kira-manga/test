@@ -46,11 +46,12 @@ internal class RoomSelfOwnedMasterComposition(
             employeePolicyActivations = it
         }
     }
-    internal fun originalDeviceAdmissions(native: LocalCompanyDevicePairings): RoomSelfOwnedDeviceAdmissions {
+    internal fun originalDeviceAdmissions(pairings: RoomSelfOwnedDevicePairings): RoomSelfOwnedDeviceAdmissions {
+        val native = pairings.native
         check(owner.operational && localPeer.isCurrent() && native.belongsTo(owner.originalCustody))
         val endpoint = checkNotNull(operationalEndpoint)
-        deviceAdmissions?.let { check(it.native === native); return it }
-        return sameSecurity.originalDeviceAdmissions(owner, native, endpoint).also {
+        deviceAdmissions?.let { check(it.native === native && it.pairings === pairings); return it }
+        return sameSecurity.originalDeviceAdmissions(owner, native, endpoint, pairings).also {
             endpoint.bindOriginalDeviceAdmissions(it)
             deviceAdmissions = it
         }
@@ -75,13 +76,19 @@ internal class RoomSelfOwnedMasterComposition(
     internal fun openOperational(handlers: List<MasterCommandHandler>,reads: List<MasterReadHandler>,clock: MasterClock,
         retirement: LocalMasterRetirement,watchdog: CoroutineDispatcher,dispatcher: CoroutineDispatcher,
         physical: PhysicalRecordingExecutionGate,imports: List<NativeOriginalImportInterpreter>,
-        stockProjection: StockCanonicalProjectionV2?,historyProducer: RuntimeHistoryBusinessProducer?): LocalMasterEndpoint {
+        stockProjection: StockCanonicalProjectionV2?,historyProducer: RuntimeHistoryBusinessProducer?,
+        retailReturnIssueHistory: RetailReturnIssueHistoryProfile = RetailReturnIssueHistoryProfile.FULL_HISTORY,
+        nativeDeadlineArchive: RuntimeNativeDeadlineArchiveProfileV1? = null,
+        retailReturnEntitlementWitness: RetailReturnEntitlementWitnessProfile = RetailReturnEntitlementWitnessProfile.NONE,
+        retailReturnEntitlementReplay: RetailReturnEntitlementReplayProfile = RetailReturnEntitlementReplayProfile.FULL_WALK): LocalMasterEndpoint {
         check(owner.operational && kernel==null && operationalEndpoint==null && localPeer.isCurrent())
+        nativeDeadlineArchive?.let(owner::bindNativeDeadlineArchive)
         val store=AtomicMasterStore(owner.database,owner.originalScope,owner.originalAuthority,handlers,
             sameSecurity.authorization,owner.verifier,clock,readHandlers=reads,approvalSource=sameSecurity.transactionApprovals,
             physicalRecordingGate=physical,physicalInstructionRegistry=sameSecurity.physicalInstructionRegistry,
             runtimeHistoryOwner=owner,nativeOriginalImports=imports,stockProjection=stockProjection,
-            historyProducer=historyProducer)
+            historyProducer=historyProducer,retailReturnIssueHistory=retailReturnIssueHistory,
+            retailReturnEntitlementWitness=retailReturnEntitlementWitness,retailReturnEntitlementReplay=retailReturnEntitlementReplay)
         kernel=store
         val approvals=sameSecurity.createApprovalService(store.approvalCommandPreparation())
         return LocalMasterEndpoint(store,sameSecurity.principalFactory,sameSecurity.authentication,sameSecurity.credentials,approvals,

@@ -4,6 +4,7 @@ import com.ukkera.pos.database.RetainedOriginalV2
 import com.ukkera.pos.database.RuntimeHistoricalCommand
 import com.ukkera.pos.database.BusinessOriginalProgram
 import com.ukkera.pos.database.NativeBusinessOriginalProgram
+import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.types.DomainId
@@ -121,14 +122,17 @@ internal class LocalRetailCustomerReceiptHistorySources(private val command: Bus
     /** Complete actual EVENT kind census also refuses a row surviving without membership. */
     private suspend fun eventMembership(saleId: DomainId): Set<OperationId> {
         val operations = mutableSetOf<OperationId>()
-        command.forEachAggregate(LocalRetailCustomerReceiptProfileV1.EVENT) { row ->
+        fun observe(row: StoredAggregate, indexed: Boolean) {
             val event = retailCustomerReceiptEventMembershipValue(row.key, row.revision, row.schema,
                 row.payload, row.digest, command.scope)
+            check(!indexed || event.after.source.saleId == saleId)
             if (event.after.source.saleId == saleId) {
                 check(operations.size < LocalRetailCustomerReceiptProfileV1.MAX_EVENTS)
                 check(operations.add(event.operationId))
             }
         }
+        if (!command.forEachIndexedReceiptEvent(saleId) { observe(it, indexed = true) })
+            command.forEachAggregate(LocalRetailCustomerReceiptProfileV1.EVENT) { observe(it, indexed = false) }
         return operations
     }
 

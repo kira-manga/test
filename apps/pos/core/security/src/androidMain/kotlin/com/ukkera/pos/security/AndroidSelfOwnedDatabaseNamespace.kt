@@ -260,6 +260,30 @@ internal class AndroidSelfOwnedDatabaseNamespace(
         }
     }
 
+    override fun hasInactiveRollbackJournalAfterRead(pin: OriginalDatabasePin): Boolean {
+        known(pin.use == OriginalDatabaseUse.ROLLBACK_PAGER)
+        assertOriginalDatabasePin(pin)
+        known(lstatOrNull(File(databaseDirectory, "master.db-wal")) == null &&
+            lstatOrNull(File(databaseDirectory, "master.db-shm")) == null)
+        val path = File(databaseDirectory, "master.db-journal")
+        val observed = lstatOrNull(path)?.let(::stamp) ?: return false
+        requireFile(observed, Int.MAX_VALUE, allowEmpty = true)
+        if (observed.size == 0L) return false
+        val descriptor = openDescriptor(path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW, 0)
+        val headerMagic = ByteArray(8)
+        try {
+            known(observed.sameFile(stamp(Os.fstat(descriptor.fd))) &&
+                Os.pread(descriptor.fd, headerMagic, 0, headerMagic.size, 0L) == headerMagic.size &&
+                headerMagic.all { it == 0.toByte() } &&
+                observed.sameFile(stamp(Os.fstat(descriptor.fd))) && observed.sameFile(stamp(Os.lstat(path.path))))
+        } finally {
+            headerMagic.fill(0)
+            closeTransient(descriptor)
+        }
+        assertOriginalDatabasePin(pin)
+        return true
+    }
+
     override fun closeOriginalDatabasePin(pin: OriginalDatabasePin) {
         val retained = originalDatabasePins[pin] ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         closeTransient(retained.first) // Unknown close retains the pin and requests process exclusion.

@@ -52,6 +52,7 @@ public class LocalStockRepository(
     private val relationalAuthority: LocalStockRelationalAuthorityReader? = null,
     /** Null holds any present v2 custody; it is never an accepting original-evidence default. */
     internal val documentaryCodecV2: LocalUnpricedArrivalDocumentaryCodecV2? = null,
+    private val interBranchAuthority: LocalStockInterBranchAuthority? = null,
 ) {
     private val otherProducers: Map<CommandKey, LocalStockCompositeVerifier>
     private val relational = LocalStockRelationalRepository(this, relationalCompositeVerifiers)
@@ -59,6 +60,9 @@ public class LocalStockRepository(
     /** Trusted installation discovery only; this does not qualify an original, activate stock,
      * or authorize a request. Actual reads and writes still require their complete producer. */
     public fun hasRelationalProducer(command: CommandKey): Boolean = relational.hasProducer(command)
+
+    internal fun interBranchAuthority(): LocalStockInterBranchAuthority =
+        interBranchAuthority ?: unavailableProducer()
 
     internal fun receivingAuthority(actual: LocalStockAuthorityReader? = null): LocalStockRelationalAuthorityReader {
         val installed = relationalAuthority ?: unavailableProducer()
@@ -99,23 +103,53 @@ public class LocalStockRepository(
      * still reopened and compared. This exposes no current-stock reader, activation bypass,
      * accepting predicate, writer or authority. An escaped scope refuses after return. */
     public suspend fun <T> withRelationalOriginalRead(view: CommandReadView,
+        consume: suspend (LocalStockOriginalRead) -> T): T =
+        withRelationalOriginalReadOnDemand(view) { originals ->
+            originals.requireLoan()
+            consume(originals)
+        }
+
+    /** Qualify a compound original-only read under one protected loan. Every root
+     * and selected write is still checked in its original context, including dependency
+     * callbacks. Before returning, fully traverse each replayed original once to check
+     * the stored fragments, order and EOF. A cancelled or failed batch returns no result. */
+    public suspend fun <T> withRelationalOriginalReadBatch(view: CommandReadView,
+        onDemand: Boolean = false, consume: suspend (LocalStockOriginalRead) -> T): T {
+        val originals = LocalStockOriginalRead(this, view, relational, batchRevalidation = true)
+        try {
+            if (!onDemand) originals.requireLoan()
+            val result = consume(originals)
+            originals.completeBatch()
+            return result
+        } finally { originals.close() }
+    }
+
+    /** Use when a caller may select a legacy source. The first actual normalized
+     * producer check acquires the same protected reader for the rest of this callback. */
+    public suspend fun <T> withRelationalOriginalReadOnDemand(view: CommandReadView,
         consume: suspend (LocalStockOriginalRead) -> T): T {
-        val read = relational.open(view, active = false)
-        val originals = LocalStockOriginalRead(this, read)
-        try { return read.withCompletedProducerProof { consume(originals) } }
+        val originals = LocalStockOriginalRead(this, view, relational)
+        try { return consume(originals) }
         finally { originals.close() }
     }
 
     /** Core-native startup capability only, never a fabricated historical current view.
      * Runs the SAME installed full iterative producer/resource traversal as current reads. */
     public suspend fun requireHistoricalRelationalProducer(command: com.ukkera.pos.database.RuntimeHistoricalCommand) {
-        command.requireStreamedProducer { original ->
-            val inspected = relational.requireComplete(original)
-            if (command.command == LocalStockRelationalProfileV2.COMMAND)
-                requireStockAdministrationHistoryDeadline(command, inspected, this)
-            else if (command.command == LocalStockRelationalProfileV2.RETURN_COMMAND)
-                requireHistoricalRetailReturnStockDeadline(command, inspected)
-            else requireHistoricalCommerceStockDeadline(command, inspected)
+        command.requireStreamedProducer(historicalStreamedProducer)
+    }
+
+    private val historicalStreamedProducer = object : com.ukkera.pos.database.RuntimeHistoricalStreamedProducer {
+        override suspend fun requireComplete(command: com.ukkera.pos.database.RuntimeHistoricalCommand,
+            original: com.ukkera.pos.database.RetainedStreamedCommand) {
+            relational.requireCompleteWithHistoricalDeadline(original, this) { inspected ->
+                when (command.command) {
+                    LocalStockRelationalProfileV2.COMMAND ->
+                        requireStockAdministrationHistoryDeadline(command, inspected, this@LocalStockRepository)
+                    LocalStockRelationalProfileV2.RETURN_COMMAND -> requireHistoricalRetailReturnStockDeadline(command, inspected)
+                    else -> requireHistoricalCommerceStockDeadline(command, inspected)
+                }
+            }
         }
     }
 

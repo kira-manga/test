@@ -30,7 +30,8 @@ public class LocalFreshDevicePairingIntents(
         public val responseActionId: DomainId?, public val challengeDigest: String?, public val possessionDigest: String?)
     public data class MasterIdentity(public val context: LocalDeviceAdmissionIntents.Context, public val requestId: DomainId,
         public val acquisitionId: DomainId, public val originalPreparationId: DomainId,
-        public val deviceId: DomainId, public val keyId: DomainId, public val sdkDigest: String)
+        public val deviceId: DomainId, public val keyId: DomainId, public val sdkDigest: String,
+        public val readmission: com.ukkera.pos.app.setup.LocalSetupDeviceReadmissionSelection? = null)
     public data class MasterRecord(public val identity: MasterIdentity, public val preparationAttempted: Boolean,
         public val actionId: DomainId?, public val challengeDigest: String?,
         public val proofAttempted: Boolean, public val possessionDigest: String?,
@@ -136,19 +137,23 @@ public class LocalFreshDevicePairingIntents(
         val files = files(masterStorage, MASTER_KINDS)
         val records = files.groupBy { it.first }.map { (id, entries) ->
             require(entries.any { it.second == "intent" })
-            val base = read(masterStorage, id, "intent")
-            require(base.size == 13 && base[1] == "intent" && base[7] == id.value)
+            val base = read(masterStorage, id, "intent", master = true)
+            require((base.size == 13 && base[0] == FORMAT || base.size == 15 && base[0] == READMISSION_FORMAT) &&
+                base[1] == "intent" && base[7] == id.value)
+            val readmission = if (base[0] == READMISSION_FORMAT)
+                com.ukkera.pos.app.setup.LocalSetupDeviceReadmissionSelection(DomainId(base[14]),
+                    com.ukkera.pos.security.LocalDeviceReadmissionModeV1.valueOf(base[13])) else null
             val actualContext = LocalDeviceAdmissionIntents.Context(DomainId(base[2]),
                 BranchScope(DomainId(base[3]), DomainId(base[4]), DomainId(base[5])), DomainId(base[6]))
             require(actualContext == context)
             val identity = MasterIdentity(actualContext, id, DomainId(base[8]), DomainId(base[9]),
-                DomainId(base[10]), DomainId(base[11]), digest(base[12]))
+                DomainId(base[10]), DomainId(base[11]), digest(base[12]), readmission)
             validateMaster(identity)
             var action: DomainId? = null; var challenge: String? = null; var possession: String? = null
             var retirement: String? = null
             val kinds = entries.map { it.second }.toSet()
             for ((_, kind) in entries) {
-                val actual = read(masterStorage, id, kind); val expected = masterFields(identity, kind)
+                val actual = read(masterStorage, id, kind, master = true); val expected = masterFields(identity, kind)
                 require(actual.take(expected.size) == expected)
                 val extra = actual.drop(expected.size)
                 when (kind) {
@@ -173,12 +178,13 @@ public class LocalFreshDevicePairingIntents(
     public fun master(context: LocalDeviceAdmissionIntents.Context, requestId: DomainId): MasterRecord =
         masters(context).single { it.identity.requestId == requestId }
     public fun beginMaster(context: LocalDeviceAdmissionIntents.Context, requestId: DomainId,
-        identity: LocalDevicePairingSdkIdentityV2): MasterRecord = withSetupLock(monitor) {
+        identity: LocalDevicePairingSdkIdentityV2,
+        readmission: com.ukkera.pos.app.setup.LocalSetupDeviceReadmissionSelection? = null): MasterRecord = withSetupLock(monitor) {
         val records = masters(context)
         require(records.size < MAXIMUM_MASTER_RECORDS && records.none { it.identity.requestId == requestId || it.actionId == null } &&
             identity.target.admission.scope == context.scope && identity.target.admission.deviceId != context.cohostDeviceId)
         val original = MasterIdentity(context, requestId, identity.originalAcquisitionId, identity.originalPreparationId,
-            identity.target.admission.deviceId, identity.target.keyId, identity.descriptorDigest.value)
+            identity.target.admission.deviceId, identity.target.keyId, identity.descriptorDigest.value, readmission)
         validateMaster(original)
         write(masterStorage, requestId, "intent", masterFields(original, "intent"), false)
         master(context, requestId)
@@ -196,6 +202,9 @@ public class LocalFreshDevicePairingIntents(
             sdk.descriptorDigest.value == before.identity.sdkDigest && sdk.originalAcquisitionId == before.identity.acquisitionId &&
             sdk.originalPreparationId == before.identity.originalPreparationId && sdk.target.admission.deviceId == before.identity.deviceId &&
             sdk.target.keyId == before.identity.keyId)
+        val requested = action.requested.readmission
+        require(before.identity.readmission?.let { requested != null && it.mode == requested.mode &&
+            it.retiredDeviceId == requested.retiredAdmission.deviceId } ?: (requested == null))
         masterWrite(before, "action", listOf(action.originalActionId.value, action.challenge.challengeDigest.value), true)
     }
     public fun markMasterProof(context: LocalDeviceAdmissionIntents.Context, requestId: DomainId,
@@ -324,10 +333,12 @@ public class LocalFreshDevicePairingIntents(
     private fun targetFields(identity: TargetIdentity, kind: String): List<String> = listOf(FORMAT, kind,
         identity.intentId.value, identity.scope.organizationId.value, identity.scope.companyId.value, identity.scope.branchId.value,
         identity.appId, identity.deviceName, identity.capabilities.size.toString()) + identity.capabilities.sorted()
-    private fun masterFields(identity: MasterIdentity, kind: String): List<String> = listOf(FORMAT, kind,
+    private fun masterFields(identity: MasterIdentity, kind: String): List<String> = listOf(
+        if (identity.readmission == null) FORMAT else READMISSION_FORMAT, kind,
         identity.context.installationId.value, identity.context.scope.organizationId.value, identity.context.scope.companyId.value,
         identity.context.scope.branchId.value, identity.context.cohostDeviceId.value, identity.requestId.value,
-        identity.acquisitionId.value, identity.originalPreparationId.value, identity.deviceId.value, identity.keyId.value, identity.sdkDigest)
+        identity.acquisitionId.value, identity.originalPreparationId.value, identity.deviceId.value, identity.keyId.value, identity.sdkDigest) +
+        (identity.readmission?.let { listOf(it.mode.name, it.retiredDeviceId.value) } ?: emptyList())
     private fun validateTarget(identity: TargetIdentity) {
         LocalDevicePairingProfileV2.validateAcquisitionText(identity.appId)
         LocalDevicePairingProfileV2.validateAcquisitionText(identity.deviceName)
@@ -342,6 +353,11 @@ public class LocalFreshDevicePairingIntents(
         require(contextIds.distinct().size == contextIds.size && targetIds.distinct().size == targetIds.size &&
             targetIds.none { it in contextIds })
         digest(identity.sdkDigest)
+        identity.readmission?.let { selected ->
+            require(selected.retiredDeviceId !in contextIds)
+            require((selected.mode == com.ukkera.pos.security.LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL) ==
+                (selected.retiredDeviceId == identity.deviceId))
+        }
     }
     private fun files(storage: LocalSetupIntentStorage, allowed: Set<String>): List<Pair<DomainId, String>> {
         val names = storage.names() ?: return emptyList()
@@ -353,12 +369,12 @@ public class LocalFreshDevicePairingIntents(
         require(files.distinct().size == files.size)
         return files
     }
-    private fun read(storage: LocalSetupIntentStorage, id: DomainId, kind: String): List<String> {
+    private fun read(storage: LocalSetupIntentStorage, id: DomainId, kind: String, master: Boolean = false): List<String> {
         val bytes = storage.read(filename(id, kind))
         try {
             require(bytes.size in 1..MAXIMUM_BYTES)
             val lines = bytes.decodeToString(throwOnInvalidSequence = true).split('\n')
-            require(lines.size >= 4 && lines.first() == FORMAT && lines.last().isEmpty())
+            require(lines.size >= 4 && (lines.first() == FORMAT || master && lines.first() == READMISSION_FORMAT) && lines.last().isEmpty())
             val fields = lines.dropLast(2); val encoded = encode(fields)
             try { require(encoded.contentEquals(bytes)) } finally { encoded.fill(0) }
             return fields
@@ -393,6 +409,7 @@ public class LocalFreshDevicePairingIntents(
         public const val MAXIMUM_MASTER_RECORDS: Int = 256
         public const val MAXIMUM_FILES: Int = MAXIMUM_MASTER_RECORDS * 6
         private const val FORMAT = "ukkera.fresh-device-pairing-ui-intent/v1"
+        private const val READMISSION_FORMAT = "ukkera.explicit-device-readmission-ui-intent/v1"
         private val BASE_TARGET_KINDS = setOf("intent", "prepare", "target", "sdk", "identity", "respond", "possession")
         private val TARGET_KINDS = BASE_TARGET_KINDS + (1 until LocalDevicePairingProfileV1.MAXIMUM_ACTIONS).flatMap { i ->
             listOf("continue$i", "allocation$i", "respond$i", "possession$i") }

@@ -69,6 +69,25 @@ class RetailFinancialResourceBudgetSupportingTest {
         assertFailsWith<IllegalStateException> { LocalRetailRefundJournalDomain.validateRequirement(value) }
     }
 
+    @Test fun compactRefundRoundTripsSeventyExactResourcesWithinBothExistingBounds() {
+        val cut = Cut()
+        val resources = cut.resources(70, RecoveryResourceKind.REFUND_ENTITLEMENT)
+        val domain = cut.domain(resources).copy(schemaVersion = COMPACT_RETAIL_REFUND_REQUIREMENT_SCHEMA)
+        val requirement = cut.requirement(retailDomainBytesV3(domain))
+        val restored = LocalPhysicalJournalRequirementV1.decode(requirement.canonicalBytes)
+        assertEquals(domain, retailDomainRequirementV3(restored))
+        assertEquals(requirement.canonicalBytes, restored.canonicalBytes)
+        assertTrue(restored.canonicalDomainRequirement.size <= 6_144)
+        assertTrue(restored.canonicalBytes.size <= 8_192)
+        LocalRetailRefundJournalDomain.validateRequirement(restored)
+
+        val reordered = cut.requirement(retailDomainBytesV3(domain.copy(financialResources = resources.reversed())))
+        assertFailsWith<IllegalArgumentException> { LocalRetailRefundJournalDomain.validateRequirement(reordered) }
+        val payment = domain.copy(target = domain.target.copy(kind = SalesRecordingKind.PAYMENT_ATTESTATION,
+            originalSaleId = null, originalClaimId = null, originalPaymentId = null))
+        assertFailsWith<IllegalArgumentException> { retailDomainBytesV3(payment) }
+    }
+
     @Test fun duplicateAndUnsortedResourceSetsStillFailValidation() {
         val cut = Cut(); val resources = cut.resources(49); val baseline = cut.requirement(resources)
         LocalRetailRefundJournalDomain.validateRequirement(baseline)

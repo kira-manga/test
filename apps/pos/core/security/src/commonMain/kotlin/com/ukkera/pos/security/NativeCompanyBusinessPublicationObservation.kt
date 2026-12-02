@@ -140,6 +140,9 @@ public class NativeCompanyBusinessPublicationHistorySource internal constructor(
     }
     public fun dependencyFields(): List<String> = listOf(
         NativeBusinessPublicationObservationWire.DEPENDENCY_DOMAIN, frameId.value, observationDigest.value)
+    public fun requireOriginalIntent(intent: NativeHistoryOriginalIntentV2): Unit = proof.requireIntent(intent)
+    public fun requireOriginalDependencies(bytes: ByteArray): Unit =
+        NativeBusinessPublicationObservationWire.requireDependency(bytes, dependencyFields())
     internal fun observeOriginalEvent(sequence: Long, digest: PayloadDigest, transactionId: DomainId,
         parentSequence: Long, parentDigest: PayloadDigest) {
         require(!eventObserved && sequence == child.historySequence && digest == child.historyDigest &&
@@ -272,29 +275,27 @@ internal object NativeBusinessPublicationObservationWire {
     /** Reserve the full possible proof before attach/BEGIN. An exhausted optional source
      * stays unavailable; it never prunes observations, blocks unrelated commands, or
      * supplies an empty history. Existing lifecycle/final reservations still apply. */
-    fun requireBeforeRoomSubmission(record: NativeHistoryAnchorRecordV2) {
+    fun requireBeforeRoomSubmission(original: OriginalNativeHistorySnapshot) {
+        val record = original.record
         if (record.parent == null) return
         require(record.pending == null && record.businessPublicationObservations.size < MAX_OBSERVATIONS)
-        val encoded = SelfOwnedNativeHistoryWireV2.encodeRecord(record)
-        try {
-            val oldDomain = when (record.recordFormat) {
-                SelfOwnedNativeHistoryWireV2.FORMAT -> SelfOwnedNativeHistoryWireV2.CAPACITY_RECORD_DOMAIN
-                SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_FORMAT -> SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_DOMAIN
-                SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_FORMAT -> SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_DOMAIN
-                else -> SelfOwnedNativeHistoryWireV2.BUSINESS_PUBLICATION_RECORD_DOMAIN
-            }
-            val formatGrowth = SelfOwnedNativeHistoryWireV2.BUSINESS_PUBLICATION_RECORD_DOMAIN.length.toLong() -
-                oldDomain.length + (if (record.recordFormat < 3) 4L else 0L) +
-                (if (record.recordFormat < 4) 4L else 0L) + (if (record.recordFormat < 5) 4L else 0L)
-            val pendingGrowth = 3L * 8 + 5L * (4 + 64) + 4L +
-                SelfOwnedNativeHistoryWireV2.MAX_CAPSULE_BYTES + 3L +
-                maxOf(NativeHistoryFinalDecisionCapacity.MAX_DECLARATION_BYTES,
-                    NativeHistoryFinalDecisionCapacity.MAX_PROTECTED_DECLARATION_BYTES) + 4L + MAX_PROOF_BYTES
-            val settlementGrowth = maxOf(NativeHistoryFinalDecisionCapacity.MAX_DECISION_BYTES,
-                NativeHistoryFinalDecisionCapacity.MAX_PROTECTED_DECISION_BYTES) + 4L + MAX_PROOF_BYTES
-            require(encoded.size.toLong() <= SelfOwnedNativeHistoryWireV2.MAX_ANCHOR_BYTES.toLong() -
-                formatGrowth - pendingGrowth - settlementGrowth)
-        } finally { encoded.fill(0) }
+        val oldDomain = when (record.recordFormat) {
+            SelfOwnedNativeHistoryWireV2.FORMAT -> SelfOwnedNativeHistoryWireV2.CAPACITY_RECORD_DOMAIN
+            SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_FORMAT -> SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_DOMAIN
+            SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_FORMAT -> SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_DOMAIN
+            else -> SelfOwnedNativeHistoryWireV2.BUSINESS_PUBLICATION_RECORD_DOMAIN
+        }
+        val formatGrowth = SelfOwnedNativeHistoryWireV2.BUSINESS_PUBLICATION_RECORD_DOMAIN.length.toLong() -
+            oldDomain.length + (if (record.recordFormat < 3) 4L else 0L) +
+            (if (record.recordFormat < 4) 4L else 0L) + (if (record.recordFormat < 5) 4L else 0L)
+        val pendingGrowth = 3L * 8 + 5L * (4 + 64) + 4L +
+            SelfOwnedNativeHistoryWireV2.MAX_CAPSULE_BYTES + 3L +
+            maxOf(NativeHistoryFinalDecisionCapacity.MAX_DECLARATION_BYTES,
+                NativeHistoryFinalDecisionCapacity.MAX_PROTECTED_DECLARATION_BYTES) + 4L + MAX_PROOF_BYTES
+        val settlementGrowth = maxOf(NativeHistoryFinalDecisionCapacity.MAX_DECISION_BYTES,
+            NativeHistoryFinalDecisionCapacity.MAX_PROTECTED_DECISION_BYTES) + 4L + MAX_PROOF_BYTES
+        require(original.canonicalRecordBytes.toLong() <= SelfOwnedNativeHistoryWireV2.MAX_ANCHOR_BYTES.toLong() -
+            formatGrowth - pendingGrowth - settlementGrowth)
     }
 
     private fun framed(fields: List<String>): ByteArray {

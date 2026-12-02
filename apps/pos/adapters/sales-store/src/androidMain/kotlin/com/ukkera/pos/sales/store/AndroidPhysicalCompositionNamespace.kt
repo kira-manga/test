@@ -27,6 +27,14 @@ public class AndroidPhysicalCompositionNamespaceV1 private constructor(
         require(keyAliasPrefix.matches(Regex("[a-z0-9][a-z0-9.-]{0,63}")))
     }
 
+    /** Distributed catalogues own a different AES key. Their aliases must never
+     * enter the original three-key P2 namespace census for this composition. */
+    internal fun forDistributedKeys(): AndroidPhysicalCompositionNamespaceV1 {
+        val profile = slot?.let { ".${it.name.lowercase().replace('_', '-')}" }.orEmpty()
+        return AndroidPhysicalCompositionNamespaceV1(mode, slot, journalDirectoryName,
+            "ukkera.physical-distributed$profile.v1")
+    }
+
     override fun toString(): String =
         "AndroidPhysicalCompositionNamespaceV1(${mode.name}${slot?.let { ":${it.name}" } ?: ""})"
 

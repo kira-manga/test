@@ -378,6 +378,8 @@ private class ReturnRightsActivationHandler(private val signatures: CompanyPubli
     override val key: CommandKey = LocalReturnRightsActivationProfileV1.ACTIVATE
     override val writableKinds: Set<String> get() = setOf(LocalReturnRightsActivationProfileV1.ACTIVE,
         LocalReturnRightsActivationProfileV1.PUBLICATION)
+    /** Signed publication records are inserted once; the ACTIVE pointer stays mutable. */
+    override val insertOnceKinds: Set<String> get() = setOf(LocalReturnRightsActivationProfileV1.PUBLICATION)
     override val claimNamespaces: Set<String> get() = setOf(LocalReturnRightsActivationProfileV1.POLICY_CLAIM,
         LocalReturnRightsActivationProfileV1.PUBLICATION_CLAIM, LocalReturnRightsActivationProfileV1.VERSION_CLAIM)
 

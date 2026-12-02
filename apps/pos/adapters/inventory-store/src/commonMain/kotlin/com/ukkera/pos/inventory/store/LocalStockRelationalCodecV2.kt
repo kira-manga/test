@@ -34,6 +34,7 @@ import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.MinorUnitsSerializer
+import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
@@ -47,6 +48,23 @@ public object LocalStockRelationalCodecV2 : StockCanonicalProjectionV2 {
         val record = decode(scope, aggregate.key, aggregate.revision, aggregate.schema, aggregate.payload, aggregate.digest)
         return projectRecord(scope, record)
     }
+
+    /** Exact canonical initialization or opening receipt. */
+    override public fun recordedStartOpeningSetupWriter(normalized: StoredBytes, operationId: OperationId): Boolean = try {
+        val request = LocalStockRelationalCommandsV2.decode(normalized)
+        val opening = when (request) {
+            is LocalStockRelationalCommand.InitializeFresh -> request.operationId == operationId
+            is LocalStockRelationalCommand.Receive -> request.opening && request.operationId == operationId
+            else -> false
+        }
+        opening && LocalStockRelationalCommandsV2.encode(request) == normalized
+    } catch (_: Exception) { false }
+
+    override public fun recordedStartDirectReceivingWriter(normalized: StoredBytes, operationId: OperationId): Boolean = try {
+        val receipt = LocalStockRelationalCommandsV2.decode(normalized) as? LocalStockRelationalCommand.Receive
+        receipt != null && receipt.operationId == operationId && receipt.isDirectReceivingCut() &&
+            LocalStockRelationalCommandsV2.encode(receipt) == normalized
+    } catch (_: Exception) { false }
 
     internal fun projectRecord(scope: BranchScope, record: StockRelationalRecordV2): StockIndexRecordV2? {
         requireBody(scope, record.key, record.body)

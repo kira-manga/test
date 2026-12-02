@@ -377,9 +377,9 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
         historyShapeV2(localLoginKey(scope,login) !in activeLogins && source.evidence.absenceDependenciesDigest ==
             localEmployeeEnrollmentAbsenceDigestV1(request,login,activeActors,chronologicalAdmissions.keys))
         for (admission in source.requested.admissions) {
-            // Retained withdrawn/nonzero devices keep their genuine enrollment buckets
-            // for closure, but cannot acquire a new positive authentication origin.
-            if (admission.deviceId == coordinates.deviceId || !admission.admitted || admission.revision != Revision(0)) continue
+            // Withdrawn devices keep their genuine enrollment buckets for closure.
+            // An admitted successor needs its exact earlier consumed native origin.
+            if (admission.deviceId == coordinates.deviceId || !admission.admitted) continue
             val origin = joinedAdditionalAdmissions[admission.deviceId] ?: malformed()
             checkNotNull(entry.replay).enrollmentDeviceAdmission(session, origin,
                 checkNotNull(chronologicalAdmissions[admission.deviceId]))
@@ -414,6 +414,7 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
      * This coordinator never derives a missing actor/device origin from current rows. */
     fun deviceAdmission(source: NativeDeviceAdmissionHistorySource,
         founding: RuntimeOriginalAuthenticationReplay?): Boolean {
+        if (source.requested.readmission != null) return deviceReadmission(source, founding)
         if (!enabled || founding == null || !session.hasChronologicalAccountImageTraversal ||
             !session.hasDeviceAdmissionHistoryTraversal) return false
         historyShapeV2(prepassEnded && session.deviceAdmissions.any { it === source } &&
@@ -440,6 +441,41 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
         return true
     }
 
+    private fun deviceReadmission(source: NativeDeviceAdmissionHistorySource,
+        founding: RuntimeOriginalAuthenticationReplay?): Boolean {
+        if (!enabled || founding == null || !session.hasChronologicalAccountImageTraversal ||
+            !session.hasDeviceAdmissionHistoryTraversal) return false
+        val evidence = source.evidence as? LocalDeviceReadmissionEffectEvidenceV1 ?: return false
+        val input = evidence.readmission
+        val previous = joinedAdditionalAdmissions[input.retiredAdmission.deviceId] ?: return false
+        historyShapeV2(prepassEnded && session.deviceAdmissions.any { it === source } &&
+            source.requested.request.scope == scope && source.originalCohostDeviceId == coordinates.deviceId &&
+            previous.originalActionId == input.previousOriginal.originalActionId &&
+            previous.child.historySequence < source.child.historySequence && previous.child.commandEpoch == source.child.commandEpoch &&
+            evidence.admissionDigests.toMap() == chronologicalAdmissions &&
+            chronologicalAdmissions[input.retiredAdmission.deviceId] == digest(ProtectedLocalSecurityCodec.encodeAdmission(input.retiredAdmission)) &&
+            evidence.accountDigests.map { it.first }.toSet() == activeActors)
+        val actual = activeActors.sortedBy { it.value }.map { actor ->
+            val hash = if (actor == coordinates.firstActorId) founding.deviceAdmissionAccountDigest(session) ?: return false
+            else {
+                val entry = active(actor) ?: return false
+                historyShapeV2(entry.eventJoined && entry.source.child.historySequence < source.child.historySequence &&
+                    entry.source.child.commandEpoch == source.child.commandEpoch)
+                checkNotNull(entry.replay).deviceAdmissionAccountDigest(session)
+            }
+            actor to hash
+        }
+        historyShapeV2(actual == evidence.accountDigests)
+        founding.deviceReadmission(source)
+        for (entry in entries.filter { it.activated }) checkNotNull(entry.replay).deviceReadmission(session, source)
+        if (input.mode == LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL)
+            historyShapeV2(input.admission.deviceId !in chronologicalAdmissions && chronologicalAdmissions.size < 256 &&
+                input.admission.deviceId !in joinedAdditionalAdmissions)
+        chronologicalAdmissions[input.admission.deviceId] = evidence.images.first().plaintextDigest
+        joinedAdditionalAdmissions[input.admission.deviceId] = source
+        return true
+    }
+
     /** Positive ownership proof only for a fully activated later enrollment's own native
      * bucket. False leaves admission-owned routing unchanged; this never grants permission. */
     fun ownsEnrollmentDeviceThrottle(actorId: DomainId, deviceId: DomainId,
@@ -448,7 +484,7 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
         val origin = joinedAdditionalAdmissions[deviceId] ?: return false
         if (!prepassEnded || !entry.eventJoined || entry.header == null ||
             chronologicalAdmissions[deviceId] != admissionDigest ||
-            origin.child.historySequence >= entry.source.child.historySequence || entry.source.child.historySequence >= sequence) return false
+            entry.source.child.historySequence >= sequence || origin.child.historySequence >= sequence) return false
         return checkNotNull(entry.replay).ownsEnrollmentDeviceThrottle(session, origin, admissionDigest, sequence)
     }
     /** The enclosing issuance owns the history event. Its actual MATCH completion advances
@@ -488,8 +524,11 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
         }
         historyShapeV2(logins.size == activeActors.size &&
             logins.map { localLoginKey(scope, it) }.toSet() == activeLogins)
+        // An additional-device creator needs the admission already joined earlier in this
+        // same traversal. Lookup by captured device only selects evidence for the proof.
+        val creatorAdmission = joinedAdditionalAdmissions[evidence.authorization.deviceId]
         val completed = images.join(session, previous, previousDigest, eventDigest, evidence, creator,
-            activeActors.toSet(), logins, chronologicalAdmissions.toMap(), final)
+            activeActors.toSet(), logins, chronologicalAdmissions.toMap(), creatorAdmission, final)
         var replay: RuntimeEmployeeAuthenticationReplay? = null
         var retained: List<RuntimeHistoryRowVersionRowV2>? = null
         var transferred = false
@@ -506,7 +545,7 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
             historyShapeV2(chronologicalAdmissions == origin.admissionDigests.toMap())
             for (admission in origin.admissions) {
                 // Withdrawn device seeds remain in closure. They gain no positive origin.
-                if (admission.deviceId == coordinates.deviceId || !admission.admitted || admission.revision != Revision(0)) continue
+                if (admission.deviceId == coordinates.deviceId || !admission.admitted) continue
                 val admissionOrigin = joinedAdditionalAdmissions[admission.deviceId] ?: malformed()
                 active.enrollmentDeviceAdmission(session, admissionOrigin,
                     checkNotNull(chronologicalAdmissions[admission.deviceId]))
@@ -692,7 +731,7 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
     /** Bounded first withdrawal of an additional genuinely admitted device. Every retained
      * issuance has its own chronological origin; the original cohost operator and WHOLE
      * account BEFORE census are proved before any account or admission projection advances. */
-    fun additionalDeviceRevocation(value: RuntimeDeviceRevocationEvidenceV2,
+    fun additionalDeviceRevocation(value: RuntimeAdditionalDeviceRevocationEvidence,
         final: NativeHistoryProtectedFinalDecision, source: NativeDeviceAdmissionHistorySource,
         founding: RuntimeOriginalAuthenticationReplay?): Boolean {
         if (!enabled || !session.hasChronologicalAccountImageTraversal || founding == null ||
@@ -1274,7 +1313,8 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
     private fun additionalAuthenticationOrigin(actor: DomainId, device: DomainId, admission: PayloadDigest,
         configuration: PayloadDigest?, sequence: Long): Boolean {
         val enrollment = byActor[actor]?.source ?: return false
-        val origin = session.deviceAdmissions.singleOrNull { it.requested.request.targetId == device } ?: return false
+        val origin = session.deviceAdmissions.filter { it.requested.request.targetId == device && it.child.historySequence < sequence }
+            .maxByOrNull { it.child.historySequence } ?: return false
         if (device == coordinates.deviceId || configuration != enrollment.seedImages[2].plaintextDigest) return false
         if (enrollment.child.historySequence < origin.child.historySequence && origin.child.historySequence < sequence &&
             origin.originalCohostDeviceId == coordinates.deviceId && origin.requested.request.scope == scope &&
@@ -1582,11 +1622,12 @@ internal class RuntimeEarlierOrdinaryCommandReplayTarget private constructor(
             val coordinates = session.original.record.allocation.coordinates
             val authorization = evidence.authorization
             if (!session.hasDeviceAdmissionHistoryTraversal || authorization.actorId == coordinates.firstActorId) return false
-            val origin = session.deviceAdmissions.singleOrNull {
-                it.requested.request.targetId == authorization.deviceId } ?: return false
+            val origin = session.deviceAdmissions.filter {
+                it.requested.request.targetId == authorization.deviceId && it.child.historySequence < header.sequence }
+                .maxByOrNull { it.child.historySequence } ?: return false
             return origin.originalCohostDeviceId == coordinates.deviceId &&
                 origin.requested.request.scope == coordinates.scope && origin.requested.admission.admitted &&
-                origin.requested.admission.revision == Revision(0) && origin.child.historySequence < header.sequence &&
+                origin.requested.admission.revision == authorization.admissionRevision && origin.child.historySequence < header.sequence &&
                 origin.child.commandEpoch == header.commandEpoch &&
                 origin.child.installationGenesisDigest == header.installationGenesisDigest &&
                 origin.evidence.images.first().plaintextDigest == authorization.dependencies.admission

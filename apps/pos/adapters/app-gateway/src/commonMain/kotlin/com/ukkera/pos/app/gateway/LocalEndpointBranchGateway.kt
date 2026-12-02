@@ -39,6 +39,7 @@ import com.ukkera.pos.app.navigation.RouteRegistry
 import com.ukkera.pos.app.navigation.SecurityRoot
 import com.ukkera.pos.database.LocalMasterClient
 import com.ukkera.pos.database.LocalMasterAdministrationClient
+import com.ukkera.pos.database.LocalMasterEndpoint
 import com.ukkera.pos.database.LocalMasterEndpointHealth
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.LocalMasterRpcReadStage
@@ -468,6 +469,7 @@ public class LocalEndpointBranchGateway private constructor(
         val lease: LocalWorkflowCredentialLease,
         val display: SessionDisplayContext,
         val attachment: LocalSessionAttachmentKey,
+        val view: LocalSessionView,
     )
 
     private suspend fun acquire(session: EndpointSession, refreshRequestedFor: LocalSessionAttachmentKey? = null,
@@ -500,7 +502,7 @@ public class LocalEndpointBranchGateway private constructor(
                                 if (!sameSession(row, view.view) || !session.acceptPolicy(view.view.policy)) {
                                     reportLocalMasterRpcReadFailure(stage, null)
                                     session.end(LocalSessionLifecycle.REAUTHENTICATION_REQUIRED); null
-                                } else lease(session, row)
+                                } else lease(session, row, view.view)
                             }
                             LocalSessionViewResult.Denied -> {
                                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_DENIED, null)
@@ -569,7 +571,7 @@ public class LocalEndpointBranchGateway private constructor(
             }
             when (val verified = currentView(session.connection, row.access)) {
                 is LocalSessionViewResult.Current -> if (sameSession(row, verified.view) &&
-                    session.acceptPolicy(verified.view.policy, renewed = true)) return lease(session, row)
+                    session.acceptPolicy(verified.view.policy, renewed = true)) return lease(session, row, verified.view)
                 else -> Unit
             }
             session.end(LocalSessionLifecycle.REAUTHENTICATION_REQUIRED)
@@ -577,15 +579,17 @@ public class LocalEndpointBranchGateway private constructor(
         } finally { retained?.destroy(); result.tokens.destroy() }
     }
 
-    private fun lease(session: EndpointSession, row: StoredClientSessionV1): CheckedCredential? {
+    private fun lease(session: EndpointSession, row: StoredClientSessionV1, view: LocalSessionView): CheckedCredential? {
         val attachment = session.attachmentKey ?: return null
         if (!session.attachmentCurrent(attachment)) return null
         val fence = session.leaseFence.value
+        val direct = (session.connection as? LocalMasterClientConnection)?.endpoint as? LocalMasterEndpoint
         val lease = LocalWorkflowCredentialLease(ownedCredential(session.connection, row.access),
             currentLifetime = { session.attachmentCurrent(attachment) && session.leaseFence.value === fence },
             retireOriginalSession = { session.retireOriginalAttachment(attachment) },
-            originalSession = LocalWorkflowSessionAssociation(row))
-        return CheckedCredential(lease, session.display, attachment)
+            originalSession = LocalWorkflowSessionAssociation(row),
+            acquiredCurrent = direct?.let { AcquiredLocalWorkflowCurrent(it, view) })
+        return CheckedCredential(lease, session.display, attachment, view)
     }
 
     private suspend fun currentView(connection: LocalAuthenticationClientConnection, access: OpaqueCredential): LocalSessionViewResult {
@@ -794,10 +798,10 @@ public class LocalEndpointBranchGateway private constructor(
             }?.let { actual ->
                 actual.fullConnection?.retailPhysicalBinding?.let { binding ->
                     LocalEndpointRetailPhysicalGateway(binding, actual.journal, source,
-                        LocalRetailOriginalCredentialSource { acquireOriginal(key) }, actual.installed)
+                        LocalRetailOriginalCredentialSource { captureOriginal(key) }, actual.installed)
                 } ?: actual.remotePhysical?.let { physical ->
                     LocalEndpointRetailPhysicalGateway(actual.endpoint, physical, actual.journal, source,
-                        LocalRetailOriginalCredentialSource { acquireOriginal(key) },
+                        LocalRetailOriginalCredentialSource { captureOriginal(key) },
                         checkNotNull(actual.remotePhysicalInstallation))
                 }
             } ?: UnavailableLocalRetailPhysical
@@ -936,16 +940,22 @@ public class LocalEndpointBranchGateway private constructor(
 
         override suspend fun current(): LocalSessionCheckResult = check(false)
         override suspend fun refresh(): LocalSessionCheckResult = check(true)
-        private suspend fun acquireOriginal(key: LocalSessionAttachmentKey): LocalRetailOriginalCredential? {
-            // Capture before the credential worker can suspend. No refresh-created epoch may be
-            // inherited by this original request, including one queued behind another refresh.
+        private fun captureOriginal(key: LocalSessionAttachmentKey): LocalRetailOriginalCredentialRequest? {
+            // Capture before the request lock or credential worker can suspend. No
+            // refresh-created epoch may be inherited by this original request.
             val epoch = physicalEpoch.value
             if (epoch.denied || physicalSession.denied || !attachmentCurrent(key)) return null
-            val value = acquire(this, allowRefresh = false, expectedAttachment = key)?.lease ?: return null
-            if (epoch !== physicalEpoch.value || epoch.denied || physicalSession.denied || !value.isCurrent()) {
-                value.destroy(); return null
+            return LocalRetailOriginalCredentialRequest {
+                if (epoch !== physicalEpoch.value || epoch.denied || physicalSession.denied || !attachmentCurrent(key))
+                    return@LocalRetailOriginalCredentialRequest null
+                val checked = acquire(this, allowRefresh = false, expectedAttachment = key)
+                    ?: return@LocalRetailOriginalCredentialRequest null
+                if (epoch !== physicalEpoch.value || epoch.denied || physicalSession.denied || !checked.lease.isCurrent()) {
+                    checked.lease.destroy()
+                    return@LocalRetailOriginalCredentialRequest null
+                }
+                LocalRetailOriginalCredential(checked.lease, epoch, checked.view)
             }
-            return LocalRetailOriginalCredential(value, epoch)
         }
         private suspend fun check(force: Boolean): LocalSessionCheckResult {
             val requested = attachmentKey

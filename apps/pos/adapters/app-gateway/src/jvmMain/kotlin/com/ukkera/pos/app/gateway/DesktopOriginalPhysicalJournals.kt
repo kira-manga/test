@@ -15,16 +15,27 @@ import kotlinx.coroutines.ensureActive
  * uses only the service's own [DesktopMasterClientJournalCustody] (owner-only directory and OS
  * key custody); there is no caller path and no UI-process store.
  */
-internal class DesktopOriginalPhysicalJournalExecutionGate private constructor(
+internal open class DesktopOriginalPhysicalJournalExecutionGate protected constructor(
     private val host: SelfOwnedMasterHostOwner,
     private val storage: DesktopClientJournalStorage,
     private val custody: DesktopMasterClientJournalCustody,
-) : LocalOriginalPhysicalJournalExecutionGate(host, DesktopOriginalRetailPhysicalRecording::createBackend) {
+    retailImportSettlementWitnessOptIn: Boolean = false,
+    authoritativeArchiveReopenOptIn: Boolean = false,
+) : LocalOriginalPhysicalJournalExecutionGate(host, { owner ->
+    DesktopOriginalRetailPhysicalRecording.createBackend(
+        owner, retailImportSettlementWitnessOptIn, authoritativeArchiveReopenOptIn)
+}) {
     internal companion object {
         /** Only the Master service's own journal storage carries the custody; others stay unavailable. */
-        fun create(host: SelfOwnedMasterHostOwner, storage: DesktopClientJournalStorage): DesktopOriginalPhysicalJournalExecutionGate? {
+        fun create(
+            host: SelfOwnedMasterHostOwner,
+            storage: DesktopClientJournalStorage,
+            retailImportSettlementWitnessOptIn: Boolean = false,
+            authoritativeArchiveReopenOptIn: Boolean = false,
+        ): DesktopOriginalPhysicalJournalExecutionGate? {
             val custody = storage.masterService ?: return null
-            return DesktopOriginalPhysicalJournalExecutionGate(host, storage, custody)
+            return DesktopOriginalPhysicalJournalExecutionGate(
+                host, storage, custody, retailImportSettlementWitnessOptIn, authoritativeArchiveReopenOptIn)
         }
     }
 

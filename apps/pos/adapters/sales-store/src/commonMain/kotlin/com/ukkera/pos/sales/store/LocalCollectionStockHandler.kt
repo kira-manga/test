@@ -26,7 +26,26 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         LocalSalesStoreProfile.ENTITLEMENT_KIND, LocalSalesStoreProfile.ORDER_REASSIGNMENT_KIND,
         LocalSalesReturnPolicyCaptureCodecV2.KIND, COMMERCE_STOCK_LINK_KIND_V2)
     override val claimNamespaces: Set<String> = LocalStockStoreProfile.inventoryClaimNamespaces + LocalSalesStoreProfile.UNIQUE_NAMESPACE
+    /** Immutable paid sale, its quote price sources and return-policy capture; orders stay mutable. */
+    override val insertOnceKinds: Set<String> = setOf(LocalSalesStoreProfile.SALE_KIND,
+        LocalSalesStoreProfile.PRICE_SOURCES_KIND, LocalSalesReturnPolicyCaptureCodecV2.KIND)
+    override val acquireOnlyClaims: Set<ClaimKeyPrefixV1> = setOf("sale/", "sale_order/", "return_entitlement/")
+        .mapTo(linkedSetOf()) { ClaimKeyPrefixV1(LocalSalesStoreProfile.UNIQUE_NAMESPACE, it) }
+    /** Only the paid-sale link inside the mixed producer-link kind. */
+    override val permanentRowSelectors: Map<String, PermanentRowSelectorV1> =
+        mapOf(COMMERCE_STOCK_LINK_KIND_V2 to PaidSaleCommerceLinkSelectorV1)
     override fun normalize(input: StoredBytes): StoredBytes = LocalCollectionStockCodecV2.normalize(input)
+    /** HELD cashier preview: ordinary own-order create/replace and the paid Begin/Finalize only.
+     * Handoff offer/cancel/accept and manager reassignment refuse before effects. */
+    override fun supportsSettledCheckpointRetailCashierPreview(normalized: StoredBytes): Boolean {
+        val request = LocalCollectionStockCodecV2.decode(normalized)
+        return LocalCollectionStockCodecV2.encode(request) == normalized && when (request) {
+            is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder,
+            is LocalCollectionStockRequestV2.Begin, is LocalCollectionStockRequestV2.Finalize -> true
+            is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
+            is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.ReassignOrder -> false
+        }
+    }
     override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean {
         if (profile != LocalMasterRpcWorkflowProfile.RETAIL_ORDERS && profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS) return false
         val request = LocalCollectionStockCodecV2.decode(normalized)
@@ -76,19 +95,26 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
             technicalFailuresAreUncertain = request is LocalCollectionStockRequestV2.ReassignOrder) { command, at, sink ->
             sink.requireContext(view.requireStockRelational(), context)
             val loan = CommerceLoan(view, stock, sink, tenderPolicies)
-            val inventory = stock.streamRelational(loan, context, sink, authority, at)
-            inventory.withCompletedProducerProof {
-                when (request) {
-                    is LocalCollectionStockRequestV2.CreateOrder -> create(request, loan, context, command, at, sink, inventory)
-                    is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> replace(request, loan, context, command, at, sink, inventory)
-                    is LocalCollectionStockRequestV2.OfferHandoff -> offer(request, loan, context, command, sink, inventory)
-                    is LocalCollectionStockRequestV2.CancelHandoff -> cancel(request, loan, context, command, sink, inventory)
-                    is LocalCollectionStockRequestV2.AcceptHandoff -> accept(request, loan, context, command, sink, inventory)
-                    is LocalCollectionStockRequestV2.ReassignOrder -> reassign(request, loan, context, command, sink, inventory)
-                    is LocalCollectionStockRequestV2.Begin -> begin(request, loan, context, command, at, sink, inventory)
-                    is LocalCollectionStockRequestV2.Finalize -> finalize(request, loan, context, command, at, sink, inventory)
+            suspend fun proposeOn(stockSources: CommandReadView): StreamedMutationDecision {
+                val inventory = stock.streamRelational(stockSources, context, sink, authority, at)
+                return inventory.withCompletedProducerProof {
+                    when (request) {
+                        is LocalCollectionStockRequestV2.CreateOrder -> create(request, loan, context, command, at, sink, inventory)
+                        is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> replace(request, loan, context, command, at, sink, inventory)
+                        is LocalCollectionStockRequestV2.OfferHandoff -> offer(request, loan, context, command, sink, inventory)
+                        is LocalCollectionStockRequestV2.CancelHandoff -> cancel(request, loan, context, command, sink, inventory)
+                        is LocalCollectionStockRequestV2.AcceptHandoff -> accept(request, loan, context, command, sink, inventory)
+                        is LocalCollectionStockRequestV2.ReassignOrder -> reassign(request, loan, context, command, sink, inventory)
+                        is LocalCollectionStockRequestV2.Begin -> begin(request, loan, context, command, at, sink, inventory)
+                        is LocalCollectionStockRequestV2.Finalize -> finalize(request, loan, context, command, at, sink, inventory)
+                    }
                 }
             }
+            // Prior paid stock producers can cite the same payment many times. Keep their
+            // proof within this inventory read; the commerce loan still captures its own BEFORE.
+            if (request is LocalCollectionStockRequestV2.Begin || request is LocalCollectionStockRequestV2.Finalize)
+                loan.withReturnStockOriginals(::proposeOn)
+            else proposeOn(loan)
         }
     }
     private suspend fun create(request: LocalCollectionStockRequestV2.CreateOrder, view: CommandReadView,

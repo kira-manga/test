@@ -120,7 +120,9 @@ enum class LocalAction(val workflow: LocalWorkflow) {
     SETUP_OPENING_FLOAT_ROW(LocalWorkflow.SETUP),
     SETUP_OPENING_COMPLETE(LocalWorkflow.SETUP),
     FOOD_REFUND_SUPERVISOR_REVIEW(LocalWorkflow.FOOD), FOOD_REFUND_SUPERVISOR_APPLY(LocalWorkflow.FOOD),
-    SUPPLIER_CASH_SUPERVISOR_REVIEW(LocalWorkflow.PURCHASING), SUPPLIER_CASH_SUPERVISOR_APPLY(LocalWorkflow.PURCHASING);
+    SUPPLIER_CASH_SUPERVISOR_REVIEW(LocalWorkflow.PURCHASING), SUPPLIER_CASH_SUPERVISOR_APPLY(LocalWorkflow.PURCHASING),
+    /** Receipt-linked refundable container deposits: drawer liability movements, never sales revenue. */
+    DEPOSIT_COLLECT(LocalWorkflow.RETURNS), DEPOSIT_RETURN(LocalWorkflow.RETURNS);
     /** Closed shared presentation locations, never an authorization grant. */
     fun canAppearIn(target: LocalWorkflow): Boolean = if (target == LocalWorkflow.KITCHEN)
         this == FOOD_STATION_START || this == FOOD_STATION_READY
@@ -130,6 +132,7 @@ enum class LocalAction(val workflow: LocalWorkflow) {
         PAYMENT_CLASSIFICATION_CORRECT -> target == LocalWorkflow.ORDERS
         FOOD_SERVE, FOOD_PAID_PICKUP -> target == LocalWorkflow.FULFILLMENT
         RETAIL_CUSTOMER_RECEIPT -> target == LocalWorkflow.CHECKOUT || target == LocalWorkflow.RETURNS
+        DEPOSIT_COLLECT, DEPOSIT_RETURN -> target == LocalWorkflow.CASH
         STOCK_OPENING -> target == LocalWorkflow.RECEIVING
         RECEIVING_APPROVE -> target == LocalWorkflow.INVENTORY
         else -> false
@@ -208,6 +211,7 @@ enum class LocalField {
     SUPPLIER_REFERENCE,
     /** Dedicated setup closure binds one exact immutable production request, never raw UI JSON. */
     SETUP_BODY_DIGEST,
+    DEPOSIT_ID, CONTAINERS,
 }
 
 enum class LocalRecordKind {
@@ -231,6 +235,7 @@ enum class LocalRecordKind {
     ARRIVAL_SUPPLIER_V2, ARRIVAL_WAREHOUSE_V2,
     RETURN_STOCK, RETURN_STOCK_ALLOCATION,
     PAYMENT_CORRECTION_SOURCE, PAYMENT_CORRECTION_HISTORY, PAYMENT_CORRECTION,
+    DEPOSIT,
 }
 
 /** Read-only documentary content; no entry here is sale eligibility or an action. */
@@ -547,6 +552,7 @@ enum class LocalServiceProblem {
     FOOD_TARGET_UNAVAILABLE, FOOD_CAPACITY_REQUIRED, FOOD_NOT_PRECOLLECTION, FOOD_PAYMENT_UNRESOLVED,
     CASH_RESTART_REQUIRED,
     READ_RESTART_REQUIRED, READ_CAPACITY_REQUIRED,
+    PURCHASING_MATCH_SOURCE_UNAVAILABLE,
 }
 sealed interface LocalReadResult {
     data class Available(val page: LocalWorkflowPage) : LocalReadResult

@@ -113,7 +113,47 @@ internal class AndroidLocalCompanyAuthority(
     }
 
     override fun approveOriginalInstallationDefinition(action: LocalCompanyInstallationAction, login: String,
-        secret: CharArray): LocalCompanyInstallationApproval {
+        secret: CharArray): LocalCompanyInstallationApproval =
+        approveOriginalInstallationDefinition(action) {
+            authentication.authenticateHeadAction(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE,
+                action.definition.originalRequestId, action.definitionDigest, login, secret, action.expiresElapsedMillis)
+        }
+
+    fun reserveOriginalInstallationHead(action: LocalCompanyInstallationAction, login: String):
+        AndroidLocalInstallerAuthentication.ReservedHeadCredential? {
+        val owner = requireInstallationOwner()
+        val state = requireState()
+        requireInstallationAction(action, state, current = false)
+        // An existing issuer claim takes the same recovery branch as the final operation.
+        if (state.installationClaims.any { it.attemptSequence == action.nextAttemptSequence }) return null
+        requireNewIssuance(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE)
+        requireInstallationAction(action, state, current = true)
+        requireInstallationAdmission(state, action.snapshot, action.nextAttemptSequence)
+        requireSameInstallationSnapshot(action.snapshot, owner.requireOriginalProposal(action.originalProposal))
+        return authentication.reserveHeadCredential(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE,
+            action.definition.originalRequestId, action.definitionDigest, login, action.expiresElapsedMillis)
+    }
+
+    fun deriveOriginalInstallationHead(reserved: AndroidLocalInstallerAuthentication.ReservedHeadCredential,
+        secret: CharArray): AndroidLocalInstallerAuthentication.DerivedHeadCredential =
+        authentication.deriveHeadCredential(reserved, secret)
+
+    fun retainPreparedOriginalInstallationIssuer(action: LocalCompanyInstallationAction,
+        prepared: AndroidLocalInstallerAuthentication.DerivedHeadCredential?): OriginalInstallationAttempt =
+        approveOriginalInstallationDefinition(action, joinTargetHistory = false) {
+            val verified = prepared ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            val reserved = verified.reservation
+            if (reserved.purpose != LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE ||
+                reserved.originalActionId != action.definition.originalRequestId || reserved.actionDigest != action.definitionDigest ||
+                reserved.actionDeadline != action.expiresElapsedMillis) {
+                selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            }
+            authentication.completeHeadCredential(verified)
+        }.originalAttempt
+
+    private fun approveOriginalInstallationDefinition(action: LocalCompanyInstallationAction,
+        joinTargetHistory: Boolean = true,
+        authenticate: () -> AndroidLocalInstallerAuthentication.HeadApproval): LocalCompanyInstallationApproval {
         val owner = requireInstallationOwner()
         var state = requireState()
         requireInstallationAction(action, state, current = false)
@@ -128,14 +168,17 @@ internal class AndroidLocalCompanyAuthority(
             }
             val original = owner.readOriginalInstallationAttempt()
             if (original.facts.issuedAttemptId != prior.issuedAttemptId) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
-            return readOriginalInstallationAttempt(original)
+            if (joinTargetHistory) return readOriginalInstallationAttempt(original)
+            val snapshot = requireOriginalInstallationSnapshot(original.snapshot, state)
+            val claim = requireInstallationClaim(state, snapshot, original.facts)
+            return LocalCompanyInstallationApproval(original, originalHumanApproval(claim, snapshot, original.facts))
         }
         requireNewIssuance(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE)
         requireInstallationAction(action, state, current = true)
         requireInstallationAdmission(state, action.snapshot, action.nextAttemptSequence)
         requireSameInstallationSnapshot(action.snapshot, owner.requireOriginalProposal(action.originalProposal))
-        val approval = authentication.authenticateHeadAction(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE,
-            action.definition.originalRequestId, action.definitionDigest, login, secret, action.expiresElapsedMillis)
+        val approval = authenticate()
+        traceInstallationApproval("head-authenticated")
         state = requireState()
         authentication.requireHeadStillCurrent(approval, state, LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE,
             action.definition.originalRequestId, action.definitionDigest)
@@ -155,6 +198,7 @@ internal class AndroidLocalCompanyAuthority(
             admission.invalidateAfterReservation()
             activeInstallationAdmission = null
         }
+        traceInstallationApproval("attempt-retained")
         admission.requireReturnedAttempt(original.facts)
         val snapshot = requireOriginalInstallationSnapshot(original.snapshot, state)
         requireSameInstallationSnapshot(action.snapshot, snapshot)
@@ -162,40 +206,77 @@ internal class AndroidLocalCompanyAuthority(
         if (facts.attemptSequence != action.nextAttemptSequence || facts.headAccountRevision != approval.accountRevision ||
             facts.headCredentialRevision != approval.credentialRevision || facts.installationPurposeRevision != approval.purposeRevision ||
             facts.installationKeyRevision != approval.keyRevision || facts.protectedHeadStateDigest != headCommitment ||
-            facts.osBootCount != environment.bootCount || facts.deadlineElapsedMillis > approval.expires) {
+            facts.osBootCount != environment.bootCount || facts.deadlineElapsedMillis != action.expiresElapsedMillis ||
+            facts.deadlineElapsedMillis != approval.actionDeadline) {
             selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }
         approval.bindInstallationAttempt(facts.issuedAttemptId)
         owner.requireOriginalAttemptForIssuance(original)
-        state = requireState()
-        authentication.requireHeadStillCurrent(approval, state, LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE,
-            snapshot.definition.originalRequestId, snapshot.definitionDigest)
-        if (protectedHeadDigest(state) != headCommitment) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        val claim = originalInstallationClaim(snapshot, facts, state)
-        requireNewIssuance(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE)
-        state = registry.retainCompanyState(state.next(claims = state.installationClaims + claim, admission = null), keys)
+        val claimed = registry.updateCompanyState(keys) { current ->
+            authentication.requireHeadStillCurrent(approval, current, LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE,
+                snapshot.definition.originalRequestId, snapshot.definitionDigest)
+            if (protectedHeadDigest(current) != headCommitment) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+            val claim = originalInstallationClaim(snapshot, facts, current)
+            requireNewIssuance(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE)
+            current.next(claims = current.installationClaims + claim, admission = null)
+        }
+        val claim = requireInstallationClaim(claimed, snapshot, facts)
+        traceInstallationApproval("issuer-claim-retained")
         owner.requireOriginalAttemptForIssuance(original)
         requireNewIssuance(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE)
         val proof = keys.signOriginalInstallationApproval(snapshot, facts, approval)
-        state = requireState()
-        if (state.installationClaims.singleOrNull { it.issuedAttemptId == claim.issuedAttemptId } != claim) {
-            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        }
-        authentication.requireHeadStillCurrent(approval, state, LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE,
-            snapshot.definition.originalRequestId, snapshot.definitionDigest)
-        owner.requireOriginalAttemptForIssuance(original)
-        requireNewIssuance(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE)
+        traceInstallationApproval("human-signature-returned")
         val encoded = proof.copyWireBytes()
-        val retained = try { registry.retainCompanyState(state.replaceClaim(claim.copy(signedHumanApproval = SelfOwnedOctetsV1(encoded))), keys) }
-        finally { encoded.fill(0) }
-        // A lost/withdrawn delivery may still rejoin this exact retained output as bookkeeping.
-        // It never obtains renewed currentness merely from its positive historical existence.
-        val result = readOriginalInstallationAttempt(original)
+        val retained = try {
+            registry.updateCompanyState(keys) { current ->
+                if (current.installationClaims.singleOrNull { it.issuedAttemptId == claim.issuedAttemptId } != claim) {
+                    selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+                }
+                authentication.requireHeadStillCurrent(approval, current, LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE,
+                    snapshot.definition.originalRequestId, snapshot.definitionDigest)
+                owner.requireOriginalAttemptForIssuance(original)
+                requireNewIssuance(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE)
+                current.replaceClaim(claim.copy(signedHumanApproval = SelfOwnedOctetsV1(encoded)))
+            }
+        } finally { encoded.fill(0) }
+        traceInstallationApproval("human-registry-retained")
+        // Bookkeeping can rejoin the exact retained proof after withdrawal. Only the
+        // current-authority checks below permit the fresh approval to proceed.
+        if (joinTargetHistory) return joinOriginalInstallationApproval(owner, original, retained, approval)
         authentication.requireHeadStillCurrent(approval, retained, LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE,
             snapshot.definition.originalRequestId, snapshot.definitionDigest)
-        owner.requireOriginalAttemptForIssuance(original)
         requireNewIssuance(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE)
-        return result
+        return LocalCompanyInstallationApproval(original, proof)
+    }
+
+    fun joinCurrentRetainedInstallationApproval(attempt: OriginalInstallationAttempt) {
+        val proof = currentRetainedInstallationProof(attempt)
+        requireInstallationOwner().retainOriginalIssuerApproval(attempt, proof)
+        traceInstallationApproval("human-target-history-joined")
+        requireNewIssuance(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE)
+    }
+
+    /** Revalidate the signed attempt's issuer before a later native SQLite operation. */
+    fun requireCurrentRetainedInstallationApproval(attempt: OriginalInstallationAttempt) {
+        currentRetainedInstallationProof(attempt)
+    }
+
+    private fun currentRetainedInstallationProof(attempt: OriginalInstallationAttempt): LocalInstallationSignedApprovalV2 {
+        val purpose = LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE
+        requireNewIssuance(purpose)
+        val state = requireState()
+        val facts = attempt.facts
+        val snapshot = requireOriginalInstallationSnapshot(attempt.snapshot, state)
+        val claim = requireInstallationClaim(state, snapshot, facts)
+        requirePurpose(state, purpose)
+        if (claim.retirementEvidence != null || claim.acknowledgementFrame != null ||
+            protectedHeadDigest(state) != facts.protectedHeadStateDigest ||
+            facts.osBootCount != environment.bootCount || work.clock() >= facts.deadlineElapsedMillis) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        }
+        val proof = originalHumanApproval(claim, snapshot, facts)
+        requireNewIssuance(purpose)
+        return proof
     }
 
     override fun readOriginalInstallationAttempt(): LocalCompanyInstallationApproval =
@@ -204,16 +285,40 @@ internal class AndroidLocalCompanyAuthority(
     private fun readOriginalInstallationAttempt(original: OriginalInstallationAttempt): LocalCompanyInstallationApproval {
         val owner = requireInstallationOwner()
         owner.readOriginalInstallationAttempt(original)
-        val state = requireState()
+        return joinOriginalInstallationApproval(owner, original, requireState())
+    }
+
+    private fun joinOriginalInstallationApproval(
+        owner: AndroidSelfOwnedHistoryAnchor,
+        original: OriginalInstallationAttempt,
+        state: LocalCompanyAuthorityStateV1,
+        freshApproval: AndroidLocalInstallerAuthentication.HeadApproval? = null,
+    ): LocalCompanyInstallationApproval {
         val snapshot = requireOriginalInstallationSnapshot(original.snapshot, state)
         val claim = requireInstallationClaim(state, snapshot, original.facts)
         if (claim.retirementEvidence != null) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
         val proof = originalHumanApproval(claim, snapshot, original.facts)
         owner.retainOriginalIssuerApproval(original, proof)
-        owner.readOriginalInstallationAttempt(original)
-        val checked = requireInstallationClaim(requireState(), snapshot, original.facts)
+        if (freshApproval == null) owner.readOriginalInstallationAttempt(original)
+        val checkedState = requireState()
+        val checked = requireInstallationClaim(checkedState, snapshot, original.facts)
         if (checked != claim) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        if (freshApproval != null) {
+            traceInstallationApproval("human-target-history-joined")
+            val purpose = LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE
+            authentication.requireHeadStillCurrent(freshApproval, checkedState, purpose,
+                snapshot.definition.originalRequestId, snapshot.definitionDigest)
+            // This observation includes the historical attempt checks. Read the
+            // freshly joined native record once at issuance, after the issuer readback.
+            owner.requireOriginalAttemptForIssuance(original)
+            requireNewIssuance(purpose)
+        }
         return LocalCompanyInstallationApproval(original, proof)
+    }
+
+    private fun traceInstallationApproval(phase: String) {
+        try { work.platform.info("Original installation approval phase: $phase") }
+        catch (_: Throwable) { /* Preserve the actual outcome when diagnostics fail. */ }
     }
 
     override fun acknowledgeOriginalInstallationReceipt(completion: OriginalInstallationCompletion): LocalInstallationSignedAcknowledgementV2 {
@@ -380,8 +485,9 @@ internal class AndroidLocalCompanyAuthority(
             attemptSequence != admission.nextAttemptSequence) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         admission.consumeProspectiveAttempt(prospectiveAttemptId)
         if (requireInstallationOwner() !== actualAnchor) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        // The native anchor checked the proposal in this exact cut and reobserves
+        // its envelope and journal after authorization, before forcing the attempt.
         requireSameInstallationSnapshot(admission.originalSnapshot, snapshot)
-        requireSameInstallationSnapshot(admission.originalSnapshot, actualAnchor.requireOriginalProposal(proposal))
         val state = requireState()
         requireInstallationAdmission(state, snapshot, attemptSequence)
         val headApproval = admission.headApproval as? AndroidLocalInstallerAuthentication.HeadApproval
@@ -545,42 +651,57 @@ internal class AndroidLocalCompanyAuthority(
         return foundingAction(requireBootstrap())
     }
 
-    /** Read/derive only. This operation completes before signing/persistence is admitted. */
-    fun prepareFoundingCredentials(action: LocalCompanyFoundingAction, installerSecret: CharArray,
-        headSecret: CharArray): PreparedFoundingCredentials {
-        requireNewIssuance()
+    /** Both credential preparations are read-only until the final founding commit. */
+    fun prepareFoundingInstaller(action: LocalCompanyFoundingAction, secret: CharArray): PreparedFoundingCredentials {
         if (preparedFounding.get() != null) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
-        // Static diagnostics are outside the lifecycle monitor; the original watchdog stays armed.
-        try { work.platform.info("Company founding phase: body-admitted") }
-        catch (_: Throwable) { /* best-effort diagnostics never change the original result */ }
+        val original = requireFoundingPreparation(action)
+        val installer = authentication.prepareFoundingInstaller(secret)
+        try {
+            if (requireFoundingPreparation(action) !== original) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+            val prepared = PreparedFoundingCredentials(action, original, installer, null)
+            if (!preparedFounding.compareAndSet(null, prepared)) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
+            traceCompanyFounding("installer-credential-returned")
+            return prepared
+        } catch (failure: Throwable) { installer.clear(); throw failure }
+    }
+
+    fun prepareFoundingHead(prepared: PreparedFoundingCredentials, secret: CharArray): PreparedFoundingCredentials {
+        if (preparedFounding.get() !== prepared || prepared.head != null || prepared.installer.boot != environment.bootCount) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        }
+        if (requireFoundingPreparation(prepared.action) !== prepared.original) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        }
+        val head = authentication.prepareFoundingHead(secret)
+        var installer: AndroidLocalFoundingVerifier? = null
+        try {
+            if (requireFoundingPreparation(prepared.action) !== prepared.original) {
+                selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+            }
+            installer = prepared.installer.copyForExecution()
+            val complete = PreparedFoundingCredentials(prepared.action, prepared.original, installer, head)
+            if (!preparedFounding.compareAndSet(prepared, complete)) {
+                selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            }
+            traceCompanyFounding("head-credential-returned")
+            return complete
+        } catch (failure: Throwable) { installer?.clear(); head.clear(); throw failure }
+    }
+
+    private fun requireFoundingPreparation(action: LocalCompanyFoundingAction): LocalCompanyAuthorityBootstrapV1 {
+        requireNewIssuance()
         val original = requireBootstrap()
         if (registry.readState(keys) != null) selfOwnedFail(SelfOwnedInstallationFailureV1.ALREADY_ENROLLED)
         if (original.original.enrollmentStarted) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         if (!original.complete()) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
-        keys.assertAllCompanyKeys(); requireFoundingAction(action, original)
-        try { work.platform.info("Company founding phase: installer-credential-next") }
-        catch (_: Throwable) { /* best-effort diagnostics never change the original result */ }
-        val installer = authentication.prepareFoundingInstaller(installerSecret)
-        var head: AndroidLocalFoundingVerifier? = null
-        var prepared: PreparedFoundingCredentials? = null
-        try {
-            try { work.platform.info("Company founding phase: installer-credential-returned") }
-            catch (_: Throwable) { /* best-effort diagnostics never change the original result */ }
-            try { work.platform.info("Company founding phase: head-credential-next") }
-            catch (_: Throwable) { /* best-effort diagnostics never change the original result */ }
-            head = authentication.prepareFoundingHead(headSecret)
-            try { work.platform.info("Company founding phase: head-credential-returned") }
-            catch (_: Throwable) { /* best-effort diagnostics never change the original result */ }
-            requireNewIssuance()
-            if (requireBootstrap() !== original) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
-            requireFoundingAction(action, original)
-            prepared = PreparedFoundingCredentials(action, original, installer, head)
-            if (!preparedFounding.compareAndSet(null, prepared)) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
-            return prepared
-        } catch (failure: Throwable) {
-            prepared?.let { preparedFounding.compareAndSet(it, null) }
-            installer.clear(); head?.clear(); throw failure
-        }
+        keys.assertAllCompanyKeys()
+        requireFoundingAction(action, original)
+        return original
+    }
+
+    private fun traceCompanyFounding(phase: String) {
+        try { work.platform.info("Company founding phase: $phase") }
+        catch (_: Throwable) { /* Preserve the actual founding result if diagnostics fail. */ }
     }
 
     /** Only the exact privately retained preparation can be consumed, once. No renewed action
@@ -590,13 +711,10 @@ internal class AndroidLocalCompanyAuthority(
         if (!preparedFounding.compareAndSet(prepared, null)) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         try {
             val action = prepared.action
-            val original = requireBootstrap()
+            val original = requireFoundingPreparation(action)
             if (original !== prepared.original) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
-            if (registry.readState(keys) != null) selfOwnedFail(SelfOwnedInstallationFailureV1.ALREADY_ENROLLED)
-            if (original.original.enrollmentStarted) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-            if (!original.complete()) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
-            keys.assertAllCompanyKeys(); requireFoundingAction(action, original)
-            if (prepared.installer.boot != environment.bootCount || prepared.head.boot != environment.bootCount) {
+            val headVerifier = prepared.head ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            if (prepared.installer.boot != environment.bootCount || headVerifier.boot != environment.bootCount) {
                 selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
             }
             val installer = prepared.installer.copyIntoAccount { salt, verifier ->
@@ -604,10 +722,10 @@ internal class AndroidLocalCompanyAuthority(
                     original.original.facts.installerLogin, 0L, 0L, true, SelfOwnedOctetsV1(salt), SelfOwnedOctetsV1(verifier),
                     0, null, prepared.installer.boot, prepared.installer.createdElapsedMillis, 0L)
             }
-            val head = prepared.head.copyIntoAccount { salt, verifier ->
+            val head = headVerifier.copyIntoAccount { salt, verifier ->
                 LocalCompanyHeadAccountV1(original.headAuthorityId, original.headEnrollmentId, original.headName, original.headLogin,
                     0L, 0L, true, 0L, true, 0L, true, SelfOwnedOctetsV1(salt), SelfOwnedOctetsV1(verifier),
-                    0, null, prepared.head.boot, prepared.head.createdElapsedMillis, 0L)
+                    0, null, headVerifier.boot, headVerifier.createdElapsedMillis, 0L)
             }
             prepared.clear()
             val root = keys.rootAnnouncement()
@@ -631,13 +749,13 @@ internal class AndroidLocalCompanyAuthority(
         } finally { prepared.clear() }
     }
 
-    /** Bounded scratch transfer only; called by the final task factory AFTER work admission.
+    /** Bounded scratch transfer only; called by the next task factory AFTER work admission.
      * Its independent buffers cannot be erased by the original caller's finally cleanup. */
     fun adoptFoundingCredentials(prepared: PreparedFoundingCredentials): PreparedFoundingCredentials {
         val installer = prepared.installer.copyForExecution()
         var head: AndroidLocalFoundingVerifier? = null
         try {
-            head = prepared.head.copyForExecution()
+            head = prepared.head?.copyForExecution()
             val adopted = PreparedFoundingCredentials(prepared.action, prepared.original, installer, head)
             if (!preparedFounding.compareAndSet(prepared, adopted)) {
                 selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
@@ -655,8 +773,8 @@ internal class AndroidLocalCompanyAuthority(
 
     internal class PreparedFoundingCredentials(val action: LocalCompanyFoundingAction,
         val original: LocalCompanyAuthorityBootstrapV1, val installer: AndroidLocalFoundingVerifier,
-        val head: AndroidLocalFoundingVerifier) {
-        fun clear() { installer.clear(); head.clear() }
+        val head: AndroidLocalFoundingVerifier?) {
+        fun clear() { installer.clear(); head?.clear() }
         override fun toString(): String = "PreparedFoundingCredentials([REDACTED])"
     }
 
@@ -926,7 +1044,7 @@ internal class AndroidLocalCompanyInstallationAdmission internal constructor(
         nextAttemptSequence: Long, headApproval: AndroidLocalInstallerAuthentication.HeadApproval,
         protectedHeadStateDigest: PayloadDigest) : this(authority, originalAnchor, originalProposal, originalSnapshot,
         nextAttemptSequence, headApproval, headApproval.accountRevision, headApproval.credentialRevision,
-        headApproval.purposeRevision, headApproval.keyRevision, headApproval.expires, protectedHeadStateDigest)
+        headApproval.purposeRevision, headApproval.keyRevision, headApproval.actionDeadline, protectedHeadStateDigest)
     private var prospectiveAttempt: DomainId? = null
     private var consumed = false
     private var checked = false

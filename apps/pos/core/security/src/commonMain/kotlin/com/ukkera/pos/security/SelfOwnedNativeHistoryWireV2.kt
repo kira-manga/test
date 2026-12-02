@@ -32,6 +32,8 @@ public object SelfOwnedNativeHistoryWireV2 {
     public const val BUSINESS_PUBLICATION_RECORD_FORMAT: Int = 5
     internal const val MASTER_SDK_ORIGINAL_RECORD_DOMAIN: String = "anchor-record-master-sdk-original/v6"
     public const val MASTER_SDK_ORIGINAL_RECORD_FORMAT: Int = 6
+    private const val ORDINARY_SUBMISSION_RECORD_DOMAIN = "anchor-record-ordinary-submission/v7"
+    public const val ORDINARY_SUBMISSION_RECORD_FORMAT: Int = 7
     public const val MAX_FINAL_DEADLINE_DECISIONS: Int = NativeHistoryFinalDecisionCapacity.MAX_DECISIONS
 
     private fun recordDomain(format: Int): String = when (format) {
@@ -40,6 +42,7 @@ public object SelfOwnedNativeHistoryWireV2 {
         PROTECTED_FINAL_RECORD_FORMAT -> PROTECTED_FINAL_RECORD_DOMAIN
         BUSINESS_PUBLICATION_RECORD_FORMAT -> BUSINESS_PUBLICATION_RECORD_DOMAIN
         MASTER_SDK_ORIGINAL_RECORD_FORMAT -> MASTER_SDK_ORIGINAL_RECORD_DOMAIN
+        ORDINARY_SUBMISSION_RECORD_FORMAT -> ORDINARY_SUBMISSION_RECORD_DOMAIN
         else -> malformed()
     }
 
@@ -71,6 +74,7 @@ public object SelfOwnedNativeHistoryWireV2 {
                 bool(it.businessPublications != null)
                 it.businessPublications?.let { proof -> ownedField(NativeBusinessPublicationObservationWire.encodeProof(proof)) }
             }
+            if (value.recordFormat >= ORDINARY_SUBMISSION_RECORD_FORMAT) int(it.ordinarySubmission.tag)
         }
         bool(value.roleIntent != null); value.roleIntent?.let {
             int(it.role.tag); long(it.generation); id(it.requestId); digest(it.requestDigest); digest(it.authorizationDigest)
@@ -130,7 +134,9 @@ public object SelfOwnedNativeHistoryWireV2 {
             val publications = if (format >= BUSINESS_PUBLICATION_RECORD_FORMAT && bool())
                 decodedField(NativeBusinessPublicationObservationWire.MAX_PROOF_BYTES, NativeBusinessPublicationObservationWire::decodeProof)
                 else null
-            NativeHistoryPendingV2(pendingChild, intent, deadline, protectedFinal, publications)
+            val ordinary = if (format >= ORDINARY_SUBMISSION_RECORD_FORMAT) NativeOrdinaryRoomSubmission.fromTag(int())
+                else NativeOrdinaryRoomSubmission.UNSUPPORTED
+            NativeHistoryPendingV2(pendingChild, intent, deadline, protectedFinal, publications, ordinary)
         } else null
         val role = if (bool()) NativeHistoryRoleIntentV2(NativeHistoryDesiredRoleV2.fromTag(int()), long(), id(), digest(), digest()) else null
         val attempt = if (bool()) attempt(definition ?: malformed()) else null
@@ -289,6 +295,22 @@ public object SelfOwnedNativeHistoryWireV2 {
     }
     private fun NativeHistoryReaderV2.finalDeclaration(): NativeHistoryFinalDeadlineDeclaration =
         NativeHistoryFinalDeadlineDeclaration(id(), id(), digest(), UtcInstant.parseCanonical(string(30)))
+    internal fun encodeArchivedDeadlineDecision(value: NativeHistoryFinalDeadlineDecision): ByteArray {
+        val writer = NativeHistoryWriterV2(NativeHistoryFinalDecisionCapacity.MAX_DECISION_BYTES.toInt())
+        return try { writer.finalDecision(value); writer.finish() }
+        finally { writer.clear() }
+    }
+
+    /** Exact inverse of [encodeArchivedDeadlineDecision]; non-canonical bytes refuse. */
+    internal fun decodeArchivedDeadlineDecision(bytes: ByteArray): NativeHistoryFinalDeadlineDecision {
+        require(bytes.size in 1..NativeHistoryFinalDecisionCapacity.MAX_DECISION_BYTES.toInt())
+        val reader = NativeHistoryReaderV2(bytes)
+        val decoded = try { reader.finalDecision().also { reader.end() } } finally { reader.clear() }
+        val canonical = encodeArchivedDeadlineDecision(decoded)
+        try { require(canonical.contentEquals(bytes)) } finally { canonical.fill(0) }
+        return decoded
+    }
+
     private fun NativeHistoryWriterV2.finalDecision(value: NativeHistoryFinalDeadlineDecision) {
         id(value.scope.organizationId); id(value.scope.companyId); id(value.scope.branchId)
         digest(value.originalAllocationDigest); head(value.child); digest(value.originalIntentDigest)
@@ -402,14 +424,26 @@ public data class NativeHistoryRoleIntentV2(public val role: NativeHistoryDesire
     public val requestId: DomainId, public val requestDigest: PayloadDigest, public val authorizationDigest: PayloadDigest) {
     init { require(generation > 0) }
 }
+public enum class NativeOrdinaryRoomSubmission(internal val tag: Int) {
+    UNSUPPORTED(0), RESERVED(1), SUBMISSION_ALLOWED(2);
+
+    internal companion object {
+        fun fromTag(tag: Int): NativeOrdinaryRoomSubmission = requireNotNull(entries.firstOrNull { it.tag == tag })
+    }
+}
+
 public data class NativeHistoryPendingV2(public val child: NativeHistoryRecordedHeadV2,
     public val originalIntent: NativeHistoryOriginalIntentV2,
     public val finalDeadline: NativeHistoryFinalDeadlineDeclaration? = null,
     public val protectedFinal: NativeHistoryProtectedFinalDeclaration? = null,
     public val businessPublications: NativeHistoryBusinessPublicationObservationProof? = null,
+    public val ordinarySubmission: NativeOrdinaryRoomSubmission = NativeOrdinaryRoomSubmission.UNSUPPORTED,
 ) { init {
     requireNativeApprovalFinalPair(originalIntent, finalDeadline, protectedFinal)
     businessPublications?.let { require(it.child == child); it.requireIntent(originalIntent) }
+    if (ordinarySubmission != NativeOrdinaryRoomSubmission.UNSUPPORTED)
+        require(finalDeadline == null && protectedFinal == null && businessPublications == null && originalIntent.purposeTag == 2 &&
+            originalIntent.originalRequestId == originalIntent.originalOperationId && originalIntent.originalActorId != null)
 } }
 public data class NativeHistoryAttemptRecordV2(
     public val facts: LocalInstallationAttemptFactsV2, public val phase: NativeHistoryAttemptPhaseV2,
@@ -472,6 +506,18 @@ public class NativeHistoryAnchorRecordV2(
     public val businessPublicationObservations: List<NativeHistoryBusinessPublicationObservationProof> get() = publicationObservations.toList()
     private val retired = retiredAttempts.toList()
     public val retiredAttempts: List<NativeHistoryRetiredAttemptV2> get() = retired.toList()
+    /** The constructor verifies that final-decision sequences are strictly ordered.
+     * Selecting one retained fact does not verify its native event or authorize its use. */
+    public fun finalDeadlineDecisionAt(historySequence: Long): NativeHistoryFinalDeadlineDecision? =
+        decisions.getOrNull(decisions.binarySearchBy(historySequence) { it.child.historySequence })
+
+    public fun protectedFinalDecisionAt(historySequence: Long): NativeHistoryProtectedFinalDecision? =
+        protectedDecisions.getOrNull(protectedDecisions.binarySearchBy(historySequence) { it.child.historySequence })
+
+    /** Selects one native-held observation from the strictly ordered committed children. */
+    public fun businessPublicationObservationAt(historySequence: Long): NativeHistoryBusinessPublicationObservationProof? =
+        publicationObservations.getOrNull(publicationObservations.binarySearchBy(historySequence) { it.child.historySequence })
+
     /** The exact retained original database identity (POSIX V2 or Windows binding), or null if unbound. */
     public val nativeDatabase: NativeHistoryDatabaseIdentity? = database
     /**
@@ -492,12 +538,15 @@ public class NativeHistoryAnchorRecordV2(
         require(generation > 0 && denialGeneration >= 0 && retired.size <= SelfOwnedNativeHistoryWireV2.MAX_RETIRED_ATTEMPTS)
         require(recordFormat in setOf(SelfOwnedNativeHistoryWireV2.FORMAT, SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_FORMAT,
             SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_FORMAT, SelfOwnedNativeHistoryWireV2.BUSINESS_PUBLICATION_RECORD_FORMAT,
-            SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT) &&
+            SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT, SelfOwnedNativeHistoryWireV2.ORDINARY_SUBMISSION_RECORD_FORMAT) &&
             decisions.size + protectedDecisions.size <= SelfOwnedNativeHistoryWireV2.MAX_FINAL_DEADLINE_DECISIONS)
         // Absence in a legacy record is unsupported, never evidence permitting first capture.
         if (recordFormat >= SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT)
             require(requireNotNull(masterSdkOriginal).allocation.digest == allocation.digest)
         else require(masterSdkOriginal == null)
+        if (pending?.ordinarySubmission != null && pending.ordinarySubmission != NativeOrdinaryRoomSubmission.UNSUPPORTED)
+            require(recordFormat == SelfOwnedNativeHistoryWireV2.ORDINARY_SUBMISSION_RECORD_FORMAT &&
+                parent != null && pending.originalIntent.originalActorId == allocation.coordinates.firstActorId)
         require(publicationObservations.size <= NativeBusinessPublicationObservationWire.MAX_OBSERVATIONS)
         if (recordFormat == SelfOwnedNativeHistoryWireV2.FORMAT) require(decisions.isEmpty() && pending?.finalDeadline == null)
         if (recordFormat < SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_FORMAT)
@@ -540,7 +589,7 @@ public class NativeHistoryAnchorRecordV2(
                 decision.child.installationGenesisDigest == tip.installationGenesisDigest &&
                 decision.child.historySequence <= tip.historySequence && decision.child.commandEpoch <= tip.commandEpoch)
             if (decision.child.historySequence == tip.historySequence) require(decision.child == tip)
-            decisions.singleOrNull { it.child.historySequence == decision.child.historySequence }?.let { wall ->
+            finalDeadlineDecisionAt(decision.child.historySequence)?.let { wall ->
                 require(wall.child == decision.child && wall.originalIntentDigest == decision.originalIntentDigest &&
                     wall.scope == decision.scope && wall.originalAllocationDigest == decision.originalAllocationDigest &&
                     wall.declaration.originalRequestId == decision.declaration.originalRequestId &&
@@ -785,9 +834,12 @@ internal object NativeHistoryLifecycleCapacityV2 {
         require(next.recordFormat == old.recordFormat ||
             old.recordFormat < next.recordFormat && next.recordFormat in setOf(
                 SelfOwnedNativeHistoryWireV2.FINAL_DECISION_RECORD_FORMAT, SelfOwnedNativeHistoryWireV2.PROTECTED_FINAL_RECORD_FORMAT,
-                SelfOwnedNativeHistoryWireV2.BUSINESS_PUBLICATION_RECORD_FORMAT) &&
+                SelfOwnedNativeHistoryWireV2.BUSINESS_PUBLICATION_RECORD_FORMAT, SelfOwnedNativeHistoryWireV2.ORDINARY_SUBMISSION_RECORD_FORMAT) &&
                 old.parent != null && old.pending == null && next.pending != null &&
                 old.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED && old.issuerAcknowledgement != null)
+        if (next.recordFormat != old.recordFormat && next.recordFormat == SelfOwnedNativeHistoryWireV2.ORDINARY_SUBMISSION_RECORD_FORMAT)
+            require(next.pending?.ordinarySubmission == NativeOrdinaryRoomSubmission.RESERVED &&
+                old.recordFormat == SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT)
         val oldDecisions = old.finalDeadlineDecisions; val nextDecisions = next.finalDeadlineDecisions
         require(nextDecisions.size in oldDecisions.size..oldDecisions.size + 1 &&
             nextDecisions.take(oldDecisions.size) == oldDecisions)
@@ -904,14 +956,21 @@ internal object NativeHistoryLifecycleCapacityV2 {
                 require(it.child == pending.child && intentDigest(it.originalIntent) == intentDigest(pending.originalIntent) &&
                     it.finalDeadline == pending.finalDeadline && it.protectedFinal == pending.protectedFinal &&
                     it.businessPublications == pending.businessPublications && next.parent == old.parent)
+                require(it.ordinarySubmission == pending.ordinarySubmission ||
+                    pending.ordinarySubmission == NativeOrdinaryRoomSubmission.RESERVED &&
+                    it.ordinarySubmission == NativeOrdinaryRoomSubmission.SUBMISSION_ALLOWED &&
+                    next.denialGeneration == old.denialGeneration && next.roleIntent == old.roleIntent &&
+                    old.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN)
             } ?: run {
                 require(next.parent == old.parent || next.parent == pending.child)
+                require(next.parent != pending.child || pending.ordinarySubmission != NativeOrdinaryRoomSubmission.RESERVED)
                 // Original pending cannot disappear into a still-unknown attempt state.
                 require(b == null || b.phase == NativeHistoryAttemptPhaseV2.COMPLETED)
             }
         } else if (next.pending != null && a?.phase == NativeHistoryAttemptPhaseV2.COMPLETED) {
             require(old.issuerAcknowledgement != null && old.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN &&
                 next.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN && next.denialGeneration == old.denialGeneration)
+            require(next.pending.ordinarySubmission != NativeOrdinaryRoomSubmission.SUBMISSION_ALLOWED)
         }
         if (old.parent != null && next.parent != old.parent) require(pending != null && next.parent == pending.child && next.pending == null)
         if (pending != null && a?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
@@ -1013,7 +1072,8 @@ public enum class NativeHistoryTableV2(public val tag: Int, public val sqlName: 
     HEAD(101,"runtime_history_head_v2",false,false), EVENT(102,"runtime_history_event_v2",true,false),
     ROW_VERSION(103,"runtime_history_row_version_v2",true,false), CHUNK(104,"runtime_history_chunk_v2",true,false),
     ROW_TIP(105,"runtime_history_row_tip_v2",false,false), WRITE_FRAME(106,"runtime_history_write_frame_v2",false,false),
-    CAPTURE(107,"runtime_history_capture_v2",false,false);
+    CAPTURE(107,"runtime_history_capture_v2",false,false), STATE_NODE(108,"runtime_history_state_node_v1",false,false),
+    ORDINARY_COMMIT_WITNESS(109,"runtime_history_ordinary_commit_witness_v1",false,false);
 
     /** Fixed native selection, not a caller-supplied relationship/table allowlist. */
     public val hasAuthenticationImages: Boolean get() = when (this) {
@@ -1036,11 +1096,12 @@ public enum class NativeHistoryTableV2(public val tag: Int, public val sqlName: 
         AUTH_EVENT -> listOf("scope","eventId")
         APPROVAL -> listOf("scope","approvalId")
         STOCK_POSITION,STOCK_ALLOCATION,STOCK_RESERVATION,STOCK_VALUE -> listOf("scope","recordKind","recordId")
-        HEAD,WRITE_FRAME -> listOf("singleton")
+        HEAD,WRITE_FRAME,ORDINARY_COMMIT_WITNESS -> listOf("singleton")
         EVENT -> listOf("sequence")
         ROW_VERSION,CHUNK -> listOf("sequence","ordinal")
         ROW_TIP -> listOf("tableTag","key")
         CAPTURE -> listOf("captureOrdinal")
+        STATE_NODE -> listOf("location")
     }
     public val protectedTable: ProtectedLocalTable? get() = when (this) {
         ACCOUNT -> ProtectedLocalTable.ACCOUNT; POLICY -> ProtectedLocalTable.EFFECTIVE_POLICY
@@ -1060,15 +1121,18 @@ public enum class NativeHistoryTableV2(public val tag: Int, public val sqlName: 
  * nested recovery and all-writer/backup bound derivation remains an activation requirement.
  */
 public object NativeHistoryPhysicalReadProfileV2 {
+    public const val ROOM_SCHEMA_VERSION: Int = 10
+    internal const val ORDINARY_COMMIT_WITNESS_BYTES: Int = 93
     public const val METADATA_PAGE: Int = 64
+    public const val SCHEMA_BATCH_PAGES: Int = 4
     public const val MAX_SCHEMA_OBJECTS: Int = 1024
     public const val MAX_SQL_TEXT_BYTES: Int = 65_536
     public const val CHUNK_BYTES: Int = 65_536
     /** In-memory read grouping only; existing cell bytes and all wire formats stay fixed. */
     public const val CELL_BATCH_CHUNKS: Int = 16
     /** One fixed native DATA task; at most 1 MiB of chunks plus bounded metadata. */
-    public const val ROW_BATCH_ROWS: Int = 16
-    public const val ROW_BATCH_CHUNKS: Int = 128
+    public const val ROW_BATCH_ROWS: Int = 64
+    public const val ROW_BATCH_CHUNKS: Int = 512
     public const val ROW_BATCH_BYTES: Int = 1024 * 1024
     public const val MAX_KEY_BYTES: Int = 1024
     public const val MAX_ROW_ARRAY_BYTES: Int = 5 * 1024 * 1024
@@ -1081,7 +1145,14 @@ public object NativeHistoryPhysicalReadProfileV2 {
     public val applicationTables: List<NativeHistoryTableV2> get() = NativeHistoryTableV2.entries.filter { it.application }
     public val historyTables: List<NativeHistoryTableV2> get() = NativeHistoryTableV2.entries.filter { !it.application }
 
-    public fun columns(table: NativeHistoryTableV2): List<NativeHistoryColumnV2> {
+    private val tableColumns = NativeHistoryTableV2.entries.map(::buildColumns)
+
+    public fun columns(table: NativeHistoryTableV2): List<NativeHistoryColumnV2> = columnsForRead(table).toList()
+
+    internal fun columnsForRead(table: NativeHistoryTableV2): List<NativeHistoryColumnV2> =
+        tableColumns[table.ordinal]
+
+    private fun buildColumns(table: NativeHistoryTableV2): List<NativeHistoryColumnV2> {
         fun text(name: String, min: Long = 1, max: Long = 96, exact: String? = null, nullable: Boolean = false) =
             NativeHistoryColumnV2(name, NativeHistorySqliteTypeV2.TEXT, min, max, exact, nullable)
         fun integer(name: String, min: Long = 0, max: Long = Long.MAX_VALUE, nullable: Boolean = false) =
@@ -1152,6 +1223,11 @@ public object NativeHistoryPhysicalReadProfileV2 {
                 listOf("before","after").flatMap { prefix -> listOf(blob(prefix+"Key1",1,MAX_KEY_BYTES.toLong(),true),
                     blob(prefix+"Key2Text",1,MAX_KEY_BYTES.toLong(),true),integer(prefix+"Key2Integer",0,Long.MAX_VALUE,true),
                     blob(prefix+"Key3Text",1,MAX_KEY_BYTES.toLong(),true),integer(prefix+"Key3Integer",0,Long.MAX_VALUE,true)) }
+            NativeHistoryTableV2.STATE_NODE -> listOf(blob("location",1,StateTreeNodeLocationV1.MAX_BYTES.toLong()),
+                hash("digest"), blob("bytes",1,CHUNK_BYTES.toLong()))
+            NativeHistoryTableV2.ORDINARY_COMMIT_WITNESS -> listOf(integer("singleton",1,1),
+                integer("sequence",1,SelfOwnedNativeHistoryWireV2.MAX_EVENTS),
+                blob("bytes",ORDINARY_COMMIT_WITNESS_BYTES.toLong(),ORDINARY_COMMIT_WITNESS_BYTES.toLong()))
             else -> error("native.history.fixed.protected.table")
         }
     }
@@ -1194,8 +1270,26 @@ public enum class NativeHistoryReadPassV2 {
     // Actual native-owned employee initial-image prepass. Appended, never reorders an
     // existing source/wire ordinal and changes no persisted schema/header/intent format.
     EMPLOYEE_ENROLLMENTS, EMPLOYEE_ENROLLMENT_MUTATIONS, EMPLOYEE_ENROLLMENT_IMAGE, EMPLOYEE_ENROLLMENT_CHUNKS,
+    // Source-fixed bounded settled-checkpoint ledger selection passes. Appended,
+    // never reorders an existing ordinal and never sets exhaustive completeTraversal.
+    CHECKPOINT_POLICY_ACTIVATIONS, CHECKPOINT_POLICY_ACTIVATION_MUTATIONS, CHECKPOINT_POLICY_ACTIVATION_LINEAGE,
+    CHECKPOINT_POLICY_ACTIVATION_IMAGE, CHECKPOINT_POLICY_ACTIVATION_CHUNKS,
+    CHECKPOINT_DEVICE_ADMISSIONS, CHECKPOINT_DEVICE_ADMISSION_MUTATIONS, CHECKPOINT_DEVICE_ADMISSION_LINEAGE,
+    CHECKPOINT_DEVICE_ADMISSION_IMAGE, CHECKPOINT_DEVICE_ADMISSION_CHUNKS,
+    CHECKPOINT_BUSINESS_PUBLICATIONS, CHECKPOINT_BUSINESS_PUBLICATION_MUTATIONS, CHECKPOINT_BUSINESS_PUBLICATION_CHUNKS,
 }
 public enum class NativeHistoryRowKindV2 { PHYSICAL, IMAGE, PLAINTEXT, GROUP_END, PASS_END }
+
+/** Transfer bounds only. The native controller selects the profile of its actual reader. */
+public enum class NativeHistoryRowBatchProfileV2(public val rows: Int, public val chunks: Int, public val bytes: Int) {
+    TRANSACTIONAL(NativeHistoryPhysicalReadProfileV2.ROW_BATCH_ROWS, NativeHistoryPhysicalReadProfileV2.ROW_BATCH_CHUNKS,
+        NativeHistoryPhysicalReadProfileV2.ROW_BATCH_BYTES),
+    // The original census emits many tiny rows and boundaries. Fill more of
+    // the same byte allowance before returning to the caller. Each batch is
+    // guarded before and after, and each row and chunk checks active work.
+    ORIGINAL(1024, 8192, 4 * 1024 * 1024),
+}
+
 public data class NativeHistoryCellMetadataV2(public val name: String, public val type: NativeHistorySqliteTypeV2,
     public val byteCount: Long, public val integerValue: Long? = null)
 public class NativeHistoryRowMetadataV2 internal constructor(public val pass: NativeHistoryReadPassV2,
@@ -1267,7 +1361,7 @@ public class NativeHistoryPhysicalRowV2(public val table: NativeHistoryTableV2, 
     cells: List<NativeHistoryPhysicalCellV2>) {
     private val values = cells.toList()
     public val cells: List<NativeHistoryPhysicalCellV2> get() = values.toList()
-    init { require(values.size == NativeHistoryPhysicalReadProfileV2.columns(table).size) }
+    init { require(values.size == NativeHistoryPhysicalReadProfileV2.columnsForRead(table).size) }
     public fun clear(): Unit = values.forEach { cell -> when (cell) {
         is NativeHistoryPhysicalCellV2.Text -> cell.clear()
         is NativeHistoryPhysicalCellV2.Blob -> cell.clear()
@@ -1280,11 +1374,15 @@ public class NativeHistoryPhysicalRowV2(public val table: NativeHistoryTableV2, 
 public object NativeHistoryPhysicalRowWireV2 {
     private const val ROW = "ukkera.runtime-history/physical-row/v2"
     private const val KEY = "ukkera.runtime-history/physical-key/v2"
+    private val keyColumns = NativeHistoryTableV2.entries.map { table ->
+        val columns = NativeHistoryPhysicalReadProfileV2.columnsForRead(table)
+        table.keyColumns.map { key -> columns.single { it.name == key } }
+    }
     public fun encode(row: NativeHistoryPhysicalRowV2): ByteArray {
         val writer = NativeHistoryWriterV2(NativeHistoryPhysicalReadProfileV2.MAX_ROW_BYTES.toInt())
         return try {
             writer.string(ROW); writer.int(row.table.tag); writer.long(row.rowId); writer.int(row.cells.size)
-            NativeHistoryPhysicalReadProfileV2.columns(row.table).zip(row.cells).forEach { (column,cell) -> put(writer,column,cell) }
+            NativeHistoryPhysicalReadProfileV2.columnsForRead(row.table).zip(row.cells).forEach { (column,cell) -> put(writer,column,cell) }
             writer.finish()
         } finally { writer.clear() }
     }
@@ -1295,18 +1393,19 @@ public object NativeHistoryPhysicalRowWireV2 {
         return try {
             require(reader.string(64) == ROW)
             val table = NativeHistoryTableV2.fromTag(reader.int()); val rowId = reader.long()
-            val columns = NativeHistoryPhysicalReadProfileV2.columns(table); require(reader.int() == columns.size)
+            val columns = NativeHistoryPhysicalReadProfileV2.columnsForRead(table); require(reader.int() == columns.size)
             columns.forEach { cells += get(reader,it) }
             reader.end()
             NativeHistoryPhysicalRowV2(table,rowId,cells).also { cells.clear() } // Transfer only after exact EOF.
         } finally { cells.forEach(::clearCell); reader.clear() }
     }
     public fun key(row: NativeHistoryPhysicalRowV2): ByteArray {
-        val columns = NativeHistoryPhysicalReadProfileV2.columns(row.table)
-        return encodeKey(row.table,row.table.keyColumns.map { name -> row.cells[columns.indexOfFirst { it.name == name }] })
+        val columns = NativeHistoryPhysicalReadProfileV2.columnsForRead(row.table)
+        val cells = row.cells
+        return encodeKey(row.table,row.table.keyColumns.map { name -> cells[columns.indexOfFirst { it.name == name }] })
     }
     public fun encodeKey(table: NativeHistoryTableV2, cells: List<NativeHistoryPhysicalCellV2>): ByteArray {
-        val columns = table.keyColumns.map { key -> NativeHistoryPhysicalReadProfileV2.columns(table).single { it.name == key } }
+        val columns = keyColumns[table.ordinal]
         require(columns.size == cells.size)
         val writer = NativeHistoryWriterV2(NativeHistoryPhysicalReadProfileV2.MAX_KEY_BYTES)
         return try {
@@ -1315,13 +1414,24 @@ public object NativeHistoryPhysicalRowWireV2 {
         } finally { writer.clear() }
     }
     public fun requireKey(table: NativeHistoryTableV2, bytes: ByteArray) {
+        validateKey(bytes, table)
+    }
+
+    /** Select the closed table of a canonical encoded key after validating its
+     * entire schema and EOF. It does not identify a current row or a grant. */
+    public fun keyTable(bytes: ByteArray): NativeHistoryTableV2 = validateKey(bytes, null)
+
+    private fun validateKey(bytes: ByteArray, expected: NativeHistoryTableV2?): NativeHistoryTableV2 {
         require(bytes.size <= NativeHistoryPhysicalReadProfileV2.MAX_KEY_BYTES)
         val reader = NativeHistoryReaderV2(bytes)
         try {
-            require(reader.string(64) == KEY && reader.int() == table.tag)
-            val columns = table.keyColumns.map { key -> NativeHistoryPhysicalReadProfileV2.columns(table).single { it.name == key } }
+            require(reader.string(64) == KEY)
+            val tag = reader.int()
+            val table = expected?.also { require(it.tag == tag) } ?: NativeHistoryTableV2.fromTag(tag)
+            val columns = keyColumns[table.ordinal]
             require(reader.int() == columns.size)
             columns.forEach { clearCell(get(reader,it)) }; reader.end()
+            return table
         } finally { reader.clear() }
     }
     private fun clearCell(cell: NativeHistoryPhysicalCellV2) {
@@ -1380,19 +1490,42 @@ public object NativeHistoryOwnedSqlV2 {
     public data class Object(public val type: String, public val table: String, public val sql: String?)
     private fun quoted(value: String): String = "`$value`"
     private const val FRAME_REQUIRED = "SELECT CASE WHEN (SELECT count(*) FROM runtime_history_write_frame_v2 WHERE singleton=1) != 1 THEN RAISE(ABORT, 'original writer frame required') END; "
-    public fun normalized(sql: String?): String? = sql?.replaceFirst(
-        Regex("^CREATE (?:TEMP | )?(TABLE|TRIGGER|(?:UNIQUE )?INDEX) (?:IF NOT EXISTS )?"), "CREATE $1 ")
+    private val createPrefix = Regex("^CREATE (?:TEMP | )?(TABLE|TRIGGER|(?:UNIQUE )?INDEX) (?:IF NOT EXISTS )?")
+    public fun normalized(sql: String?): String? = sql?.replaceFirst(createPrefix, "CREATE $1 ")
 
     public val persistentGuards: Map<String,Object> = buildMap {
         fun trigger(table: NativeHistoryTableV2, name: String, operation: String, body: String) {
             put(name,Object("trigger",table.sqlName,"CREATE TRIGGER `$name` BEFORE $operation ON `${table.sqlName}` BEGIN $body"+"END"))
         }
         for(table in NativeHistoryTableV2.entries) {
-            val columns=NativeHistoryPhysicalReadProfileV2.columns(table)
+            val columns=NativeHistoryPhysicalReadProfileV2.columnsForRead(table)
             for(operation in listOf("INSERT","UPDATE","DELETE")) {
                 val name="__rh_guard_${table.tag}_${operation.lowercase()}"
                 val body=when {
                     table.immutable && operation!="INSERT" -> "SELECT RAISE(ABORT, 'immutable original history'); "
+                    table==NativeHistoryTableV2.ORDINARY_COMMIT_WITNESS -> {
+                        if (operation=="UPDATE") "SELECT RAISE(ABORT, 'ordinary commit witness is replaced atomically'); "
+                        else {
+                            val row = if (operation=="DELETE") "OLD" else "NEW"
+                            val requireHead = if (operation=="INSERT")
+                                "OR NOT EXISTS(SELECT 1 FROM runtime_history_head_v2 WHERE singleton=1 AND sequence=$row.sequence) "
+                            else ""
+                            "SELECT CASE WHEN EXISTS(SELECT 1 FROM runtime_history_write_frame_v2) " +
+                                "OR EXISTS(SELECT 1 FROM runtime_history_capture_v2) " +
+                                "OR typeof($row.singleton)!='integer' OR $row.singleton!=1 " +
+                                "OR typeof($row.sequence)!='integer' OR $row.sequence<1 " +
+                                "OR typeof($row.bytes)!='blob' OR length($row.bytes)!=${NativeHistoryPhysicalReadProfileV2.ORDINARY_COMMIT_WITNESS_BYTES} " +
+                                requireHead + "THEN RAISE(ABORT, 'ordinary commit witness cut') END; "
+                        }
+                    }
+                    table==NativeHistoryTableV2.STATE_NODE && operation!="DELETE" -> {
+                        val stableLocation = if (operation=="UPDATE") "OR OLD.location IS NOT NEW.location OR OLD.rowid IS NOT NEW.rowid " else ""
+                        FRAME_REQUIRED + "SELECT CASE WHEN typeof(NEW.location)!='blob' " +
+                            "OR length(NEW.location) NOT BETWEEN 1 AND ${StateTreeNodeLocationV1.MAX_BYTES} " +
+                            "OR typeof(NEW.digest)!='text' OR length(NEW.digest)!=64 OR NEW.digest GLOB '*[^0-9a-f]*' " +
+                            "OR typeof(NEW.bytes)!='blob' OR length(NEW.bytes) NOT BETWEEN 1 AND ${NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES} " +
+                            stableLocation + "THEN RAISE(ABORT, 'checkpoint node location or shape') END; "
+                    }
                     table==NativeHistoryTableV2.WRITE_FRAME && operation=="UPDATE" -> "SELECT RAISE(ABORT, 'original frame immutable'); "
                     table==NativeHistoryTableV2.WRITE_FRAME && operation=="INSERT" ->
                         "SELECT CASE WHEN NEW.singleton!=1 OR EXISTS(SELECT 1 FROM runtime_history_write_frame_v2) THEN RAISE(ABORT, 'original frame already exists') END; "
@@ -1431,7 +1564,7 @@ public object NativeHistoryOwnedSqlV2 {
     public const val IMAGE_ROW_ID_COLUMN: String = "__rh_rowid"
     public val captureObjects: Map<String,Object> = buildMap {
         for(table in NativeHistoryTableV2.entries.filter { it.application }) {
-            val columns=NativeHistoryPhysicalReadProfileV2.columns(table)
+            val columns=NativeHistoryPhysicalReadProfileV2.columnsForRead(table)
             val spool="__rh_image_${table.tag}"
             check(columns.none { it.name in setOf(IMAGE_ORDINAL_COLUMN, IMAGE_SIDE_COLUMN, IMAGE_ROW_ID_COLUMN) })
             put(spool,Object("table",spool,"CREATE TEMP TABLE `$spool` (`$IMAGE_ORDINAL_COLUMN` INTEGER NOT NULL, `$IMAGE_SIDE_COLUMN` INTEGER NOT NULL, `$IMAGE_ROW_ID_COLUMN` INTEGER NOT NULL, "+
@@ -1463,10 +1596,12 @@ public object NativeHistoryOwnedSqlV2 {
     }
     public const val TRACKING: String = "room_table_modification_log"
     public const val TRACKING_TABLE_SQL: String = "CREATE TEMP TABLE IF NOT EXISTS room_table_modification_log (table_id INTEGER PRIMARY KEY, invalidated INTEGER NOT NULL DEFAULT 0)"
+    private val normalizedTrackingTableSql = normalized(TRACKING_TABLE_SQL)
     /** In this service no DAO flow/observer is registered. An unknown or look-alike trigger
      * never passes by name prefix. A future observer registry must bind generated table IDs. */
     public fun isTrackingTable(type: String,name: String,table: String,sql: String?): Boolean =
-        type=="table" && name==TRACKING && table==TRACKING && normalized(sql)==normalized(TRACKING_TABLE_SQL)
+        type=="table" && name==TRACKING && table==TRACKING &&
+            (sql==normalizedTrackingTableSql || normalized(sql)==normalizedTrackingTableSql)
     public val housekeepingStatements: Set<String> = setOf(
         "SELECT * FROM room_table_modification_log WHERE invalidated = 1",
         "UPDATE room_table_modification_log SET invalidated = 0 WHERE invalidated = 1",

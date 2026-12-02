@@ -26,6 +26,7 @@ import com.ukkera.pos.security.LocalSessionMaintenance
 import com.ukkera.pos.security.ProtectedLocalActionApproval
 import com.ukkera.pos.security.LocalSessions
 import com.ukkera.pos.security.MonotonicMoment
+import com.ukkera.pos.security.NativeHistoryRecordedHeadV2
 import com.ukkera.pos.security.PasswordHashRecord
 import com.ukkera.pos.security.SessionTransition
 import com.ukkera.pos.security.SessionTransitionDenial
@@ -75,10 +76,14 @@ internal class RoomLocalSecurityStore(
     internal fun borrowAuthorizationReader(
         owner: MasterRoomDatabase,
         connection: Transactor,
+        requireGloballyUnmutated: Boolean = false,
     ): RoomLocalAuthorizationReader {
         if (owner !== database) protectedLocalUnavailable()
+        val authReadMode = if (requireGloballyUnmutated) SettledAuthReadMode.GLOBALLY_UNMUTATED
+            else SettledAuthReadMode.UNMUTATED_AUTH_TABLES
         return RoomLocalAuthorizationReader(RoomLocalSecurityTransaction(
             database, connection, database.localSecurity(), protection, keyReference, physicalRegistry, rpcSessionFence,
+            settledAuthReadMode = authReadMode,
         ))
     }
 
@@ -86,7 +91,7 @@ internal class RoomLocalSecurityStore(
     internal fun borrowApprovalTransaction(owner: MasterRoomDatabase, connection: Transactor): RoomLocalSecurityTransaction {
         if (owner !== database) protectedLocalUnavailable()
         return RoomLocalSecurityTransaction(database, connection, database.localSecurity(), protection, keyReference,
-            physicalRegistry, rpcSessionFence)
+            physicalRegistry, rpcSessionFence, settledAuthReadMode = SettledAuthReadMode.CURRENT_FRAME_BOUND)
     }
 
     suspend fun <T> transaction(block: suspend (RoomLocalSecurityTransaction) -> T): T {
@@ -153,6 +158,13 @@ internal class RoomLocalSecurityStore(
 
 }
 
+internal enum class SettledAuthReadMode {
+    NONE,
+    UNMUTATED_AUTH_TABLES,
+    GLOBALLY_UNMUTATED,
+    CURRENT_FRAME_BOUND,
+}
+
 /** Borrowed only for one live Room writer transaction. Never retain it or treat it as authority. */
 internal class RoomLocalSecurityTransaction internal constructor(
     private val database: MasterRoomDatabase,
@@ -162,6 +174,7 @@ internal class RoomLocalSecurityTransaction internal constructor(
     private val keyReference: ProtectedStorageKeyReference,
     private val physicalRegistry: PhysicalInstructionPublicationRegistry? = null,
     private val rpcSessionFence: LocalMasterRpcSessionFence? = null,
+    private var settledAuthReadMode: SettledAuthReadMode = SettledAuthReadMode.NONE,
 ) : LocalSessionTransaction {
     private var active = true
     private var failed = false
@@ -500,10 +513,10 @@ internal class RoomLocalSecurityTransaction internal constructor(
         operatorBefore: LocalDeviceAdmission, targetBefore: LocalDeviceAdmission): Boolean =
         database.runtimeHistoryOwner?.frameFor(connection)
             ?.isAdditionalDeviceRevocationCaptureCandidate(principal, operatorBefore, targetBefore) == true
-    internal fun beginHistoryAdditionalDeviceRevocation(capture: RuntimeDeviceRevocationCaptureV2) {
+    internal fun beginHistoryAdditionalDeviceRevocation(capture: RuntimeAdditionalDeviceRevocationCapture) {
         checkNotNull(database.runtimeHistoryOwner).frameFor(connection).beginAdditionalDeviceRevocation(capture)
     }
-    internal fun completeHistoryAdditionalDeviceRevocation(capture: RuntimeDeviceRevocationCaptureV2) {
+    internal fun completeHistoryAdditionalDeviceRevocation(capture: RuntimeAdditionalDeviceRevocationCapture) {
         checkNotNull(database.runtimeHistoryOwner).frameFor(connection).completeAdditionalDeviceRevocation(capture)
     }
     private fun hasFinalizationFrame(): Boolean = originalInstallationFrame != null || authenticationFrame != null || actionApprovalFrame != null || deviceRevocationFrame != null ||
@@ -604,15 +617,69 @@ internal class RoomLocalSecurityTransaction internal constructor(
     suspend fun readIssuance(scope: BranchScope, sessionId: DomainId): LocalAccessIssuance? =
         read(ProtectedLocalRecordKey.SessionIssuance(scope, sessionId), ProtectedLocalSecurityCodec::decodeIssuance)
 
+    /** Both issuance records precede current session matching. Use one protected batch
+     * on the same settled writer when both exact envelopes are present. */
+    internal suspend fun readAuthenticationIssuances(scope: BranchScope, sessionId: DomainId):
+        Pair<LocalAccessIssuance, LocalRefreshIssuance?>? {
+        val batchProtection = protection as? BatchedDeviceProtectedLocalStorage
+        if (batchProtection != null) {
+            val records = prepareReads(listOf(
+                ProtectedLocalRecordKey.SessionIssuance(scope, sessionId),
+                ProtectedLocalRecordKey.RefreshIssuance(scope, sessionId),
+            ))
+            if (records != null) {
+                val opened = openBatch(records, batchProtection)
+                return decodeRead(records[0], opened[0], ProtectedLocalSecurityCodec::decodeIssuance) to
+                    decodeRead(records[1], opened[1], LocalAuthenticationCodec::decodeRefresh)
+            }
+        }
+        val access = readIssuance(scope, sessionId) ?: return null
+        return access to readRefresh(scope, sessionId)
+    }
+
     suspend fun readAuthConfiguration(scope: BranchScope, actorId: DomainId): LocalAuthConfiguration? =
         read(ProtectedLocalRecordKey.AuthConfiguration(scope, actorId), LocalAuthenticationCodec::decodeConfiguration)
+
+    /** The caller has authenticated issuance and admission in this same transaction. */
+    internal suspend fun readAuthenticationAccount(scope: BranchScope, actorId: DomainId):
+        Triple<ProtectedLocalAccount, LocalAuthConfiguration, ActivatedLocalPolicy>? {
+        val batchProtection = protection as? BatchedDeviceProtectedLocalStorage
+        if (batchProtection != null) {
+            val records = prepareReads(listOf(
+                ProtectedLocalRecordKey.Account(scope, actorId),
+                ProtectedLocalRecordKey.AuthConfiguration(scope, actorId),
+                ProtectedLocalRecordKey.EffectivePolicy(scope, actorId),
+            ))
+            if (records != null) {
+                val opened = openBatch(records, batchProtection)
+                return Triple(
+                    decodeRead(records[0], opened[0], ProtectedLocalSecurityCodec::decodeAccount),
+                    decodeRead(records[1], opened[1], LocalAuthenticationCodec::decodeConfiguration),
+                    decodeRead(records[2], opened[2], LocalEffectivePolicyCodec::decodePolicy),
+                )
+            }
+        }
+        // When a row is missing, authenticate the preceding rows in order before
+        // treating the session as absent. This keeps the existing refusal ordering.
+        val account = readProtectedAccount(scope, actorId) ?: return null
+        val configuration = readAuthConfiguration(scope, actorId) ?: return null
+        val policy = readPolicy(scope, actorId) ?: return null
+        return Triple(account, configuration, policy)
+    }
 
     /** Narrow account projection; no session is fabricated for a prospective recipient. */
     internal suspend fun readHandoffRecipient(scope: BranchScope, orderId: DomainId, actorId: DomainId,
         requirePresent: Boolean = false): LocalHandoffRecipient? {
         val account = readProtectedAccount(scope, actorId)
         if (account == null) { if (requirePresent) refuse(); return null }
+        if (account.state.actorId != actorId || account.state.scope != scope) refuse()
+        return projectHandoffRecipient(scope, orderId, account)
+    }
+
+    private suspend fun projectHandoffRecipient(scope: BranchScope, orderId: DomainId,
+        account: ProtectedLocalAccount): LocalHandoffRecipient? {
         if (!account.state.enabled || account.state.generation.value == Long.MAX_VALUE || account.credential == null) return null
+        val actorId = account.state.actorId
         val policy = readPolicy(scope, actorId) ?: refuse()
         val configuration = readAuthConfiguration(scope, actorId) ?: refuse()
         return validated {
@@ -626,6 +693,21 @@ internal class RoomLocalSecurityTransaction internal constructor(
     internal suspend fun handoffRecipientPage(scope: BranchScope, requesterId: DomainId, orderId: DomainId,
         after: DomainId?, limit: Int): LocalHandoffRecipientPage {
         require(limit in 1..20)
+        val mode = rootedReadMode(settledAuthReadMode)
+        if (database.runtimeHistoryOwner != null &&
+            (mode == SettledAuthReadMode.GLOBALLY_UNMUTATED || mode == SettledAuthReadMode.CURRENT_FRAME_BOUND)) {
+            val selected = mutableListOf<LocalHandoffRecipient>()
+            // The protected account set has a fixed bound independent of business history.
+            // Complete the exact membership proof even when the returned page fills first.
+            forEachAccount(scope) { account ->
+                val actor = account.state.actorId
+                if (selected.size <= limit && actor != requesterId && (after == null || actor.value > after.value)) {
+                    projectHandoffRecipient(scope, orderId, account)?.let(selected::add)
+                }
+            }
+            return if (selected.size > limit) LocalHandoffRecipientPage(selected.take(limit), selected[limit - 1].actorId)
+            else LocalHandoffRecipientPage(selected, null)
+        }
         var cursor = after?.value
         var scanned = 0
         val selected = mutableListOf<LocalHandoffRecipient>()
@@ -666,20 +748,54 @@ internal class RoomLocalSecurityTransaction internal constructor(
 
     suspend fun resolveLogin(scope: BranchScope, login: LocalLoginIdentifier): LocalAuthConfiguration? {
         val key = validated { localLoginKey(scope, login) }
-        val locator = operation { database.localAuthentication().resolveLogin(scope.storageKey(), key) } ?: return null
-        val actor = validated { check(locator.storageValid); DomainId(locator.actorId) }
+        val locator = operation { database.localAuthentication().resolveLogin(scope.storageKey(), key) }
+        val actor = locator?.let { validated { check(it.storageValid); DomainId(it.actorId) } }
+        val mode = rootedReadMode(settledAuthReadMode)
+        val owner = database.runtimeHistoryOwner
+        if (owner != null &&
+            mode in setOf(SettledAuthReadMode.GLOBALLY_UNMUTATED, SettledAuthReadMode.CURRENT_FRAME_BOUND)
+        ) {
+            operation {
+                if (scope != owner.originalScope) refuse()
+                val frame = owner.frameFor(connection)
+                val loginKey = validated { PayloadDigest(key) }
+                if (mode == SettledAuthReadMode.CURRENT_FRAME_BOUND) {
+                    frame.verifyCurrentFrameLoginActor(loginKey, actor)
+                } else {
+                    if (writes != 0) refuse()
+                    frame.verifySettledLoginActor(loginKey, actor)
+                }
+            }
+        }
+        if (actor == null) return null
         val configuration = readAuthConfiguration(scope, actor) ?: refuse()
         if (configuration.login != login || configuration.loginKey != key) refuse()
         return configuration
     }
 
+    private suspend fun protectedMemberCount(scope: BranchScope, table: RuntimeHistoryTableV2, maximum: Int): Int? {
+        val mode = rootedReadMode(settledAuthReadMode)
+        if (mode != SettledAuthReadMode.GLOBALLY_UNMUTATED && mode != SettledAuthReadMode.CURRENT_FRAME_BOUND) return null
+        val owner = database.runtimeHistoryOwner ?: return null
+        return operation {
+            if (scope != owner.originalScope) refuse()
+            owner.frameFor(connection).requireProtectedMemberCount(table, maximum,
+                requireGloballyUnmutated = mode == SettledAuthReadMode.GLOBALLY_UNMUTATED)
+        }
+    }
+
     /** Bounded paged enumeration, never an untrusted caller-selected SQL/table name. */
     suspend fun forEachAccount(scope: BranchScope, block: suspend (ProtectedLocalAccount) -> Unit) {
+        val expected = protectedMemberCount(scope, RuntimeHistoryTableV2.ACCOUNT, 4096)
         var after: String? = null
         var count = 0
         while (true) {
             val page = operation { database.localAuthentication().accountPage(scope.storageKey(), after) }
-            if (page.isEmpty()) return
+            if (page.isEmpty()) {
+                if (expected != null && (count != expected ||
+                    protectedMemberCount(scope, RuntimeHistoryTableV2.ACCOUNT, 4096) != expected)) refuse()
+                return
+            }
             for (row in page) {
                 if (++count > 4096) refuse()
                 val id = validated {
@@ -694,13 +810,16 @@ internal class RoomLocalSecurityTransaction internal constructor(
 
     /** Authenticates the entire bounded retained set, including revoked admissions. */
     suspend fun readAdmissions(scope: BranchScope): List<LocalDeviceAdmission> {
+        val expected = protectedMemberCount(scope, RuntimeHistoryTableV2.ADMISSION, 256)
         val rows = operation { database.localAuthentication().deviceIds(scope.storageKey()) }
-        if (rows.size > 256) refuse()
+        if (rows.size > 256 || (expected != null && rows.size != expected)) refuse()
         val admissions = ArrayList<LocalDeviceAdmission>(rows.size)
+        var after: String? = null
         for (row in rows) {
-            val id = validated { check(row.storageValid); DomainId(row.actorId) }
+            val id = validated { check(row.storageValid && (after == null || row.actorId > checkNotNull(after))); DomainId(row.actorId) }
             val value = readAdmission(scope, id) ?: refuse()
             admissions.add(value)
+            after = id.value
         }
         return admissions.toList()
     }
@@ -1100,15 +1219,72 @@ internal class RoomLocalSecurityTransaction internal constructor(
             policy.value, admission.value, listOf(account.fingerprint, policy.fingerprint, admission.fingerprint))
     }
 
+    /** Borrow the settled read mode only while evaluating a before-write decision. */
+    internal suspend fun <T> withSettledAuthReads(block: suspend () -> T): T {
+        ensureCurrent()
+        if (writes != 0 || settledAuthReadMode != SettledAuthReadMode.NONE) refuse()
+        settledAuthReadMode = SettledAuthReadMode.GLOBALLY_UNMUTATED
+        return try {
+            block().also { if (writes != 0) refuse() }
+        } finally {
+            settledAuthReadMode = SettledAuthReadMode.NONE
+        }
+    }
+
+    /** Current alone can bind the complete protected read to an unmutated native writer. */
+    internal class SettledCurrentAuthenticationCut(
+        val transaction: RoomLocalSecurityTransaction,
+        val frame: RoomRuntimeHistoryFrame,
+        val head: NativeHistoryRecordedHeadV2,
+    )
+
+    internal suspend fun settledCurrentAuthenticationCut(): SettledCurrentAuthenticationCut? {
+        ensureCurrent()
+        val owner = database.runtimeHistoryOwner ?: return null
+        if (!owner.operational) return null
+        if (writes != 0 || settledAuthReadMode != SettledAuthReadMode.NONE) refuse()
+        val frame = owner.frameFor(connection)
+        return SettledCurrentAuthenticationCut(this, frame, frame.unmutatedAuthenticationReadCut(this))
+    }
+
+    internal suspend fun requireSettledCurrentAuthenticationCut(cut: SettledCurrentAuthenticationCut) {
+        val observed = settledCurrentAuthenticationCut() ?: refuse()
+        if (cut.transaction !== this || cut.frame !== observed.frame || cut.head != observed.head) refuse()
+    }
+
+    /** Authenticate protected reads against the settled root plus this frame's own ordered
+     * trigger captures. Permits verified after-write protected reads within this frame. */
+    internal suspend fun <T> withCurrentFrameAuthReads(block: suspend () -> T): T {
+        ensureCurrent()
+        if (settledAuthReadMode != SettledAuthReadMode.NONE) refuse()
+        settledAuthReadMode = SettledAuthReadMode.CURRENT_FRAME_BOUND
+        return try {
+            block()
+        } finally {
+            settledAuthReadMode = SettledAuthReadMode.NONE
+        }
+    }
+
+    /** Unmutated read-only local principal verification anchored to the actual native frame. */
+    internal suspend fun readVerifiedLocalAccessFacts(scope: BranchScope, sessionId: DomainId): RoomLocalAuthorizationFacts? {
+        ensureCurrent()
+        if (writes != 0) refuse()
+        return readLocalAccessFacts(scope, sessionId, SettledAuthReadMode.GLOBALLY_UNMUTATED)
+    }
+
     /**
      * Locator-first authentication read. Actor/device originate only in authenticated issuance,
      * not an unverified principal or bearer claims. The projection never exposes a password
      * record. As with authorization reads, absence denies and decoder/AEAD errors poison the
      * transaction. Fingerprint order stays account/policy/admission/issuance.
      */
-    internal suspend fun readLocalAccessFacts(scope: BranchScope, sessionId: DomainId): RoomLocalAuthorizationFacts? {
+    internal suspend fun readLocalAccessFacts(
+        scope: BranchScope,
+        sessionId: DomainId,
+        authReadMode: SettledAuthReadMode = settledAuthReadMode,
+    ): RoomLocalAuthorizationFacts? {
         val issuance = observedRead(ProtectedLocalRecordKey.SessionIssuance(scope, sessionId),
-            ProtectedLocalSecurityCodec::decodeIssuance) ?: return null
+            ProtectedLocalSecurityCodec::decodeIssuance, authReadMode) ?: return null
         val actorId = issuance.value.actorId
         if (protection is BatchedDeviceProtectedLocalStorage) {
             // The authenticated issuance still chooses actor/device; untrusted SQL metadata
@@ -1117,7 +1293,7 @@ internal class RoomLocalSecurityTransaction internal constructor(
                 ProtectedLocalRecordKey.Account(scope, actorId),
                 ProtectedLocalRecordKey.EffectivePolicy(scope, actorId),
                 ProtectedLocalRecordKey.Admission(scope, issuance.value.deviceId),
-            )) ?: return null
+            ), authReadMode) ?: return null
             val opened = openBatch(records, protection)
             return authorizationFacts(
                 decodeObserved(records[0], opened[0], ProtectedLocalSecurityCodec::decodeAccount),
@@ -1125,11 +1301,11 @@ internal class RoomLocalSecurityTransaction internal constructor(
                 decodeObserved(records[2], opened[2], ProtectedLocalSecurityCodec::decodeAdmission), issuance)
         }
         val account = observedRead(ProtectedLocalRecordKey.Account(scope, actorId),
-            ProtectedLocalSecurityCodec::decodeAccount) ?: return null
+            ProtectedLocalSecurityCodec::decodeAccount, authReadMode) ?: return null
         val policy = observedRead(ProtectedLocalRecordKey.EffectivePolicy(scope, actorId),
-            LocalEffectivePolicyCodec::decodePolicy) ?: return null
+            LocalEffectivePolicyCodec::decodePolicy, authReadMode) ?: return null
         val admission = observedRead(ProtectedLocalRecordKey.Admission(scope, issuance.value.deviceId),
-            ProtectedLocalSecurityCodec::decodeAdmission) ?: return null
+            ProtectedLocalSecurityCodec::decodeAdmission, authReadMode) ?: return null
         return authorizationFacts(account, policy, admission, issuance)
     }
 
@@ -1205,8 +1381,9 @@ internal class RoomLocalSecurityTransaction internal constructor(
     private suspend fun <T> read(
         key: ProtectedLocalRecordKey,
         decode: (ProtectedLocalBinding, ByteArray) -> T,
+        authReadMode: SettledAuthReadMode = settledAuthReadMode,
     ): T? {
-        val record = prepareRead(key) ?: return null
+        val record = prepareRead(key, authReadMode) ?: return null
         val opened = when (val result = protectedOperation {
             protection.open(keyReference, record.expected, record.sealed)
         }) {
@@ -1219,7 +1396,16 @@ internal class RoomLocalSecurityTransaction internal constructor(
     private class PreparedLocalRead(val expected: ProtectedLocalBinding, val sealed: SealedLocalRecord,
         val ciphertextByteCount: Long, val loginKey: String?)
 
-    private suspend fun prepareRead(key: ProtectedLocalRecordKey): PreparedLocalRead? {
+    private suspend fun prepareRead(
+        key: ProtectedLocalRecordKey,
+        authReadMode: SettledAuthReadMode = settledAuthReadMode,
+    ): PreparedLocalRead? {
+        val candidate = prepareReadCandidate(key)
+        verifySettledAuthRead(key, candidate?.second, authReadMode)
+        return candidate?.first
+    }
+
+    private suspend fun prepareReadCandidate(key: ProtectedLocalRecordKey): Pair<PreparedLocalRead, LocalEnvelope>? {
         val metadata = operation { metadata(key) } ?: return null
         val maximumCiphertext = key.table.maximumPlaintextBytes.toLong() + ProtectedLocalStorageFormat.TAG_BYTES
         if (!metadata.storageValid || metadata.revision < 0 ||
@@ -1230,13 +1416,87 @@ internal class RoomLocalSecurityTransaction internal constructor(
         val expected = validated { ProtectedLocalBinding(key, Revision(metadata.revision)) }
         val envelope = operation { envelope(key) } ?: refuse()
         val sealed = validated { envelope.checked(expected, metadata, keyReference) }
-        return PreparedLocalRead(expected, sealed, metadata.ciphertextByteCount, envelope.loginKey)
+        return PreparedLocalRead(expected, sealed, metadata.ciphertextByteCount, envelope.loginKey) to envelope
     }
 
-    private suspend fun prepareReads(keys: List<ProtectedLocalRecordKey>): List<PreparedLocalRead>? {
-        val records = mutableListOf<PreparedLocalRead>()
-        for (key in keys) records += prepareRead(key) ?: return null
-        return records
+    private suspend fun verifySettledAuthRead(
+        key: ProtectedLocalRecordKey,
+        envelope: LocalEnvelope?,
+        authReadMode: SettledAuthReadMode,
+    ) {
+        val mode = rootedReadMode(authReadMode)
+        if (mode == SettledAuthReadMode.NONE) return
+        if (mode == SettledAuthReadMode.UNMUTATED_AUTH_TABLES && !isBorrowedAuthorizationKey(key)) return
+        val owner = database.runtimeHistoryOwner ?: return
+        ensureCurrent()
+        if (mode != SettledAuthReadMode.CURRENT_FRAME_BOUND && writes != 0) refuse()
+        try {
+            val frame = owner.frameFor(connection)
+            if (mode == SettledAuthReadMode.CURRENT_FRAME_BOUND) {
+                frame.verifyCurrentFrameProtectedAuthRow(key = key, expected = envelope)
+            } else {
+                frame.verifySettledProtectedAuthRow(
+                    key = key,
+                    expected = envelope,
+                    requireGloballyUnmutated = mode == SettledAuthReadMode.GLOBALLY_UNMUTATED,
+                )
+            }
+        } catch (cancelled: CancellationException) {
+            failed = true
+            throw cancelled
+        } catch (_: Exception) {
+            refuse()
+        }
+        ensureCurrent()
+    }
+
+    private fun rootedReadMode(explicitMode: SettledAuthReadMode): SettledAuthReadMode {
+        if (explicitMode != SettledAuthReadMode.NONE) return explicitMode
+        val native = database.runtimeHistoryOwner?.originalRecord?.record ?: return explicitMode
+        // The original first-install transaction still owns its seed-specific image proof.
+        return if (native.parent != null && native.issuerAcknowledgement != null)
+            SettledAuthReadMode.CURRENT_FRAME_BOUND else explicitMode
+    }
+
+    private fun isBorrowedAuthorizationKey(key: ProtectedLocalRecordKey): Boolean =
+        key is ProtectedLocalRecordKey.Account || key is ProtectedLocalRecordKey.EffectivePolicy ||
+            key is ProtectedLocalRecordKey.Admission || key is ProtectedLocalRecordKey.SessionIssuance
+
+    private suspend fun prepareReads(
+        keys: List<ProtectedLocalRecordKey>,
+        authReadMode: SettledAuthReadMode = settledAuthReadMode,
+    ): List<PreparedLocalRead>? {
+        val owner = database.runtimeHistoryOwner
+        val mode = rootedReadMode(authReadMode)
+        val globallyUnmutated = mode == SettledAuthReadMode.GLOBALLY_UNMUTATED
+        val borrowedAuthorization = mode == SettledAuthReadMode.UNMUTATED_AUTH_TABLES &&
+            keys.all(::isBorrowedAuthorizationKey)
+        if (owner == null || keys.size !in 2..4 || (!globallyUnmutated && !borrowedAuthorization)) {
+            val records = mutableListOf<PreparedLocalRead>()
+            for (key in keys) records += prepareRead(key, authReadMode) ?: return null
+            return records
+        }
+
+        ensureCurrent()
+        if (writes != 0) refuse()
+        val records = ArrayList<PreparedLocalRead>(keys.size)
+        val selected = ArrayList<Pair<ProtectedLocalRecordKey, LocalEnvelope?>>(keys.size)
+        for (key in keys) {
+            val candidate = prepareReadCandidate(key)
+            selected += key to candidate?.second
+            if (candidate == null) break
+            records += candidate.first
+        }
+        try {
+            owner.frameFor(connection).verifySettledProtectedAuthRows(selected, globallyUnmutated)
+        } catch (cancelled: CancellationException) {
+            failed = true
+            throw cancelled
+        } catch (_: Exception) {
+            refuse()
+        }
+        ensureCurrent()
+        return records.takeIf { it.size == keys.size }
     }
 
     private suspend fun openBatch(records: List<PreparedLocalRead>,
@@ -1279,11 +1539,12 @@ internal class RoomLocalSecurityTransaction internal constructor(
     private suspend fun <T> observedRead(
         key: ProtectedLocalRecordKey,
         decode: (ProtectedLocalBinding, ByteArray) -> T,
-    ): ObservedLocalRecord<T>? = read(key) { binding, plaintext ->
+        authReadMode: SettledAuthReadMode = settledAuthReadMode,
+    ): ObservedLocalRecord<T>? = read(key, { binding, plaintext ->
         // read() already authenticates and strictly decodes before its owned bytes are cleared.
         // Hash the complete canonical payload, not a lossy selection of public status fields.
         ObservedLocalRecord(decode(binding, plaintext), sha256(plaintext))
-    }
+    }, authReadMode)
 
     private suspend fun sealOwned(binding: ProtectedLocalBinding, plaintext: ByteArray,
         invalidation: LocalMasterRpcSessionInvalidation,
@@ -1492,7 +1753,7 @@ internal class RoomLocalSecurityTransaction internal constructor(
 
 private class ObservedLocalRecord<T>(val value: T, val fingerprint: PayloadDigest)
 
-private class LocalEnvelope(
+internal class LocalEnvelope(
     val scope: String,
     val recordId: String,
     val dimensionKey: String?,

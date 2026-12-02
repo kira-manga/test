@@ -43,7 +43,7 @@ public class LocalBranchReportReadHandler(
         if (food) check(stock != null && foodRecipes != null) { "report.food.sources_not_installed" }
         if (query.section in setOf(LocalBranchReportSectionV1.PAYMENT_CORRECTIONS, LocalBranchReportSectionV1.RETAIL_TENDER_BREAKDOWNS))
             check(stock != null) { "report.payment_correction.sources_not_installed" }
-        val loan = stock?.let { commerceLoan(view, it) } ?: view
+        val loan = if (view is CommerceLoan) view else stock?.let { commerceLoan(view, it) } ?: view
         val sources = if (food) foodReadView(loan) else loan
         val kind = when (query.section) {
             LocalBranchReportSectionV1.CASH_SESSIONS -> CashNonSaleStoreProfile.SESSION_KIND
@@ -55,6 +55,8 @@ public class LocalBranchReportReadHandler(
             LocalBranchReportSectionV1.FOOD_PAID_SALES -> LocalFoodFinancialProfileV1.SALE
             LocalBranchReportSectionV1.FOOD_REFUND_OBLIGATIONS -> LocalFoodFinancialProfileV1.REFUND
             LocalBranchReportSectionV1.PAYMENT_CORRECTIONS -> LocalPaymentCorrectionProfileV1.RECORD
+            LocalBranchReportSectionV1.CONTAINER_DEPOSITS -> LocalDepositCodec.KIND
+            LocalBranchReportSectionV1.TIPS -> LocalTipCodec.KIND
         }
         val rows: List<LocalBranchReportRowV1>
         val nextAfter: DomainId?
@@ -67,9 +69,15 @@ public class LocalBranchReportReadHandler(
                 page.keys.map { it.id.value } == page.keys.map { it.id.value }.distinct().sorted() &&
                 page.keys.all { query.after == null || it.id.value > query.after.value } &&
                 (page.nextAfter == null || page.nextAfter == page.keys.lastOrNull()?.id))
-            rows = page.keys.map {
-                if (query.profile == LocalBranchReportProjectionV1.FOOD_REFUND_PAYOUT_V2) foodRefundReportRow(sources, it.id)
-                else reportRow(sources, query.section, it.id, foodRecipes)
+            rows = if (query.section == LocalBranchReportSectionV1.ACCEPTED_RETURNS && sources is CommerceLoan) {
+                sources.withReturnStockOriginals { shared ->
+                    page.keys.map { reportRow(shared, query.section, it.id, foodRecipes) }
+                }
+            } else {
+                page.keys.map {
+                    if (query.profile == LocalBranchReportProjectionV1.FOOD_REFUND_PAYOUT_V2) foodRefundReportRow(sources, it.id)
+                    else reportRow(sources, query.section, it.id, foodRecipes)
+                }
             }
             nextAfter = page.nextAfter
         }
@@ -170,8 +178,21 @@ private suspend fun reportRow(view: CommandReadView, section: LocalBranchReportS
                 requireLocalSalesSource(view.claim(LocalSalesStoreProfile.unique("refund_record", attempt.id)) ==
                     if (attempt.refund == null) null else value.id)
             }
+            val stockState = readReturnStockState(view, value.id)?.value
+            stockState?.let {
+                requireLocalSalesSource(
+                    it.saleId == value.saleId && it.caseId == value.claimId &&
+                        it.portionId == value.portionId && it.acceptedQuantity == value.quantity,
+                )
+            }
+            val stockPosted = stockState?.postedQuantity ?: Quantity(value.quantity.unitId, 0, value.quantity.scale)
+            val stockStatus = returnStockStatus(stockPosted, value.quantity)
+            val pendingAttempts = value.attempts.count { it.status in setOf(AttemptStatus.AWAITING_ATTESTATION, AttemptStatus.OUTCOME_UNKNOWN) }
+            val refundSettled = value.refundStatus == com.ukkera.pos.sales.RefundStatus.SETTLED &&
+                value.due.minor == 0L && pendingAttempts == 0
+            val completion = returnCompletionStatus(stockStatus, refundSettled)
             LocalBranchReportRowV1(id, value.revision, saleId, status = value.refundStatus.name,
-                pendingCount = value.attempts.count { it.status in setOf(AttemptStatus.AWAITING_ATTESTATION, AttemptStatus.OUTCOME_UNKNOWN) },
+                pendingCount = pendingAttempts,
                 amounts = listOfNotNull(
                     amount(LocalBranchReportMetricV1.ACCEPTED_RETURN_AMOUNT, value.originalPayable),
                     amount(LocalBranchReportMetricV1.ACTUAL_REFUNDS, value.refunded),
@@ -180,7 +201,9 @@ private suspend fun reportRow(view: CommandReadView, section: LocalBranchReportS
                         .filter { it.tender == Tender.Cash }.map { it.amount }.sumMoney(value.originalPayable.currency)),
                     amount(LocalBranchReportMetricV1.EXTERNAL_REFUNDS, value.attempts.mapNotNull { it.refund }
                         .filter { it.tender is Tender.External }.map { it.amount }.sumMoney(value.originalPayable.currency))) +
-                    componentAmounts(value.originalPayable.currency, value.components.map { it.kind to it.amount }))
+                    componentAmounts(value.originalPayable.currency, value.components.map { it.kind to it.amount }),
+                stockDispositionStatus = stockStatus.name,
+                completionStatus = completion.name)
         }
         LocalBranchReportSectionV1.SAFE_TRANSFERS -> {
             val value = LocalSalesStorage.transfer(view, id).value
@@ -197,6 +220,30 @@ private suspend fun reportRow(view: CommandReadView, section: LocalBranchReportS
         LocalBranchReportSectionV1.FOOD_COLLECTIONS, LocalBranchReportSectionV1.FOOD_PAID_SALES,
         LocalBranchReportSectionV1.FOOD_REFUND_OBLIGATIONS ->
             foodReportRow(view, checkNotNull(foodRecipes), section, id)
+        LocalBranchReportSectionV1.CONTAINER_DEPOSITS -> {
+            val deposit = storedDeposit(view, id).value
+            val currency = deposit.amountPerContainer.currency
+            val remaining = deposit.containers - deposit.returned
+            val collected = Money(currency, deposit.amountPerContainer.minor * deposit.containers)
+            val refunded = Money(currency, deposit.amountPerContainer.minor * deposit.returned)
+            val outstanding = Money(currency, deposit.amountPerContainer.minor * remaining)
+            val status = when {
+                deposit.returned == 0L -> "HELD"
+                remaining > 0L -> "PARTIALLY_RETURNED"
+                else -> "FULLY_RETURNED"
+            }
+            LocalBranchReportRowV1(id, deposit.revision, relatedDocumentId = deposit.saleId, cashSessionId = deposit.sessionId,
+                status = status, pendingCount = remaining.toInt(), amounts = listOfNotNull(
+                    amount(LocalBranchReportMetricV1.DEPOSIT_COLLECTED, collected),
+                    amount(LocalBranchReportMetricV1.DEPOSIT_REFUNDED, refunded),
+                    amount(LocalBranchReportMetricV1.DEPOSIT_OUTSTANDING, outstanding)))
+        }
+        LocalBranchReportSectionV1.TIPS -> {
+            val tip = storedTip(view, id).value
+            LocalBranchReportRowV1(id, Revision(0), relatedDocumentId = tip.saleId, cashSessionId = tip.sessionId,
+                status = tip.custodyAccount.name, pendingCount = 0,
+                amounts = listOfNotNull(amount(LocalBranchReportMetricV1.TIP_COLLECTED, tip.amount)))
+        }
     }
 
 /** Actual original FOOD readers only. Nothing invokes today's recipe/pricing planner, a raw

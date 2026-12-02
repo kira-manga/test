@@ -64,6 +64,10 @@ public class StreamedCommandSink internal constructor(internal val spool: Transa
     public suspend fun requireContext(access: StockRelationalAccess, context: CommandContext) {
         spool.requireContext(access, context)
     }
+    /** On a held branch, producers preserve their full historical recovery footprint. */
+    public suspend fun canSelectSettledPoolPredecessor(): Boolean = spool.canSelectSettledPoolPredecessor()
+    /** Held profile only; otherwise ordinary Returns keep their complete issue history. */
+    public suspend fun canSelectSettledIssuePredecessor(): Boolean = spool.canSelectSettledIssuePredecessor()
     public suspend fun change(value: AggregateChange) { spool.change(value) }
     public suspend fun claim(value: ClaimChange) { spool.claim(value) }
     public suspend fun job(value: JobIntent) { spool.job(value) }
@@ -146,6 +150,8 @@ internal class TransactionPlanSpool private constructor(
     internal val loan: StockSqlLoan,
     private val access: StockRelationalAccess,
     private val context: CommandContext,
+    private val recoveryHasHolds: Boolean,
+    private val checkpointBacked: Boolean,
 ) {
     private enum class Phase { BUILDING, INPUTS_CLOSED, SEALING, SEALED, INVALIDATED, WRITING, WRITTEN, CLEANED }
     private var phase: Phase = Phase.BUILDING
@@ -159,15 +165,35 @@ internal class TransactionPlanSpool private constructor(
     internal val sink: StreamedCommandSink = StreamedCommandSink(this)
 
     internal companion object {
-        suspend fun create(access: StockRelationalAccess, context: CommandContext): TransactionPlanSpool {
+        suspend fun create(access: StockRelationalAccess, context: CommandContext,
+            recoveryHasHolds: Boolean): TransactionPlanSpool {
             access.loan.requireBody()
             stockSqlRequireV2(context.scope == access.scope && context.key in StockStreamingCommandsV2.all)
-            access.requireCensus()
-            val spool = TransactionPlanSpool(access.loan, access, context)
+            val checkpointBacked = access.requirePlanCut()
+            if (!checkpointBacked) access.requireCensus()
+            else reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.STOCK_STREAMED_CHECKPOINT_VERIFIED)
+            val spool = TransactionPlanSpool(access.loan, access, context, recoveryHasHolds, checkpointBacked)
             access.loan.attach(spool)
             spool.createScratch()
             return spool
         }
+    }
+
+    internal suspend fun canSelectSettledPoolPredecessor(): Boolean {
+        requireBuilding()
+        if (recoveryHasHolds) return false
+        return when (context.key) {
+            StockStreamingCommandsV2.COLLECTION -> true
+            StockStreamingCommandsV2.RETURN -> access.requireReturnPreparationCut()
+            StockStreamingCommandsV2.STOCK -> access.requireDirectReceivingPlanCut()
+            else -> false
+        }
+    }
+
+    internal suspend fun canSelectSettledIssuePredecessor(): Boolean {
+        requireBuilding()
+        return (!recoveryHasHolds && context.key == StockStreamingCommandsV2.RETURN && access.requireReturnIssueCut())
+            .also { if (it) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.STOCK_RETURN_ISSUE_CUT_SELECTED) }
     }
 
     internal suspend fun discardByOwner() { loan.discardProposal(this) }
@@ -295,6 +321,7 @@ internal class TransactionPlanSpool private constructor(
         stockSqlRequireV2(phase == Phase.INPUTS_CLOSED && closedResultHash == sha256(value.result.copyBytes()))
         stockSqlRequireV2(owner.store === loan.owner && owner.context === context && owner.normalized.size <= MAX_STORED_BYTES &&
             (value.mustCommitBefore == null || owner.recordedAt < value.mustCommitBefore))
+        stockSqlRequireV2(!checkpointBacked || access.requirePlanCut())
         phase = Phase.SEALING
         for (resource in owner.resources) appendOwned(RetainedCommandFrameV2.Resource(resource))
         appendOwned(RetainedCommandFrameV2.Normalized(owner.normalized)); appendOwned(RetainedCommandFrameV2.Result(value.result))
@@ -305,26 +332,29 @@ internal class TransactionPlanSpool private constructor(
                 val write = frame.value
                 stockSqlRequireV2(write.key.kind in owner.handler.writableKinds && write.key.kind !in owner.protectedKinds && write.key.kind != ReservedOperations.KIND)
                 val expected = planRow(StreamedSectionV2.WRITES, RetainedCommandFramesV2.key(frame))?.expected
-                stockSqlRequireV2(write.storageGeneration == (expected?.next() ?: Revision(1)))
-                val current = dao.aggregate(write.key)
-                stockSqlRequireV2(current?.revision == expected && (current == null) == (expected == null))
+                stockSqlRequireV2(write.storageGeneration == (expected?.next() ?: Revision(1)) &&
+                    owner.store.permanence.permitsWrite(write.key.kind, expected))
+                val current = access.planAggregate(write.key)
+                stockSqlRequireV2(current?.revision == expected && (current == null) == (expected == null) &&
+                    owner.store.permanence.permitsRewrite(current))
                 if (write.key.kind in StockRelationalKindsV2.all) access.projection.project(context.scope,
                     StoredAggregate(write.key, write.storageGeneration, write.schema, write.payload, write.payloadDigest))
                 effects = stockCheckedAddV2(effects, 1)
             }
             is RetainedCommandFrameV2.Claim -> {
                 val claim = frame.value
-                stockSqlRequireV2(claim.key.namespace in owner.handler.claimNamespaces && claim.key.namespace !in owner.protectedClaims)
-                val current = dao.claim(claim.key)
+                stockSqlRequireV2(claim.key.namespace in owner.handler.claimNamespaces && claim.key.namespace !in owner.protectedClaims &&
+                    (claim.action == RetainedClaimAction.ACQUIRE || owner.store.permanence.permitsRelease(claim.key)))
+                val current = access.planClaim(claim.key)
                 stockSqlRequireV2(if (claim.action == RetainedClaimAction.ACQUIRE) current == null else current == claim.ownerId)
                 effects = stockCheckedAddV2(effects, 1)
             }
             is RetainedCommandFrameV2.Source -> when (val source = frame.value) {
                 is StreamedSourceObservationV2.Aggregate -> {
-                    val actual = dao.aggregate(source.key) ?: stockSqlUnavailableV2()
+                    val actual = access.planAggregate(source.key) ?: stockSqlUnavailableV2()
                     stockSqlRequireV2(actual.revision == source.generation && actual.schema == source.schema && actual.digest == source.payloadHash && actual.payload == source.payload)
                 }
-                is StreamedSourceObservationV2.Claim -> stockSqlRequireV2(dao.claim(source.key) == source.ownerId)
+                is StreamedSourceObservationV2.Claim -> stockSqlRequireV2(access.planClaim(source.key) == source.ownerId)
                 is StreamedSourceObservationV2.StockRange -> requireRange(source)
                 is StreamedSourceObservationV2.StockMember -> {
                     val terminal = planRow(StreamedSectionV2.SOURCES, "stock.range" to stockQueryIdV2(source.query).value)
@@ -343,11 +373,11 @@ internal class TransactionPlanSpool private constructor(
                 // No streamed producer currently declares typed item-absence semantics.
                 is StreamedSourceObservationV2.StockItemAbsent -> stockSqlUnavailableV2()
                 is StreamedSourceObservationV2.CurrentAbsent -> {
-                    stockSqlRequireV2(source.key.kind !in StockRelationalKindsV2.all && dao.aggregate(source.key) == null)
+                    stockSqlRequireV2(source.key.kind !in StockRelationalKindsV2.all && access.planAggregate(source.key) == null)
                 }
                 is StreamedSourceObservationV2.Current -> {
                     stockSqlRequireV2(source.key.kind !in StockRelationalKindsV2.all)
-                    val actual = dao.aggregate(source.key) ?: stockSqlUnavailableV2()
+                    val actual = access.planAggregate(source.key) ?: stockSqlUnavailableV2()
                     stockSqlRequireV2(actual.revision == source.generation && actual.schema == source.schema && actual.digest == source.payloadHash && actual.payload == source.payload)
                 }
             }
@@ -413,7 +443,9 @@ internal class TransactionPlanSpool private constructor(
             }
             requireOneChange()
         }
-        access.projection.census(dao)
+        // This same native frame checks reciprocal aggregate and selector mutations,
+        // and advances their expected-before proofs before it can submit a child.
+        if (!checkpointBacked) access.projection.census(dao)
         phase = Phase.WRITTEN
     }
 

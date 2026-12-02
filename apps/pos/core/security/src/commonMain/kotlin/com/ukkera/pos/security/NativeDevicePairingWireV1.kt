@@ -75,8 +75,9 @@ internal data class NativeDevicePairingBodyV1(val originalActionId: DomainId,
 
 internal data class NativeDevicePairingPossessionV1(val originalActionId: DomainId, val challengeDigest: PayloadDigest,
     val deviceId: DomainId, val keyId: DomainId, val descriptorDigest: PayloadDigest, val signature: SelfOwnedOctetsV1,
-    val sdkIdentityDigest: PayloadDigest? = null) {
-    init { require(listOf(originalActionId, deviceId, keyId).distinct().size == 3 && signature.size == 64) }
+    val sdkIdentityDigest: PayloadDigest? = null, val readmission: Boolean = false) {
+    init { require(listOf(originalActionId, deviceId, keyId).distinct().size == 3 && signature.size == 64 &&
+        (!readmission || sdkIdentityDigest != null)) }
 }
 
 /** Durable explicit one-action consent INTENT. It is not proof the head credential matched. */
@@ -124,7 +125,8 @@ internal data class NativeDevicePairingRecordV1(val body: NativeDevicePairingBod
             val target = body.requested().target
             require(proof.originalActionId == body.originalActionId && proof.challengeDigest == challenge.challengeDigest &&
                 proof.deviceId == target.admission.deviceId && proof.keyId == target.keyId && proof.descriptorDigest == target.descriptorDigest &&
-                proof.sdkIdentityDigest == body.requested().sdkIdentity?.descriptorDigest)
+                proof.sdkIdentityDigest == body.requested().sdkIdentity?.descriptorDigest &&
+                proof.value.readmission == (body.requested().readmission != null))
         }
         consent?.let {
             require(it.consentId !in nativeIdsWithoutConsent() && it.consentId !in body.origin.reservedOriginalIds() &&
@@ -218,7 +220,10 @@ internal data class NativeDevicePairingStateV1(val generation: Long, val records
             val before = prior[device]
             if (before == null) require(record.body.previousUnsignedRetirementDigest == null)
             else {
-                require(before.phase == LocalDevicePairingPhase.RETIRED_KNOWN_UNSIGNED &&
+                if (before.phase == LocalDevicePairingPhase.APPROVED) {
+                    require(record.body.previousUnsignedRetirementDigest == null)
+                    requireReadmissionPairingPredecessor(before, requested)
+                } else require(before.phase == LocalDevicePairingPhase.RETIRED_KNOWN_UNSIGNED &&
                     record.body.previousUnsignedRetirementDigest == NativeDevicePairingWireV1.retirementLinkDigest(before))
                 val a = before.body.requested().target.copyWireBytes(); val b = target.copyWireBytes()
                 try { require(a.contentEquals(b)) } finally { a.fill(0); b.fill(0) }
@@ -242,6 +247,28 @@ internal data class NativeDevicePairingStateV1(val generation: Long, val records
     override fun toString(): String = "NativeDevicePairingStateV1([REDACTED])"
 }
 
+/** Finite same-target predecessor DATA. Native callers separately require actual
+ * consumed/withdrawn history and the original root proof; this cannot grant admission. */
+internal fun requireReadmissionPairingPredecessor(before: NativeDevicePairingRecordV1,
+    after: LocalDevicePairingDefinition) {
+    val readmission = requireNotNull(after.readmission)
+    require(before.phase == LocalDevicePairingPhase.APPROVED &&
+        readmission.mode == LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL)
+    val selected = readmission.previousOriginal
+    val previous = before.body.requested()
+    require(selected.originalActionId == before.body.originalActionId &&
+        selected.originalRequestId == previous.request.requestId &&
+        LocalMasterSdkOriginal.same(selected.masterSdkOriginal, requireNotNull(previous.masterSdkOriginal)))
+    val certificate = NativeDevicePairingWireV1.certificate(before)
+    try { require(selected.authorityDigest == sha256(certificate)) } finally { certificate.fill(0) }
+    val expectedAdmission = LocalDeviceAdmissionPlaintextCodecV1.encode(previous.admission)
+    val admission = LocalDeviceAdmissionPlaintextCodecV1.encode(selected.admission)
+    val expectedSdk = requireNotNull(previous.sdkIdentity).copyWireBytes()
+    val sdk = readmission.sdkIdentity.copyWireBytes()
+    try { require(expectedAdmission.contentEquals(admission) && expectedSdk.contentEquals(sdk)) }
+    finally { expectedAdmission.fill(0); admission.fill(0); expectedSdk.fill(0); sdk.fill(0) }
+}
+
 /** NEW additive ledger/AAD/challenge/consent/signature domains. No old wire/tag/profile changes. */
 internal object NativeDevicePairingWireV1 {
     fun encodeTarget(value: DevicePairingTargetFieldsV1): ByteArray = selfOwnedEncode("new-device-pairing-target-data/v1",
@@ -251,7 +278,8 @@ internal object NativeDevicePairingWireV1 {
     fun decodeTarget(bytes: ByteArray): DevicePairingTargetFieldsV1 = selfOwnedDecode(bytes, "new-device-pairing-target-data/v1") {
         purpose(); DevicePairingTargetFieldsV1(admission(), id(), octets(65))
     }
-    fun encodeDefinition(value: DevicePairingDefinitionFieldsV1): ByteArray = if (value.masterSdkOriginal != null)
+    fun encodeDefinition(value: DevicePairingDefinitionFieldsV1): ByteArray = if (value.readmission != null)
+        NativeDevicePairingWireV4.encodeDefinition(value) else if (value.masterSdkOriginal != null)
         NativeDevicePairingWireV3.encodeDefinition(value) else if (value.sdkIdentity != null)
         NativeDevicePairingWireV2.encodeDefinition(value) else selfOwnedEncode("full-one-new-device-pairing-definition/v1",
         LocalDevicePairingProfileV1.MAXIMUM_DEFINITION_BYTES) {
@@ -259,7 +287,8 @@ internal object NativeDevicePairingWireV1 {
         val target = value.target.copyWireBytes(); try { field(target) } finally { target.fill(0) }
         octets(value.serviceAdmission); int(value.admissions.size); value.admissions.forEach { admission(it) }
     }
-    fun decodeDefinition(bytes: ByteArray): DevicePairingDefinitionFieldsV1 = if (NativeDevicePairingWireV3.isDefinition(bytes))
+    fun decodeDefinition(bytes: ByteArray): DevicePairingDefinitionFieldsV1 = if (NativeDevicePairingWireV4.isDefinition(bytes))
+        NativeDevicePairingWireV4.decodeDefinition(bytes) else if (NativeDevicePairingWireV3.isDefinition(bytes))
         NativeDevicePairingWireV3.decodeDefinition(bytes) else if (
         NativeDevicePairingWireV2.isV2Domain(bytes, "full-one-new-device-pairing-definition/v1"))
         NativeDevicePairingWireV2.decodeDefinition(bytes) else selfOwnedDecode(bytes, "full-one-new-device-pairing-definition/v1") {
@@ -275,43 +304,45 @@ internal object NativeDevicePairingWireV1 {
         val bytes = LocalCompanyAuthorityWireV1.registryAad(original)
         try { field(bytes) } finally { bytes.fill(0) }
     }
-    fun encodeChallenge(value: NativeDevicePairingBodyV1): ByteArray = selfOwnedEncode(profileDomain("original-full-device-pairing-challenge/v1", value.sdkBound),
+    fun encodeChallenge(value: NativeDevicePairingBodyV1): ByteArray = selfOwnedEncode(profileDomain("original-full-device-pairing-challenge/v1", value),
         LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES) { string(value.purpose); body(value) }
     fun decodeChallenge(bytes: ByteArray): NativeDevicePairingBodyV1 {
-        val sdkBound = NativeDevicePairingWireV2.isV2Domain(bytes, "original-full-device-pairing-challenge/v1")
-        return selfOwnedDecode(bytes, profileDomain("original-full-device-pairing-challenge/v1", sdkBound)) {
-            require(string(128) == pairingPurpose(sdkBound)); body().also { require(it.sdkBound == sdkBound) }
+        val profile = NativeDevicePairingOuterProfileV1.decode(bytes, "original-full-device-pairing-challenge/v1")
+        return selfOwnedDecode(bytes, profile.domain("original-full-device-pairing-challenge/v1")) {
+            require(string(128) == profile.purpose); body().also { require(outerProfile(it) == profile) }
         }
     }
-    fun possessionMessage(challenge: LocalDevicePairingChallenge): ByteArray = selfOwnedEncode(profileDomain("target-private-key-device-pairing-possession/v1", challenge.body.sdkBound),
+    fun possessionMessage(challenge: LocalDevicePairingChallenge): ByteArray = selfOwnedEncode(profileDomain("target-private-key-device-pairing-possession/v1", challenge.body),
         LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + 1024) {
         string(challenge.purpose)
         string("POSSESSION_ONLY_NOT_REMOTE_ATTESTATION_OR_MASTER_PEER_OR_EMPLOYEE_AUTHORITY")
         val bytes = challenge.copyWireBytes(); try { field(bytes) } finally { bytes.fill(0) }
     }
-    fun encodePossession(value: NativeDevicePairingPossessionV1): ByteArray = if (value.sdkIdentityDigest != null)
+    fun encodePossession(value: NativeDevicePairingPossessionV1): ByteArray = if (value.readmission)
+        NativeDeviceReadmissionPossessionWireV1.encode(value) else if (value.sdkIdentityDigest != null)
         NativeDevicePairingWireV2.encodePossession(value) else selfOwnedEncode("target-device-pairing-possession-data/v1",
         LocalDevicePairingProfileV1.MAXIMUM_POSSESSION_BYTES) {
         string(LocalDevicePairingProfileV1.PURPOSE); id(value.originalActionId); digest(value.challengeDigest)
         id(value.deviceId); id(value.keyId); digest(value.descriptorDigest); octets(value.signature)
     }
     fun decodePossession(bytes: ByteArray): NativeDevicePairingPossessionV1 = if (
+        NativeDeviceReadmissionPossessionWireV1.isReadmission(bytes)) NativeDeviceReadmissionPossessionWireV1.decode(bytes) else if (
         NativeDevicePairingWireV2.isV2Domain(bytes, "target-device-pairing-possession-data/v1"))
         NativeDevicePairingWireV2.decodePossession(bytes) else selfOwnedDecode(bytes, "target-device-pairing-possession-data/v1") {
         purpose(); NativeDevicePairingPossessionV1(id(), digest(), id(), id(), digest(), octets(64))
     }
-    fun actionMessage(record: NativeDevicePairingRecordV1): ByteArray = selfOwnedEncode(profileDomain("named-head-explicit-one-device-pairing-consent-action/v1", record.body.sdkBound),
+    fun actionMessage(record: NativeDevicePairingRecordV1): ByteArray = selfOwnedEncode(profileDomain("named-head-explicit-one-device-pairing-consent-action/v1", record.body),
         LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + LocalDevicePairingProfileV1.MAXIMUM_POSSESSION_BYTES + 2048) {
         string(record.body.purpose); body(record.body); octets(checkNotNull(record.possession))
         string("FRESH_NAMED_HEAD_CONSENT_TO_THIS_ONE_PAIRING_ACTION_NOT_OLD_PURPOSE_OR_GENERAL_GRANT")
     }
-    fun endorsementMessage(record: NativeDevicePairingRecordV1): ByteArray = selfOwnedEncode(profileDomain("original-root-head-approved-one-device-pairing/v1", record.body.sdkBound),
+    fun endorsementMessage(record: NativeDevicePairingRecordV1): ByteArray = selfOwnedEncode(profileDomain("original-root-head-approved-one-device-pairing/v1", record.body),
         LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + LocalDevicePairingProfileV1.COMPLETION_RESERVATION_BYTES) {
         string(record.body.purpose); body(record.body); octets(checkNotNull(record.possession))
         consent(checkNotNull(record.consent)); approval(checkNotNull(record.approvedHead))
         string("PAIRING_PREPARATION_ONLY_NO_ADMISSION_RPC_DEVICE_ADMIN_DELEGATION_SESSION_OR_STARTUP")
     }
-    fun certificate(record: NativeDevicePairingRecordV1): ByteArray = selfOwnedEncode(profileDomain("one-device-pairing-approval-certificate-data/v1", record.body.sdkBound),
+    fun certificate(record: NativeDevicePairingRecordV1): ByteArray = selfOwnedEncode(profileDomain("one-device-pairing-approval-certificate-data/v1", record.body),
         LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + LocalDevicePairingProfileV1.COMPLETION_RESERVATION_BYTES + 1024) {
         require(record.phase == LocalDevicePairingPhase.APPROVED)
         val message = endorsementMessage(record); try { field(message) } finally { message.fill(0) }
@@ -321,14 +352,14 @@ internal object NativeDevicePairingWireV1 {
     fun decodeApprovedCertificate(bytes: ByteArray): NativeDevicePairingRecordV1 {
         require(bytes.size in 1..LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES +
             LocalDevicePairingProfileV1.COMPLETION_RESERVATION_BYTES + 1024)
-        val sdkBound = NativeDevicePairingWireV2.isV2Domain(bytes, "one-device-pairing-approval-certificate-data/v1")
-        val result = selfOwnedDecode(bytes, profileDomain("one-device-pairing-approval-certificate-data/v1", sdkBound)) {
+        val profile = NativeDevicePairingOuterProfileV1.decode(bytes, "one-device-pairing-approval-certificate-data/v1")
+        val result = selfOwnedDecode(bytes, profile.domain("one-device-pairing-approval-certificate-data/v1")) {
             val message = field(LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES +
                 LocalDevicePairingProfileV1.COMPLETION_RESERVATION_BYTES)
             val signature = octets(64)
-            try { selfOwnedDecode(message, profileDomain("original-root-head-approved-one-device-pairing/v1", sdkBound)) {
-                require(string(128) == pairingPurpose(sdkBound))
-                val original = body(); require(original.sdkBound == sdkBound)
+            try { selfOwnedDecode(message, profile.domain("original-root-head-approved-one-device-pairing/v1")) {
+                require(string(128) == profile.purpose)
+                val original = body(); require(outerProfile(original) == profile)
                 val possession = octets(LocalDevicePairingProfileV1.MAXIMUM_POSSESSION_BYTES)
                 val consent = consent(); val approved = approval()
                 require(string(128) == "PAIRING_PREPARATION_ONLY_NO_ADMISSION_RPC_DEVICE_ADMIN_DELEGATION_SESSION_OR_STARTUP")
@@ -340,9 +371,38 @@ internal object NativeDevicePairingWireV1 {
         try { require(canonical.contentEquals(bytes)) } finally { canonical.fill(0) }
         return result
     }
+    /** Classification at the closed native root-key boundary, not credential or
+     * source authority. New readmission domains require their complete canonical
+     * typed message; an allowed leading domain/purpose alone is insufficient. */
+    fun requireReadmissionRootMessage(bytes: ByteArray, domain: String) {
+        val profile = NativeDevicePairingOuterProfileV1.READMISSION
+        val endorsement = profile.domain("original-root-head-approved-one-device-pairing/v1")
+        val unsigned = profile.domain("original-root-explicit-known-unsigned-device-pairing-disposition/v1")
+        require(domain == endorsement || domain == unsigned)
+        val record = selfOwnedDecode(bytes, domain) {
+            require(string(128) == if (domain == endorsement) profile.purpose else profile.retirementPurpose)
+            val original = body()
+            require(outerProfile(original) == profile)
+            if (domain == endorsement) {
+                val proof = octets(LocalDevicePairingProfileV1.MAXIMUM_POSSESSION_BYTES)
+                val consent = consent(); val approved = approval()
+                require(string(128) == "PAIRING_PREPARATION_ONLY_NO_ADMISSION_RPC_DEVICE_ADMIN_DELEGATION_SESSION_OR_STARTUP")
+                NativeDevicePairingRecordV1(original, LocalDevicePairingPhase.SIGNING_INTENT, proof, consent, approved)
+            } else {
+                val proof = if (bool()) octets(LocalDevicePairingProfileV1.MAXIMUM_POSSESSION_BYTES) else null
+                val consent = if (bool()) consent() else null
+                val disposition = disposition()
+                require(string(128) == "KNOWN_NO_PAIRING_SIGNATURE_TERMINAL_DATA_NOT_HEAD_APPROVAL_REVOCATION_ADMISSION_TRUST_OR_PERMISSION")
+                NativeDevicePairingRecordV1(original, LocalDevicePairingPhase.UNSIGNED_RETIREMENT_SIGNING_INTENT,
+                    proof, consent, unsignedDisposition = disposition)
+            }
+        }
+        val canonical = if (domain == endorsement) endorsementMessage(record) else retirementMessage(record)
+        try { require(canonical.contentEquals(bytes)) } finally { canonical.fill(0) }
+    }
     fun unsignedRecordDigest(originalBody: NativeDevicePairingBodyV1, phase: LocalDevicePairingPhase,
         retainedPossession: SelfOwnedOctetsV1?, retainedConsent: NativeDevicePairingConsentV1?): PayloadDigest {
-        val bytes = selfOwnedEncode(profileDomain("exact-original-unsigned-device-pairing-state/v1", originalBody.sdkBound),
+        val bytes = selfOwnedEncode(profileDomain("exact-original-unsigned-device-pairing-state/v1", originalBody),
             LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + 8192) {
             string(originalBody.purpose); body(originalBody); string(phase.name)
             bool(retainedPossession != null); retainedPossession?.let { octets(it) }
@@ -351,15 +411,15 @@ internal object NativeDevicePairingWireV1 {
         return try { sha256(bytes) } finally { bytes.fill(0) }
     }
     fun retirementMessage(record: NativeDevicePairingRecordV1): ByteArray = selfOwnedEncode(
-        profileDomain("original-root-explicit-known-unsigned-device-pairing-disposition/v1", record.body.sdkBound), LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + 4096) {
-        string(retirementPurpose(record.body.sdkBound)); body(record.body)
+        profileDomain("original-root-explicit-known-unsigned-device-pairing-disposition/v1", record.body), LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + 4096) {
+        string(outerProfile(record.body).retirementPurpose); body(record.body)
         bool(record.possession != null); record.possession?.let { octets(it) }
         bool(record.consent != null); record.consent?.let { consent(it) }
         disposition(requireNotNull(record.unsignedDisposition))
         string("KNOWN_NO_PAIRING_SIGNATURE_TERMINAL_DATA_NOT_HEAD_APPROVAL_REVOCATION_ADMISSION_TRUST_OR_PERMISSION")
     }
     private fun signedRetirementData(record: NativeDevicePairingRecordV1): ByteArray = selfOwnedEncode(
-        profileDomain("signed-original-known-unsigned-device-pairing-data/v1", record.body.sdkBound), LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + 6144) {
+        profileDomain("signed-original-known-unsigned-device-pairing-data/v1", record.body), LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + 6144) {
         require(record.phase == LocalDevicePairingPhase.RETIRED_KNOWN_UNSIGNED)
         val message = retirementMessage(record); try { field(message) } finally { message.fill(0) }
         octets(record.retirementEndorsement)
@@ -368,21 +428,21 @@ internal object NativeDevicePairingWireV1 {
         val bytes = signedRetirementData(record); return try { sha256(bytes) } finally { bytes.fill(0) }
     }
     fun retirementCertificate(record: NativeDevicePairingRecordV1, root: SelfOwnedOctetsV1): ByteArray = selfOwnedEncode(
-        profileDomain("original-known-unsigned-device-pairing-terminal-certificate-data/v1", record.body.sdkBound), LocalDevicePairingProfileV1.MAXIMUM_RETIREMENT_BYTES) {
-        string(retirementPurpose(record.body.sdkBound))
+        profileDomain("original-known-unsigned-device-pairing-terminal-certificate-data/v1", record.body), LocalDevicePairingProfileV1.MAXIMUM_RETIREMENT_BYTES) {
+        string(outerProfile(record.body).retirementPurpose)
         val bytes = signedRetirementData(record); try { field(bytes) } finally { bytes.fill(0) }; octets(root)
     }
     fun decodeRetirementCertificate(bytes: ByteArray): NativeDevicePairingRetirementCertificateV1 {
-        val sdkBound = NativeDevicePairingWireV2.isV2Domain(bytes, "original-known-unsigned-device-pairing-terminal-certificate-data/v1")
-        return selfOwnedDecode(bytes, profileDomain("original-known-unsigned-device-pairing-terminal-certificate-data/v1", sdkBound)) {
-        require(string(128) == retirementPurpose(sdkBound))
+        val profile = NativeDevicePairingOuterProfileV1.decode(bytes, "original-known-unsigned-device-pairing-terminal-certificate-data/v1")
+        return selfOwnedDecode(bytes, profile.domain("original-known-unsigned-device-pairing-terminal-certificate-data/v1")) {
+        require(string(128) == profile.retirementPurpose)
         val signed = field(LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + 6144)
-        val record = try { selfOwnedDecode(signed, profileDomain("signed-original-known-unsigned-device-pairing-data/v1", sdkBound)) {
+        val record = try { selfOwnedDecode(signed, profile.domain("signed-original-known-unsigned-device-pairing-data/v1")) {
             val message = field(LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + 4096)
             val signature = octets(64)
-            try { selfOwnedDecode(message, profileDomain("original-root-explicit-known-unsigned-device-pairing-disposition/v1", sdkBound)) {
-                require(string(128) == retirementPurpose(sdkBound))
-                val original = body(); require(original.sdkBound == sdkBound)
+            try { selfOwnedDecode(message, profile.domain("original-root-explicit-known-unsigned-device-pairing-disposition/v1")) {
+                require(string(128) == profile.retirementPurpose)
+                val original = body(); require(outerProfile(original) == profile)
                 val proof = if (bool()) octets(LocalDevicePairingProfileV1.MAXIMUM_POSSESSION_BYTES) else null
                 val consent = if (bool()) consent() else null; val disposition = disposition()
                 require(string(128) == "KNOWN_NO_PAIRING_SIGNATURE_TERMINAL_DATA_NOT_HEAD_APPROVAL_REVOCATION_ADMISSION_TRUST_OR_PERMISSION")
@@ -557,7 +617,7 @@ internal object NativeDevicePairingWireV1 {
     private fun <T : Enum<T>> SelfOwnedWireReaderV1.named(values: List<T>): T = string(128).let { name ->
         requireNotNull(values.singleOrNull { it.name == name }) }
     private fun SelfOwnedWireReaderV1.purpose() { require(string(128) == LocalDevicePairingProfileV1.PURPOSE) }
-    private fun profileDomain(v1: String, sdkBound: Boolean): String = if (sdkBound) v1.removeSuffix("/v1") + "/v2" else v1
-    private fun pairingPurpose(sdkBound: Boolean): String = if (sdkBound) LocalDevicePairingProfileV2.PURPOSE else LocalDevicePairingProfileV1.PURPOSE
-    private fun retirementPurpose(sdkBound: Boolean): String = if (sdkBound) LocalDevicePairingProfileV2.UNSIGNED_RETIREMENT_PURPOSE else LocalDevicePairingProfileV1.UNSIGNED_RETIREMENT_PURPOSE
+    private fun outerProfile(body: NativeDevicePairingBodyV1): NativeDevicePairingOuterProfileV1 =
+        NativeDevicePairingOuterProfileV1.forBody(body)
+    private fun profileDomain(v1: String, body: NativeDevicePairingBodyV1): String = outerProfile(body).domain(v1)
 }

@@ -242,7 +242,7 @@ internal class LocalSetupFreshDeviceTargetOriginal(var intentId: DomainId? = nul
 }
 
 internal class LocalSetupFreshDeviceMasterOriginal(val context: LocalDeviceAdmissionIntents.Context,
-    val requestId: DomainId) {
+    val requestId: DomainId, val readmission: com.ukkera.pos.app.setup.LocalSetupDeviceReadmissionSelection? = null) {
     var record: LocalFreshDevicePairingIntents.MasterRecord? = null
         private set
     var identity: LocalDevicePairingSdkIdentityV2? = null
@@ -261,7 +261,7 @@ internal class LocalSetupFreshDeviceMasterOriginal(val context: LocalDeviceAdmis
     var document: LocalSetupPairingDocumentView? = null
 
     fun retainRecord(next: LocalFreshDevicePairingIntents.MasterRecord) {
-        require(next.identity.context == context && next.identity.requestId == requestId)
+        require(next.identity.context == context && next.identity.requestId == requestId && next.identity.readmission == readmission)
         record?.let { require(it.identity == next.identity) }
         identity?.let { requireIdentity(next, it) }
         action?.let { retained -> require(next.actionId == null || next.actionId == retained.originalActionId &&
@@ -290,7 +290,12 @@ internal class LocalSetupFreshDeviceMasterOriginal(val context: LocalDeviceAdmis
         require(next.requested.request.requestId == requestId && next.requested.request.scope == context.scope &&
             challenge.cohostDeviceId == context.cohostDeviceId && challenge.reviewContext.coordinates.installationId == context.installationId)
         val sdk = checkNotNull(next.requested.sdkIdentity)
-        require(next.requested.purpose == LocalDevicePairingProfileV2.PURPOSE)
+        if (readmission == null) require(next.requested.purpose == LocalDevicePairingProfileV2.PURPOSE && next.requested.readmission == null)
+        else {
+            require(isExplicitSetupReadmissionDefinition(next.requested))
+            val input = checkNotNull(next.requested.readmission)
+            require(input.mode == readmission.mode && input.retiredAdmission.deviceId == readmission.retiredDeviceId)
+        }
         retainIdentity(sdk)
         requireFreshChallengeIdentity(challenge, sdk)
         record?.let { retained ->
@@ -328,7 +333,8 @@ internal class LocalSetupFreshDeviceMasterOriginal(val context: LocalDeviceAdmis
             possession = possession, nativePhase = action?.phase?.takeIf { nativeConfirmed }, preparationAttempted = preparationEntered,
             proofAttempted = proofEntered, masterOriginals = originals.map { LocalSetupFreshDeviceMasterOriginalView(
                 it.identity.requestId, it.actionId, it.identity.deviceId, it.identity.keyId) },
-            blockedRequestId = blockedRequestId, document = document, retirement = retirement, retirementAttempted = retirementEntered)
+            blockedRequestId = blockedRequestId, document = document, retirement = retirement, retirementAttempted = retirementEntered,
+            readmission = readmission)
 
     private fun requireIdentity(record: LocalFreshDevicePairingIntents.MasterRecord, sdk: LocalDevicePairingSdkIdentityV2) {
         val retained = record.identity
@@ -340,10 +346,11 @@ internal class LocalSetupFreshDeviceMasterOriginal(val context: LocalDeviceAdmis
 
 internal fun requireFreshChallengeIdentity(challenge: LocalDevicePairingChallenge, identity: LocalDevicePairingSdkIdentityV2) {
     val requested = challenge.requested
-    require(requested.purpose == LocalDevicePairingProfileV2.PURPOSE &&
+    require((if (requested.readmission == null) requested.purpose == LocalDevicePairingProfileV2.PURPOSE &&
+        requested.admission.revision.value == 0L else isExplicitSetupReadmissionDefinition(requested)) &&
         sameFreshIdentity(checkNotNull(requested.sdkIdentity), identity) && sameFreshDescriptor(requested.target, identity.target) &&
         requested.request.scope == identity.target.admission.scope && requested.admission.scope == identity.target.admission.scope &&
-        requested.admission.admitted && requested.admission.revision.value == 0L &&
+        requested.admission.admitted &&
         challenge.cohostDeviceId != identity.target.admission.deviceId)
 }
 

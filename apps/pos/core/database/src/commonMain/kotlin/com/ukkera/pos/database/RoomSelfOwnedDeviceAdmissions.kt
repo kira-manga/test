@@ -16,15 +16,18 @@ internal class RoomSelfOwnedDeviceAdmissions(
     val administration: RoomLocalCredentialAdministration,
     val native: LocalCompanyDevicePairings,
     private val endpoint: LocalMasterEndpoint,
+    val pairings: RoomSelfOwnedDevicePairings,
 ) {
     init {
-        check(store.database === owner.database && source.belongsTo(store) && native.belongsTo(owner.originalCustody))
+        check(store.database === owner.database && source.belongsTo(store) && native.belongsTo(owner.originalCustody) &&
+            pairings.native === native && pairings.belongsTo(owner, owner.originalCustody))
     }
 
     suspend fun admit(approval: LocalDevicePairingApproval): LocalCredentialAdministrationResult {
         currentCoroutineContext().ensureActive()
         if (!owner.operational || approval.requested.request.scope != owner.originalScope ||
-            approval.requested.sdkIdentity == null || approval.requested.admission.revision != Revision(0))
+            approval.requested.sdkIdentity == null ||
+            (approval.requested.readmission == null && approval.requested.admission.revision != Revision(0)))
             return LocalCredentialAdministrationResult.Denied
         // Recover the exact retained approval DATA, never a new signature/deadline/action.
         val retained = native.recoverApproval(approval.originalActionId)
@@ -47,7 +50,14 @@ internal class RoomSelfOwnedDeviceAdmissions(
             }
         }
 
-        qualifyAbsent(retained.value)
+        if (retained.value.requested.readmission == null) {
+            qualifyAbsent(retained.value)
+            pairings.qualifyInitialCensusHistoryIfNeeded(retained.value.requested)
+        }
+        else {
+            qualifyReadmissionBefore(retained.value)
+            pairings.qualifyReadmissionForConsumption(retained.value.requested)
+        }
         check(owner.operational && owner.originalRecord.record.pending == null)
         // This follows the actual no-child/outer/native settlement of the preceding read.
         // Native independently requires its full original approval, head, cut and census.
@@ -96,6 +106,36 @@ internal class RoomSelfOwnedDeviceAdmissions(
                         ThrottleKey(scope, actor, ThrottleDimension.Device(admission.deviceId))) != null) transaction.refuse()
             }
             if (owner.originalRecord.record.allocation.coordinates.firstActorId !in accountIds) transaction.refuse()
+            transaction.ensureAuthorizationHealthy(); transaction.requireAdministrationWriteCount(0)
+        }
+    }
+
+    private suspend fun qualifyReadmissionBefore(approval: LocalDevicePairingApproval) {
+        val requested = approval.requested
+        val input = checkNotNull(requested.readmission)
+        val sdk = checkNotNull(requested.sdkIdentity)
+        store.transaction { transaction ->
+            val census = transaction.readAdmissions(owner.originalScope).sortedBy { it.deviceId.value }
+            val before = census.singleOrNull { it.deviceId == input.retiredAdmission.deviceId } ?: transaction.refuse()
+            val actual = LocalDevicePairingDefinition.captureReadmission(LocalDeviceReadmissionDefinitionV1.capture(
+                requested.request.requestId, input.mode, input.previousOriginal, before, sdk, census)).copyWireBytes()
+            val retained = requested.copyWireBytes()
+            try { if (!actual.contentEquals(retained)) transaction.refuse() } finally { actual.fill(0); retained.fill(0) }
+            if (transaction.readAuthEvent(owner.originalScope, requested.request.requestId) != null) transaction.refuse()
+            val actors = mutableSetOf<DomainId>()
+            transaction.forEachAccount(owner.originalScope) { account ->
+                val actor = account.state.actorId
+                if (!actors.add(actor) || actor == requested.admission.deviceId || account.state.sessions.any {
+                        it.status == SessionStatus.ACTIVE && it.deviceId in setOf(before.deviceId, requested.admission.deviceId)
+                    }) transaction.refuse()
+                if (transaction.readThrottle(ThrottleKey(owner.originalScope, actor, ThrottleDimension.Account)) == null ||
+                    transaction.readThrottle(ThrottleKey(owner.originalScope, actor, ThrottleDimension.Device(before.deviceId))) == null)
+                    transaction.refuse()
+                if (input.mode == LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL && transaction.readThrottle(
+                        ThrottleKey(owner.originalScope, actor, ThrottleDimension.Device(requested.admission.deviceId))) != null)
+                    transaction.refuse()
+            }
+            if (owner.originalRecord.record.allocation.coordinates.firstActorId !in actors) transaction.refuse()
             transaction.ensureAuthorizationHealthy(); transaction.requireAdministrationWriteCount(0)
         }
     }

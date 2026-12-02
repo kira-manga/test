@@ -32,6 +32,8 @@ internal class FinancialResolverNativeFixture(private val supportingReads: List<
     private val extraOwnerActions: Set<SecurityAction> = emptySet(),
     private val extraSupervisorActions: Set<SecurityAction> = emptySet(),
     private val supportingReadFactory: (LocalBranchCommerceRegistry) -> List<MasterReadHandler> = { emptyList() },
+    private val denyOwnerResultRecovery: Boolean = false,
+    private val ownerReportExport: Boolean = false,
 ) {
     val base = Files.createTempDirectory(Path.of(System.getProperty("user.home")), ".financial-resolver-native-test-",
         PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
@@ -71,6 +73,8 @@ internal class FinancialResolverNativeFixture(private val supportingReads: List<
 
     lateinit var publications: LocalCompanyBusinessPublications
         private set
+    lateinit var purchasingPolicies: LocalCompanyPurchasingPolicies
+        private set
 
     suspend fun install(signatures: CompanyPublicationSignatureVerifier? = null) {
         val founding = LocalCompanyFoundingFactsV1(SelfOwnedCompanyFactsV1("Synthetic Deposits", "Synthetic Person",
@@ -95,10 +99,18 @@ internal class FinancialResolverNativeFixture(private val supportingReads: List<
             SecurityAction.ORDER_READ, SecurityAction.INVENTORY_QUANTITY_READ, SecurityAction.INVENTORY_COST_READ,
             SecurityAction.CASH_CLOSE, SecurityAction.COLLECTION_ATTEST, SecurityAction.SUPPLIER_ADMINISTRATION,
             SecurityAction.PURCHASING_READ, SecurityAction.SUPPLIER_CASH_SETTLE) + extraOwnerActions
+        val recoveryDenials = if (denyOwnerResultRecovery) listOf(PermissionGrant(
+            Permission(SecurityAction.OPERATION_RESULT_RECOVERY, PermissionVerb.PERFORM),
+            scope, GrantEffect.DENY, PermissionLimits(), OwnerAccess.OWN_ONLY, actor))
+            else emptyList()
+        val reportExportGrant = if (ownerReportExport) listOf(PermissionGrant(
+            Permission(SecurityAction.BRANCH_REPORT, PermissionVerb.EXPORT),
+            scope, GrantEffect.ALLOW, PermissionLimits(), OwnerAccess.OWN_ONLY, actor))
+            else emptyList()
         val grants = actions.flatMap { action -> listOf(PermissionVerb.PERFORM, PermissionVerb.ADMINISTER).map { verb ->
             PermissionGrant(Permission(action, verb), scope, GrantEffect.ALLOW,
                 PermissionLimits(Money(Currency.EGP, 1_000_000), 10_000), OwnerAccess.OWN_ONLY, actor)
-        } }
+        } } + recoveryDenials + reportExportGrant
         val account = LocalAccountProvisioning(actor, LocalLoginIdentifier("owner.one"),
             ActivatedLocalPolicy(scope, actor, Revision(0), grants, LocalSessionPolicy(2), ThrottlePolicy(), approvalPolicy = null),
             LocalTokenPolicy(30L * 60_000L, 8L * 3_600_000L), setOf(coordinates.deviceId))
@@ -117,12 +129,14 @@ internal class FinancialResolverNativeFixture(private val supportingReads: List<
         val reopened = assertIs<SelfOwnedNativeOpenResult.Opened>(DesktopSelfOwnedInstallationOwner.open(os, profile))
         publications = assertIs<LocalCompanyAuthorityResult.Value<LocalCompanyBusinessPublications>>(
             reopened.context.readOriginalBusinessPublications()).value
+        purchasingPolicies = assertIs<LocalCompanyAuthorityResult.Value<LocalCompanyPurchasingPolicies>>(
+            reopened.context.readOriginalPurchasingPolicies()).value
         val signatureSource = signatures ?: NativeCompanyPublicationSignatureVerifier(publications.trust)
         val storage = DesktopClientJournalStorages.masterService(DesktopMasterClientJournalCustody.of(os, profile))
         val physical = checkNotNull(DesktopOriginalPhysicalJournalExecutionGate.create(factory.owner, storage))
         val registry = LocalBranchCommerceRegistry(signatureSource, LocalCatalogReturnPolicySource(signatureSource),
             UnavailableSalesRecordingCapacity, UnavailableSalesPhysicalRecordingCapacityV2,
-            retailParticipants = physical, nativePublications = publications)
+            retailParticipants = physical, purchasingPolicyTrust = purchasingPolicies.trust, nativePublications = publications)
         val opened = factory.fromOriginalContext(reopened.context, registry.commands,
             registry.reads + supportingReads + supportingReadFactory(registry), physical,
             registry.nativeOriginalImports, registry.stockProjection, registry.historyProducer)
@@ -200,6 +214,12 @@ internal class FinancialResolverNativeFixture(private val supportingReads: List<
         client.execute(credentials, request)
     suspend fun lookupAs(credentials: LocalGatewayCredentials, identity: com.ukkera.pos.recovery.OperationIdentity): LookupReply =
         client.lookup(credentials, identity)
+    suspend fun submitStagedCollection(request: MutationRequest,
+        identity: com.ukkera.pos.recovery.OperationIdentity): MutationReply {
+        val endpoint = assertIs<LocalMasterEndpoint>(client)
+        assertTrue(endpoint.supportsStagedCollectionSubmission())
+        return endpoint.submitStagedCollection(credentials, request, identity)
+    }
     /** SELF-AUTHORED bounded source-port support only. This invokes the actual protected
      * endpoint's LAN retained authorization worker, with actual employee credentials and
      * the same genuine native database. It does not simulate transport/admission or grant
@@ -224,6 +244,8 @@ internal class FinancialResolverNativeFixture(private val supportingReads: List<
     }
 
     suspend fun read(request: ReadRequest): ReadReply = client.read(credentials, request)
+    suspend fun readAs(credentials: LocalGatewayCredentials, request: ReadRequest): ReadReply = client.read(credentials, request)
+    suspend fun logoutAs(credentials: LocalGatewayCredentials): LocalSignOutResult = client.logout(credentials)
 
     /** Only this fixture's genuine, uniquely located database; never an application connection. */
     private fun databasePath(): String {

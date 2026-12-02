@@ -114,8 +114,9 @@ public class LocalMasterSecurity internal constructor(
         native: LocalCompanyEmployeePolicyActivations, endpoint: LocalMasterEndpoint): RoomSelfOwnedEmployeePolicyActivations =
         RoomSelfOwnedEmployeePolicyActivations(owner, store, source, credentialOperations, native, endpoint)
     internal fun originalDeviceAdmissions(owner: RoomRuntimeHistoryOwner,
-        native: LocalCompanyDevicePairings, endpoint: LocalMasterEndpoint): RoomSelfOwnedDeviceAdmissions =
-        RoomSelfOwnedDeviceAdmissions(owner, store, source, credentialOperations, native, endpoint)
+        native: LocalCompanyDevicePairings, endpoint: LocalMasterEndpoint,
+        pairings: RoomSelfOwnedDevicePairings): RoomSelfOwnedDeviceAdmissions =
+        RoomSelfOwnedDeviceAdmissions(owner, store, source, credentialOperations, native, endpoint, pairings)
 
     /** Narrow pre-start/current lifecycle ingress over the same store, source and peers. */
     internal fun originalLifecycle(owner: RoomRuntimeHistoryOwner): LocalMasterLifecycleService =

@@ -174,8 +174,22 @@ private suspend fun relationalCosts(read: LocalStockRelationalRead, normalized: 
 
 /** Shared by stock issue and cost/history queries, not just receiving. Exhausts every historical
  * event and slice, with bidirectional issue joins, before trusting the present moving average. */
-internal suspend fun requireStockPoolHistory(read: LocalStockRelationalRead, pool: InventoryPoolProjection) {
-    requireReceiptPoolBefore(currentPoolHistory(read), pool.key, pool, pool.onHand)
+internal suspend fun requireStockPoolHistory(read: LocalStockRelationalRead, pool: InventoryPoolProjection,
+    captureIssueMembership: Boolean = false) {
+    if (!captureIssueMembership) {
+        requireReceiptPoolBefore(currentPoolHistory(read), pool.key, pool, pool.onHand)
+        return
+    }
+    // The fold already sees every issue slice in the exact ordered pool range.
+    // Capture full issue membership there instead of rereading that range. The
+    // bounded set only removes duplicate visits, with the full check on overflow.
+    val captured = mutableSetOf<DomainId>()
+    requireReceiptPoolBefore(currentPoolHistory(read), pool.key, pool, pool.onHand) { id ->
+        if (id !in captured) {
+            read.issue(id) ?: inconsistentStock()
+            if (captured.size < 128) captured += id
+        }
+    }
 }
 
 private fun currentPoolHistory(read: LocalStockRelationalRead): StockPoolHistoryAccess = object : StockPoolHistoryAccess {
@@ -258,6 +272,43 @@ public object LocalStockRelationalQueriesV2 {
     public val PROFILE: ReadKey = ReadKey("stock.normalized.profile", 2)
     public val STATION_PROFILE: ReadKey = ReadKey("stock.normalized.station-profile", 2)
     public val HISTORY: ReadKey = ReadKey("stock.normalized.history", 2)
+    public val INTER_BRANCH_ROUTE: ReadKey = ReadKey("stock.inter-branch.route", 1)
+    public val INTER_BRANCH_TRANSFER: ReadKey = ReadKey("stock.inter-branch.transfer", 1)
+    public fun interBranchRoute(routeAuthorizationId: DomainId): ReadRequest =
+        ReadRequest(INTER_BRANCH_ROUTE, stockEncode(StockInterBranchDocumentQueryV2(routeAuthorizationId), StockInterBranchDocumentQueryV2.serializer(), 256))
+    public fun decodeInterBranchRoute(bytes: StoredBytes): LocalInterBranchRouteViewV1? =
+        stockDecode(bytes, StockInterBranchRouteReadWireV2.serializer()).let { wire ->
+            localStockCheck(wire.version == 1)
+            wire.route?.let { LocalInterBranchRouteViewV1(it.signedRoute, it.activatedBy, it.activatedAt, it.storageRevision) }
+        }
+    public fun interBranchTransfer(transferId: DomainId): ReadRequest =
+        ReadRequest(INTER_BRANCH_TRANSFER, stockEncode(StockInterBranchDocumentQueryV2(transferId), StockInterBranchDocumentQueryV2.serializer(), 256))
+    public fun decodeInterBranchTransfer(bytes: StoredBytes): LocalInterBranchTransferViewV1? =
+        stockDecode(bytes, StockInterBranchTransferReadWireV2.serializer()).let { wire ->
+            localStockCheck(wire.version == 1)
+            wire.transfer?.let { t ->
+                val role = when (t.role) {
+                    "SOURCE" -> LocalInterBranchTransferRole.SOURCE
+                    "DESTINATION" -> LocalInterBranchTransferRole.DESTINATION
+                    else -> inconsistentStock()
+                }
+                LocalInterBranchTransferViewV1(
+                    role = role,
+                    routeAuthorizationId = t.routeAuthorizationId,
+                    dispatch = t.dispatch,
+                    latestReceipt = t.latestReceipt,
+                    recordedLoss = t.recordedLoss,
+                    accepted = t.accepted,
+                    acceptedValue = t.acceptedValue,
+                    inTransit = t.inTransit,
+                    inTransitValue = t.inTransitValue,
+                    storageRevision = t.storageRevision,
+                    dispatchCommit = t.dispatchCommit,
+                    latestReceiptCommit = t.latestReceiptCommit,
+                    shortageCommit = t.shortageCommit,
+                )
+            }
+        }
     public fun history(skuId: DomainId, warehouseId: DomainId, afterOrdinal: Long = 0, limit: Int = 25): ReadRequest =
         ReadRequest(HISTORY, stockEncode(StockHistoryQueryV2(skuId, warehouseId, afterOrdinal, limit).also { it.requireValid() }, StockHistoryQueryV2.serializer()))
     public fun decodeHistory(bytes: StoredBytes): LocalStockHistoryPage = stockDecode(bytes, StockHistoryPageWireV2.serializer()).let {

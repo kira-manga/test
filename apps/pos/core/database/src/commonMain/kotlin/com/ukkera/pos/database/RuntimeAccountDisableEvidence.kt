@@ -86,8 +86,8 @@ internal data class RuntimeAccountDisableEvidenceV1(
     }
 }
 
-/** Memory-only capture for the existing typed writer. Unsupported counters, credentials,
- * service or other-device histories keep their held path; no target seed is invented. */
+/** Capture the exact before account at the typed writer. Replay must join each retained
+ * interactive session to its own native-admitted device and issuance history. */
 internal class RuntimeAccountDisableCapture private constructor(
     private val command: LocalAdministrationCommand,
     private val requirement: RuntimeCommandRequirementV1,
@@ -117,9 +117,8 @@ internal class RuntimeAccountDisableCapture private constructor(
                 command.expectedCredentialRevision != null || before.scope != principal.scope || before.actorId != command.targetId ||
                 targetBefore.credential == null || targetBefore.credentialRevision.value >= Long.MAX_VALUE ||
                 before.revision != command.expectedRevision || before.revision.value >= Long.MAX_VALUE - 1L ||
-                before.generation.value >= Long.MAX_VALUE - 1L || before.sessions.any {
-                    it.deviceId != principal.deviceId || it.authenticationPurpose != AuthenticationPurpose.INTERACTIVE
-                }) return null
+                before.generation.value >= Long.MAX_VALUE - 1L ||
+                before.sessions.any { it.authenticationPurpose != AuthenticationPurpose.INTERACTIVE }) return null
             val requirement = sessionRevocationRequirement(principal.scope, principal.actorId, command)
             val snapshot = RuntimeCommandAuthorizationSnapshotV1.capture(principal, facts, observed)
             require(permitted.isBoundTo(requirement, principal.actorId) && permitted.approvalId == null &&

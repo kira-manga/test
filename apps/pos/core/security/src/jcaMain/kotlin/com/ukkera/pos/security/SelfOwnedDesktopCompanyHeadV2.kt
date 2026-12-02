@@ -107,7 +107,8 @@ internal class SelfOwnedDesktopCompanyHeadV2(
         val verified = verifyCredential(null, login, secret, consent) { consent(it) }
         consent(verified.retained)
         val company = verified.company; val account = verified.account
-        val expires = minOf(consentDeadline, work.currentDeadlineMillis())
+        work.requireActive()
+        val expires = consentDeadline
         if (work.clock() >= expires) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         return PairingApproval(this, actionDigest, company.original.rootId, company.headAuthorityId, company.headEnrollmentId,
             account.accountRevision, account.credentialRevision, verified.boot, expires, verified.retained.original.revision)

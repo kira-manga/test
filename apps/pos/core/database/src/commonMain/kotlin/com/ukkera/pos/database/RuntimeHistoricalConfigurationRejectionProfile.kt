@@ -11,7 +11,7 @@ import com.ukkera.pos.types.Revision
  * command producer proves the exact canonical subtype, first refusal, requirement,
  * result and resources from genuine native BEFORE rows and already joined originals.
  * A command/action/code marker supplies no business proof or current authority. */
-internal enum class RuntimeHistoricalConfigurationRejectionProfile(val command: CommandKey) {
+internal enum class RuntimeHistoricalConfigurationRejectionProfile(override val command: CommandKey) : RuntimeHistoricalConfigurationRejectionSelector {
     CONFIGURATION(CommandKey("local.configuration.write", 1)),
     SUPPLIER_V2(CommandKey("local.configuration.write", 2)),
     PRICING(CommandKey("local.catalog.pricing", 1)),
@@ -27,7 +27,7 @@ internal enum class RuntimeHistoricalConfigurationRejectionProfile(val command: 
     FOOD_TABLE_ASSIGNMENT(CommandKey("sales.food.table.assignment", 1)),
     PAYMENT_CORRECTION(CommandKey("sales.payment-correction.write", 1));
 
-    val rejectionCodes: Set<String> get() = when (this) {
+    override val rejectionCodes: Set<String> get() = when (this) {
         CONFIGURATION -> CONFIGURATION_CODES
         SUPPLIER_V2 -> SUPPLIER_V2_CODES
         PRICING -> PRICING_CODES
@@ -41,7 +41,7 @@ internal enum class RuntimeHistoricalConfigurationRejectionProfile(val command: 
         PAYMENT_CORRECTION -> PAYMENT_CORRECTION_CODES
     }
 
-    fun matches(header: RuntimeHistoryEventHeaderV2, value: RuntimeCommandAuthorizationEvidenceV1): Boolean =
+    override fun matches(header: RuntimeHistoryEventHeaderV2, value: RuntimeCommandAuthorizationEvidenceV1): Boolean =
         header.purpose == RuntimeWritePurposeV2.COMMAND_REJECT && header.changeCount == CAPTURED_CHANGES &&
             value.purposeTag == RuntimeWritePurposeV2.COMMAND_REJECT.tag && value.capturedChanges == CAPTURED_CHANGES &&
             matchesCommand(value) && when (this) {
@@ -69,10 +69,13 @@ internal enum class RuntimeHistoricalConfigurationRejectionProfile(val command: 
             value.requirement.reasonCode in setOf("cash.non_sale.pay_in", "cash.operating_expense", "cash.inventory_settlement") &&
             matches(header, value)
 
+    override fun matchesAdditionalDeviceCandidate(header: RuntimeHistoryEventHeaderV2,
+        value: RuntimeCommandAuthorizationEvidenceV1): Boolean = matchesAdditionalDeviceNonSale(header, value)
+
     /** Refusal codes remain bound to the exact original action/reason/limit shape.
      * Basis failure cannot accompany a successfully captured proportional requirement;
      * capacity comes after a valid basis. The producer separately proves that precedence. */
-    fun acceptsRejection(value: RuntimeCommandAuthorizationEvidenceV1, code: String): Boolean = when (this) {
+    override fun acceptsRejection(value: RuntimeCommandAuthorizationEvidenceV1, code: String): Boolean = when (this) {
         CONFIGURATION -> code in CONFIGURATION_CODES
         SUPPLIER_V2 -> matchesCommand(value) && matchesSupplierV2Requirement(value.requirement) && code in SUPPLIER_V2_CODES
         PRICING -> matchesCommand(value) && matchesPricingRequirement(value.requirement) &&

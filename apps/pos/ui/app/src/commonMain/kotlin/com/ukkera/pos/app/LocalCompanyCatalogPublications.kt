@@ -13,6 +13,7 @@ import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.ExactDecimal
+import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.PercentageRate
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UnitPrice
@@ -22,6 +23,14 @@ import kotlin.text.CharacterCodingException
 enum class LocalCompanyPriceTaxInclusion { INCLUDED, EXCLUDED }
 enum class LocalCompanyStockTracking { QUANTITY, LOT, SERIAL }
 enum class LocalCompanySkuFulfillment { RETAIL, MADE_TO_ORDER }
+
+data class LocalCompanyContainerDepositDraft(
+    val amountPerContainer: Money,
+    val liabilityMappingId: DomainId,
+    val taxCategoryId: DomainId,
+) {
+    init { require(amountPerContainer.currency == Currency.EGP && amountPerContainer.minor > 0) }
+}
 
 /** Owner-entered commercial promise. Unspecified periods stay null; literal text supplies no rules. */
 data class LocalCompanyReturnPromiseDraft(
@@ -47,10 +56,16 @@ data class LocalCompanyReturnPromiseDraft(
 
 /** New capability drafts. They cannot reinterpret an old retail proposal or edit an existing SKU. */
 data class LocalCompanyIngredientSkuDraft(val sku: LocalCompanySkuDraft) {
-    init { require(sku.returnPromise == null && sku.canPurchase && sku.tracking in setOf(LocalCompanyStockTracking.QUANTITY, LocalCompanyStockTracking.LOT)) }
+    init {
+        require(sku.returnPromise == null && sku.containerDeposit == null && sku.canPurchase &&
+            sku.tracking in setOf(LocalCompanyStockTracking.QUANTITY, LocalCompanyStockTracking.LOT))
+    }
 }
 data class LocalCompanyFoodOutputSkuDraft(val sku: LocalCompanySkuDraft) {
-    init { require(sku.returnPromise == null && !sku.canPurchase && sku.tracking == LocalCompanyStockTracking.QUANTITY && !sku.requiresExpiry) }
+    init {
+        require(sku.returnPromise == null && sku.containerDeposit == null && !sku.canPurchase &&
+            sku.tracking == LocalCompanyStockTracking.QUANTITY && !sku.requiresExpiry)
+    }
 }
 
 internal object LocalCompanyProductDraftProfile {
@@ -131,6 +146,7 @@ data class LocalCompanySkuDraft(
     /** Null reuses the exact latest product body; a genuinely new simple product uses the SKU names. */
     val productDefinition: LocalCompanyProductDraft? = null,
     val variantValues: List<VariantValue> = emptyList(),
+    val containerDeposit: LocalCompanyContainerDepositDraft? = null,
 ) {
     init {
         require(variantValues.size <= 16 && variantValues.map { it.axisId }.distinct().size == variantValues.size)
@@ -147,6 +163,7 @@ data class LocalCompanySkuDraft(
         require(barcodes.size <= 32 && barcodes.all { it.length <= 128 })
         require(unitPriceEgp.length <= 64 && taxCategory.length <= 128 && taxPercent.length <= 64)
         require(quantityScale in 0..6)
+        require(containerDeposit == null || tracking == LocalCompanyStockTracking.QUANTITY && quantityScale == 0)
         require(tracking != LocalCompanyStockTracking.SERIAL || quantityScale == 0)
         require(!requiresExpiry || tracking == LocalCompanyStockTracking.LOT)
         require(conversions.size <= 32 && conversions.map { it.id }.distinct().size == conversions.size)
@@ -160,6 +177,7 @@ data class LocalCompanySkuDraft(
             val base = requireNotNull(units[baseUnitId])
             require(quantityScale <= base.maximumScale)
             require(tracking != LocalCompanyStockTracking.SERIAL || base.dimension == UnitDimension.COUNT)
+            require(containerDeposit == null || base.dimension == UnitDimension.COUNT)
             require(conversions.all { units[it.sourceUnitId]?.dimension == base.dimension })
         }
     }
@@ -217,6 +235,7 @@ data class LocalCompanySkuPreview(
     val conversions: List<ProductUnitConversion> = emptyList(),
     val productDefinition: LocalCompanyProductPreview? = null,
     val variantValues: List<VariantValue>? = null,
+    val containerDeposit: LocalCompanyContainerDepositDraft? = null,
 )
 
 /** Native action remains owner-bound. The adapter rederives/checks this projection before approval. */

@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.Flow
 /** Optional protected read capability. Updates cannot stage, dispatch or acknowledge work. */
 interface LocalWorkflowLiveViews {
     fun readUpdates(query: LocalWorkflowQuery): Flow<LocalWorkflowReadUpdate>
+    /** The view may defer optional polling while the cashier owns a checkout action. */
+    fun readUpdates(query: LocalWorkflowQuery, pollingAllowed: () -> Boolean): Flow<LocalWorkflowReadUpdate> =
+        readUpdates(query)
     /** Negative cleanup only; never erases pending operations or physical evidence. */
     suspend fun invalidateReadViews()
 }

@@ -4,6 +4,8 @@
 #include <cstring>
 #include <dirent.h>
 #include <fcntl.h>
+#include <linux/fs.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 
 namespace {
@@ -66,6 +68,19 @@ Java_com_ukkera_pos_android_files_AndroidNativeFiles_nativeCloseOnExec(JNIEnv* e
     do { flags = fcntl(descriptor, F_GETFD); } while (flags == -1 && errno == EINTR);
     if (flags == -1) { failErrno(env, "fcntl", errno); return JNI_FALSE; }
     return (flags & FD_CLOEXEC) != 0 ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_ukkera_pos_android_files_AndroidNativeFiles_nativeMoveNoReplace(
+        JNIEnv* env, jclass, jint sourceDirectory, jbyteArray source, jint targetDirectory, jbyteArray target) {
+    char sourceName[4097];
+    char targetName[4097];
+    if (!path(env, source, sourceName) || !path(env, target, targetName)) return;
+    // The syscall is available before Android 30's libc wrapper. A kernel or
+    // filesystem refusal leaves the existing entries for journal recovery.
+    if (syscall(SYS_renameat2, sourceDirectory, sourceName, targetDirectory, targetName, RENAME_NOREPLACE) != 0) {
+        failErrno(env, "renameat2", errno);
+    }
 }
 
 extern "C" JNIEXPORT jlong JNICALL

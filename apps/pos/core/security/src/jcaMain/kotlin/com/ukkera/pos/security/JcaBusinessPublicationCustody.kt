@@ -59,7 +59,7 @@ internal class JcaBusinessPublicationCustody(
                 preparationDigest = PayloadDigest(JvmP256Primitives.documentDigest(assigned.grant ?: uncertain()))
             }
             is LocalCompanyAuthorityStateV2 -> {
-                val assigned = source.original.allocations.singleOrNull() ?: uncertain()
+                val assigned = source.original.allocations.singleOrNull { it.body.serial == 1L } ?: uncertain()
                 coordinates = assigned.body.coordinates; phase = assigned.phase
                 root = source.original.root; delegation = source.original.delegation
                 val bytes = (assigned.grant ?: uncertain()).copyWireBytes()

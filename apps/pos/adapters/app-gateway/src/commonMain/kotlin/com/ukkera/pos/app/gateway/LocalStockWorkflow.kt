@@ -133,7 +133,10 @@ private suspend fun stockPositionWorkflow(access: GatewayAccess, query: LocalWor
     val serialized = row.position.serialId != null
     val base = positionFields(row) + revisionField(LocalField.EXPECTED_ITEM_STORAGE_REVISION, itemRevision)
     val forms = mutableListOf<LocalActionForm>()
-    if (access.installed.has(if (serialized) LocalStockStoreProfile.COUNT_CAPTURE_SERIAL else LocalStockStoreProfile.COUNT_CAPTURE) && access.allow(LocalAction.COUNT_CAPTURE, skuId))
+    val countCaptureAvailable = if (access.installed.isLanBusiness)
+        normalized && access.installed.has(LocalStockRelationalProfileV2.COMMAND)
+    else access.installed.has(if (serialized) LocalStockStoreProfile.COUNT_CAPTURE_SERIAL else LocalStockStoreProfile.COUNT_CAPTURE)
+    if (countCaptureAvailable && access.allow(LocalAction.COUNT_CAPTURE, if (access.installed.isLanBusiness) null else skuId))
         forms += form(LocalAction.COUNT_CAPTURE, listOf(newIdField(LocalField.COUNT_ID)) + base + stockReasonField(),
             text("Capture this position's real revision and quantity before counting. A later change requires a recount, not an amended saved count.",
                 "ثبّت المراجعة والكمية الفعليتين لهذا الموضع قبل الجرد. أي تغيير لاحق يتطلب إعادة الجرد، لا تعديل جرد محفوظ."))
@@ -249,8 +252,8 @@ private suspend fun countWorkflow(access: GatewayAccess, query: LocalWorkflowQue
             count.postedAt?.let { add(recordValue(text("Posted at", "وقت الترحيل"), literal(it.canonicalString()))) }
             count.surplusBasisId?.let { add(recordValue(text("Approved surplus basis", "أساس الزيادة المعتمد"), literal(it.value))) }
         })
-    val forms = if (count.counted == null && access.installed.has(if (count.position.serialId != null) LocalStockStoreProfile.COUNT_POST_SERIAL else LocalStockStoreProfile.COUNT_POST) &&
-        access.allow(LocalAction.COUNT_POST, countId)) listOf(
+    val forms = if (count.counted == null && access.allow(LocalAction.COUNT_POST, countId) &&
+        stockCountPostAvailable(access, count.position.serialId != null)) listOf(
         form(LocalAction.COUNT_POST, listOf(idField(LocalField.COUNT_ID, countId), revisionField(LocalField.EXPECTED_COUNT_REVISION, count.storageRevision)) +
             quantityMetadata(count.capturedQuantity) + listOf(idField(LocalField.SERIAL_ID, count.position.serialId, required = false, readOnly = true),
                 exactQuantityField(LocalField.COUNTED_QUANTITY), stockReasonField()),
@@ -258,6 +261,12 @@ private suspend fun countWorkflow(access: GatewayAccess, query: LocalWorkflowQue
                 "يرحل هذا النموذج جردًا دقيقًا دون زيادة. للزيادة غير المسلسلة، سجل أساس قيمتها المعتمدة المنفصل ثم أكد النتيجة وافتح الأساس لترحيله بدقة (surplus:ID). جرد الوحدة المسلسلة صفر أو وحدة أساسية كاملة، ولا يسمح بزيادة."))) else emptyList()
     return LocalWorkflowPage(query.workflow, listOf(record), forms + listOfNotNull(countSurplusForm(access, count)), readCut(read))
 }
+
+internal suspend fun stockCountPostAvailable(access: GatewayAccess, serialized: Boolean): Boolean =
+    if (access.installed.isLanBusiness)
+        access.installed.has(LocalStockRelationalProfileV2.COMMAND) && access.installed.has(LocalStockRelationalQueriesV2.PROFILE) &&
+            LocalStockRelationalQueriesV2.normalized(access.read(LocalStockRelationalQueriesV2.profile()).payload)
+    else access.installed.has(if (serialized) LocalStockStoreProfile.COUNT_POST_SERIAL else LocalStockStoreProfile.COUNT_POST)
 
 internal fun stockCoordinateValues(position: LocalStockPositionRef): List<LocalRecordValue> = buildList {
     add(recordValue(fieldLabel(LocalField.SKU_ID), literal(position.skuId.value)))
@@ -363,8 +372,12 @@ internal suspend fun prepareStock(access: GatewayAccess, intent: LocalCommandInt
         }
         LocalAction.COUNT_CAPTURE, LocalAction.STOCK_RECALL, LocalAction.WAREHOUSE_TRANSFER -> {
             val (row, revision) = positionInput(access, input)
-            access.requireAction(intent.action, if (access.installed.isStockTransfersOnly)
-                input.id(LocalField.TRANSFER_ID) else row.position.skuId)
+            val target = when {
+                access.installed.isStockTransfersOnly -> input.id(LocalField.TRANSFER_ID)
+                access.installed.isLanBusiness && intent.action == LocalAction.COUNT_CAPTURE -> input.id(LocalField.COUNT_ID)
+                else -> row.position.skuId
+            }
+            access.requireAction(intent.action, target)
             when (intent.action) {
                 LocalAction.COUNT_CAPTURE -> LocalStockCommands.captureCount(intent.operationId, LocalCountCaptureRequest(
                     input.id(LocalField.COUNT_ID), row.position, revision, input.text(LocalField.REASON)))

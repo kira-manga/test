@@ -138,7 +138,8 @@ public class LocalReturnCaseHistoryProducer(
                 }
             }
             is LocalReturnCaseRequestV1.Accept -> {
-                val cut = sources.readCase(request.caseId)
+                val caseOriginals = mutableListOf<RetainedCommandEvidence>()
+                val cut = sources.readCase(request.caseId, LocalReturnCaseDependencies { caseOriginals += it })
                 val binding = cut.binding?.value?.binding
                 if (cut.row.value.stage != LocalReturnCaseStageV1.BOUND_UNACCEPTED || binding == null) {
                     // The live unavailable route does not inspect or reserve a new event.
@@ -146,12 +147,13 @@ public class LocalReturnCaseHistoryProducer(
                     CaseProduction(returnCaseUnavailableAcceptanceProduction(identity, request, cut))
                 } else {
                     val originalSale = findReturnCaseHistoryEntitlement(command, binding.saleId, sources) ?: return null
-                    val qualified = sources.readClaim(originalSale, request.caseId)
+                    val qualified = sources.readClaim(originalSale, cut)
                     val work = readReturnCaseHistoryAcceptanceWork(command)
                     val duplicate = sources.acceptanceDuplicate(request)
                     sources.requireNewEvent()
                     requiresNewEvent = false
-                    val append = prepareReturnCaseHistoryEntitlementAppend(command, originalSale, identity, request, sources)
+                    val append = prepareReturnCaseHistoryEntitlementAppend(command, originalSale, identity, request,
+                        cut, caseOriginals)
                     CaseProduction(returnCaseAcceptanceProduction(identity, request, cut, originalSale, qualified,
                         work.custodian, work.cash, work.work, duplicate, append))
                 }
