@@ -85,3 +85,9 @@ tasks.withType<Test>().configureEach { maxHeapSize = "256m" }
 val securityJvmTest = project(":core:security").tasks.named<KotlinCompile>("compileTestKotlinJvm")
 dependencies { add("jvmTestImplementation", files(securityJvmTest.flatMap { it.destinationDirectory })) }
 tasks.named<KotlinCompile>("compileTestKotlinJvm") { friendPaths.from(securityJvmTest.flatMap { it.destinationDirectory }) }
+providers.gradleProperty("ukkera.ios.simulator.udid").orNull?.takeIf { it.isNotBlank() }?.let { udid ->
+    tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+        device.set(udid)
+        standalone.set(false)
+    }
+}

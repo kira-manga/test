@@ -280,6 +280,8 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
     bash ./gradlew \
       :core:types:iosSimulatorArm64Test \
       :core:security:iosSimulatorArm64Test \
+      :core:database:iosSimulatorArm64Test \
+      :adapters:app-gateway:iosSimulatorArm64Test \
       :domain:pricing:iosSimulatorArm64Test \
       "-Pukkera.ios.simulator.udid=$SIM_UDID" \
       --console=plain \
@@ -288,7 +290,7 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
       --max-workers=2 \
       -Pkotlin.compiler.execution.strategy=in-process
   ) 2>&1 | tee "$DIAG/kotlin-tests.log" || test_rc=$?
-  for module in core/types core/security domain/pricing; do
+  for module in core/types core/security core/database adapters/app-gateway domain/pricing; do
     if [[ -d "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test" ]]; then
       mkdir -p "$DIAG/kotlin-tests/$module"
       cp "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test/"*.xml \
