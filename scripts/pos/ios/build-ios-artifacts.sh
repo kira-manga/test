@@ -258,6 +258,7 @@ plutil -lint "$IOS_DIR/Info.plist" > "$DIAG/plutil-info-plist.txt" 2>&1
 if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
   echo "Running focused Kotlin/Native simulator tests..."
   mkdir -p "$DIAG/kotlin-tests"
+  test_rc=0
   (
     cd "$POS_ROOT"
     bash ./gradlew \
@@ -269,14 +270,21 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
       --no-daemon \
       --max-workers=2 \
       -Pkotlin.compiler.execution.strategy=in-process
-  ) 2>&1 | tee "$DIAG/kotlin-tests.log"
+  ) 2>&1 | tee "$DIAG/kotlin-tests.log" || test_rc=$?
   for module in core/types core/security domain/pricing; do
     if [[ -d "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test" ]]; then
       mkdir -p "$DIAG/kotlin-tests/$module"
       cp "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test/"*.xml \
         "$DIAG/kotlin-tests/$module/" 2>/dev/null || true
+      for xf in "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test/"*.xml; do
+        if grep -qE 'failures="[1-9]|errors="[1-9]' "$xf" 2>/dev/null; then
+          echo "=== FAILED XML: $xf ==="
+          cat "$xf"
+        fi
+      done
     fi
   done
+  if [[ "$test_rc" -ne 0 ]]; then exit "$test_rc"; fi
 fi
 
 if [[ "$BUILD_SIMULATOR" == "1" ]]; then
