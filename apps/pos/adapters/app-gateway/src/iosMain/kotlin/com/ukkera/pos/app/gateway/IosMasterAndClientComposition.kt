@@ -7,7 +7,6 @@ import com.ukkera.pos.catalog.store.CompanyPublicationSignatureVerifier
 import com.ukkera.pos.catalog.store.LocalBranchCommerceRegistry
 import com.ukkera.pos.catalog.store.LocalCatalogReturnPolicySource
 import com.ukkera.pos.database.IosSelfOwnedMasterRoom
-import com.ukkera.pos.database.LocalAuthenticationEnvironment
 import com.ukkera.pos.database.LocalMasterEndpoint
 import com.ukkera.pos.database.LocalMasterRetirement
 import com.ukkera.pos.database.MasterClock
@@ -23,6 +22,7 @@ import com.ukkera.pos.security.IosSelfOwnedOriginalNamespace
 import com.ukkera.pos.security.IosSelfOwnedStorageKey
 import com.ukkera.pos.security.LocalAuthenticatedPeer
 import com.ukkera.pos.security.LocalAuthenticatedPeerSource
+import com.ukkera.pos.security.LocalAuthenticationEnvironment
 import com.ukkera.pos.security.LocalCompanyBusinessPublications
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.NativePurchasingPolicyTrust

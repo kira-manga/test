@@ -16,9 +16,9 @@ internal actual fun reportRuntimeHistoryStage(stage: RuntimeHistoryDiagnosticSta
 
 internal actual fun reportPhysicalRecordingFailure(failure: Throwable) = Unit
 
-public actual fun reportLocalMasterRpcAuthenticationStage(stage: LocalMasterRpcAuthenticationStage) = Unit
+public actual fun reportLocalMasterRpcAuthenticationStage(stage: LocalMasterRpcAuthenticationStage): Unit = Unit
 
-public actual fun reportLocalMasterRpcReadFailure(stage: LocalMasterRpcReadStage, failure: Throwable?) = Unit
+public actual fun reportLocalMasterRpcReadFailure(stage: LocalMasterRpcReadStage, failure: Throwable?): Unit = Unit
 
 internal actual fun reportLocalAccessVerificationFailure(stage: LocalAccessVerificationStage, failure: Throwable?) = Unit
 

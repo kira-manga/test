@@ -11,6 +11,8 @@ import com.ukkera.pos.security.IosLocalAuthenticationEntropy
 import com.ukkera.pos.security.IosLocalPasswordHasher
 import com.ukkera.pos.security.IosSelfOwnedOriginalNamespace
 import com.ukkera.pos.security.IosSelfOwnedStorageKey
+import com.ukkera.pos.security.LocalAuthenticatedPeerSource
+import com.ukkera.pos.security.LocalAuthenticationEnvironment
 import com.ukkera.pos.security.ProtectedPepperReference
 import com.ukkera.pos.security.ProtectedStorageKeyReference
 import kotlinx.coroutines.CoroutineDispatcher

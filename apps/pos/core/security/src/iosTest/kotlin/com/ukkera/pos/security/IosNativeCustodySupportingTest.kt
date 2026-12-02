@@ -173,7 +173,7 @@ class IosNativeCustodySupportingTest {
             )
             val binding = ProtectedLocalBinding(
                 key = ProtectedLocalRecordKey.Account(
-                    scope = BranchScope(DomainId.random(), DomainId.random()),
+                    scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random()),
                     actorId = DomainId.random(),
                 ),
                 revision = Revision(1),
