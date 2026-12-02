@@ -21,6 +21,7 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
+    applyDefaultHierarchyTemplate()
     sourceSets {
         // Shared JVM desktop + Android original physical recording (no platform file/key API).
         val jcaMain = create("jcaMain") { dependsOn(commonMain.get()) }
