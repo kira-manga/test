@@ -54,3 +54,9 @@ kotlin {
     }
 }
 tasks.withType<Test>().configureEach { maxHeapSize = "256m" }
+providers.gradleProperty("ukkera.ios.simulator.udid").orNull?.takeIf { it.isNotBlank() }?.let { udid ->
+    tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+        device.set(udid)
+        standalone.set(false)
+    }
+}

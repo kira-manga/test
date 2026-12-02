@@ -1,13 +1,16 @@
 package com.ukkera.pos.security
 
+import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
+import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import platform.Foundation.NSApplicationSupportDirectory
@@ -17,9 +20,11 @@ import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
 import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
+import platform.Foundation.NSData
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSURLVolumeIdentifierKey
 import platform.Foundation.NSURLVolumeIsLocalKey
+import platform.Foundation.NSURLVolumeUUIDStringKey
 import platform.Foundation.NSUserDomainMask
 import platform.posix.EEXIST
 import platform.posix.EINTR
@@ -632,12 +637,33 @@ public class IosSelfOwnedOriginalNamespace private constructor(
             check((isLocalVar.value as? NSNumber)?.boolValue == true) {
                 "iOS custody volume must be local (non-network)"
             }
-            val volumeIdVar = alloc<ObjCObjectVar<Any?>>()
-            val volumeId = if (url.getResourceValue(volumeIdVar.ptr, forKey = NSURLVolumeIdentifierKey, error = err.ptr)) {
-                volumeIdVar.value?.toString()?.take(64)
+            val uuidVar = alloc<ObjCObjectVar<Any?>>()
+            val volumeToken = if (url.getResourceValue(uuidVar.ptr, forKey = NSURLVolumeUUIDStringKey, error = err.ptr)) {
+                (uuidVar.value as? String)?.trim()?.lowercase()?.filter { it.code in 0x21..0x7e }?.takeIf { it.isNotEmpty() }
             } else null
+            val fallbackToken = volumeToken ?: run {
+                val volumeIdVar = alloc<ObjCObjectVar<Any?>>()
+                if (url.getResourceValue(volumeIdVar.ptr, forKey = NSURLVolumeIdentifierKey, error = err.ptr)) {
+                    when (val raw = volumeIdVar.value) {
+                        is NSData -> {
+                            val len = raw.length.toInt().coerceAtMost(32)
+                            val ptr = raw.bytes?.reinterpret<ByteVar>()
+                            if (len > 0 && ptr != null) {
+                                buildString(len * 2) {
+                                    for (idx in 0 until len) {
+                                        val b = ptr[idx].toInt() and 0xff
+                                        append("0123456789abcdef"[b ushr 4])
+                                        append("0123456789abcdef"[b and 0x0f])
+                                    }
+                                }
+                            } else null
+                        }
+                        else -> raw?.toString()?.filter { it.code in 0x21..0x7e }?.take(64)
+                    }?.takeIf { it.isNotEmpty() }
+                } else null
+            }
             val st = fstatChecked(fd)
-            "apfs-local-${st.device}-${volumeId ?: "dev"}"
+            "apfs-local-${st.device}-${fallbackToken ?: "dev"}".take(128)
         }
     }
 

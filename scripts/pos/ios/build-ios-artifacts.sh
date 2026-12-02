@@ -255,8 +255,24 @@ xcodebuild -project "$PROJECT" -scheme UkkeraPos -configuration Debug -sdk iphon
 plutil -lint "$IOS_DIR/Info.plist" > "$DIAG/plutil-info-plist.txt" 2>&1
 ( cd "$POS_ROOT" && bash ./gradlew --version ) > "$DIAG/gradle-version.txt" 2>&1 || true
 
+if [[ "$SIMULATOR_SMOKE" == "1" || "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
+  echo "Creating disposable iPhone simulator..."
+  SIM_JSON="$DIAG/simulator-selection.json"
+  "$PYTHON" "$SELECT_SIMULATOR" > "$SIM_JSON"
+  SIM_UDID="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1]))["udid"])' "$SIM_JSON")"
+  SIM_RUNTIME="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1]))["runtime"])' "$SIM_JSON")"
+  SIM_DEVICE="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1]))["device_name"])' "$SIM_JSON")"
+  CREATED_SIM=1
+  xcrun simctl list runtimes > "$DIAG/simulator-runtimes.txt" 2>&1 || true
+  xcrun simctl list devicetypes > "$DIAG/simulator-devicetypes.txt" 2>&1 || true
+  xcrun simctl list devices available > "$DIAG/simulator-devices.txt" 2>&1 || true
+  echo "Booting simulator $SIM_UDID ($SIM_DEVICE, $SIM_RUNTIME)..."
+  xcrun simctl boot "$SIM_UDID" > "$DIAG/simulator-boot.txt" 2>&1 || true
+  xcrun simctl bootstatus "$SIM_UDID" -b >> "$DIAG/simulator-boot.txt" 2>&1
+fi
+
 if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
-  echo "Running focused Kotlin/Native simulator tests..."
+  echo "Running focused Kotlin/Native simulator tests on booted simulator $SIM_UDID..."
   mkdir -p "$DIAG/kotlin-tests"
   test_rc=0
   (
@@ -265,6 +281,7 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
       :core:types:iosSimulatorArm64Test \
       :core:security:iosSimulatorArm64Test \
       :domain:pricing:iosSimulatorArm64Test \
+      "-Pukkera.ios.simulator.udid=$SIM_UDID" \
       --console=plain \
       --stacktrace \
       --no-daemon \
@@ -289,19 +306,6 @@ fi
 
 if [[ "$BUILD_SIMULATOR" == "1" ]]; then
 if [[ "$SIMULATOR_SMOKE" == "1" ]]; then
-  echo "Creating disposable iPhone simulator..."
-  SIM_JSON="$DIAG/simulator-selection.json"
-  "$PYTHON" "$SELECT_SIMULATOR" > "$SIM_JSON"
-  SIM_UDID="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1]))["udid"])' "$SIM_JSON")"
-  SIM_RUNTIME="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1]))["runtime"])' "$SIM_JSON")"
-  SIM_DEVICE="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1]))["device_name"])' "$SIM_JSON")"
-  CREATED_SIM=1
-  xcrun simctl list runtimes > "$DIAG/simulator-runtimes.txt" 2>&1 || true
-  xcrun simctl list devicetypes > "$DIAG/simulator-devicetypes.txt" 2>&1 || true
-  xcrun simctl list devices available > "$DIAG/simulator-devices.txt" 2>&1 || true
-  echo "Booting simulator $SIM_UDID ($SIM_DEVICE, $SIM_RUNTIME)..."
-  xcrun simctl boot "$SIM_UDID" > "$DIAG/simulator-boot.txt" 2>&1 || true
-  xcrun simctl bootstatus "$SIM_UDID" -b >> "$DIAG/simulator-boot.txt" 2>&1
   DESTINATION="id=$SIM_UDID"
 else
   DESTINATION="generic/platform=iOS Simulator"
