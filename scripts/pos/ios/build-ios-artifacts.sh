@@ -284,6 +284,7 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
       :adapters:app-gateway:iosSimulatorArm64Test \
       :domain:pricing:iosSimulatorArm64Test \
       "-Pukkera.ios.simulator.udid=$SIM_UDID" \
+      --continue \
       --console=plain \
       --stacktrace \
       --no-daemon \

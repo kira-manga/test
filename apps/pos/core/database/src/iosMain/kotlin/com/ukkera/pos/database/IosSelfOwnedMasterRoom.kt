@@ -1,6 +1,7 @@
 package com.ukkera.pos.database
 
 import androidx.room3.Room
+import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -18,6 +19,7 @@ import com.ukkera.pos.security.ProtectedStorageKeyReference
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.runBlocking
 import platform.posix.ENOENT
 import platform.posix.O_NOFOLLOW
 import platform.posix.O_RDONLY
@@ -133,12 +135,8 @@ public class IosSelfOwnedMasterRoom private constructor(
             namespace.assertContinuity()
             val dbPath = "${namespace.databaseDirectoryPath()}/$DATABASE_FILE_NAME"
             check(!fileExists(dbPath)) { "iOS master.db already exists; use openExisting" }
-            val driver = IosOwnedRoomDriver(namespace, dbPath)
-            val builder = Room.databaseBuilder<MasterRoomDatabase>(
-                name = dbPath,
-                factory = MasterRoomConstructor::initialize,
-            )
-            val database = buildOwnedMasterRoom(builder, driver)
+            val database = openAndVerifyRoom(namespace, dbPath)
+            check(fileExists(dbPath)) { "iOS master.db was not created on disk during initialization" }
             return IosSelfOwnedMasterRoom(namespace, database, dbPath, createdThisLifetime = true)
         }
 
@@ -147,13 +145,36 @@ public class IosSelfOwnedMasterRoom private constructor(
             namespace.assertContinuity()
             val dbPath = "${namespace.databaseDirectoryPath()}/$DATABASE_FILE_NAME"
             check(fileExists(dbPath)) { "Existing iOS master.db is unavailable; refusing empty creation" }
+            val database = openAndVerifyRoom(namespace, dbPath)
+            return IosSelfOwnedMasterRoom(namespace, database, dbPath, createdThisLifetime = false)
+        }
+
+        private fun openAndVerifyRoom(
+            namespace: IosSelfOwnedOriginalNamespace,
+            dbPath: String,
+        ): MasterRoomDatabase {
             val driver = IosOwnedRoomDriver(namespace, dbPath)
             val builder = Room.databaseBuilder<MasterRoomDatabase>(
                 name = dbPath,
                 factory = MasterRoomConstructor::initialize,
             )
             val database = buildOwnedMasterRoom(builder, driver)
-            return IosSelfOwnedMasterRoom(namespace, database, dbPath, createdThisLifetime = false)
+            try {
+                // Force lazy Room 3 initialization, schema v10 creation/verification, and
+                // durability PRAGMAs (TRUNCATE + synchronous=FULL + foreign_keys=ON) immediately.
+                runBlocking {
+                    database.useWriterConnection { connection ->
+                        requireDurableWriter(connection)
+                        connection.usePrepared("SELECT identity_hash FROM room_master_table WHERE id=42") {
+                            check(it.step() && it.getColumnType(0) == 3 && it.getText(0).length == 32 && !it.step())
+                        }
+                    }
+                }
+                return database
+            } catch (failure: Throwable) {
+                runCatching { database.close() }
+                throw failure
+            }
         }
 
         private fun fileExists(path: String): Boolean {
