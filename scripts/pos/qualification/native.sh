@@ -217,7 +217,14 @@ if [[ "$POS_SUITE" == 'checkout-reopen' || "$POS_SUITE" == 'checkout-reopen-diag
   fi
   bash "$stage/inputs/runner/run-hosted-reopen-probe.sh" "$stage/inputs/runner" "$here" \
     "$stage/reopen-probe" "$POS_CHECKOUT_PRIOR_SALES" "$budget" "${gradle[@]}" > "$report/reopen-checkout.json.tmp"
-  mv "$report/reopen-checkout.json.tmp" "$report/reopen-checkout.json"
+  python3 "$here/validate_checkout_report.py" \
+    --raw-report "$report/reopen-checkout.json.tmp" \
+    --source-root "$source" \
+    --inputs-dir "$stage/inputs" \
+    --output-report "$report/reopen-checkout.json" \
+    --xml-summary "$report/reopen-checkout-junit-xml.json"
+  rm -f "$report/reopen-checkout.json.tmp"
+  python3 -m json.tool "$report/reopen-checkout.json" > /dev/null
   exit 0
 fi
 if [[ "$POS_SUITE" == 'checkpoint-ledgers' ]]; then
