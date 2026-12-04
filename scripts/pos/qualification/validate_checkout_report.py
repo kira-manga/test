@@ -122,15 +122,18 @@ def validate_and_enrich_report(
     """Validate raw probe output and write clean, XML-attributed JSON evidence."""
     report = parse_single_json_object(raw_report_path.read_text(encoding="utf-8"), str(raw_report_path))
 
-    # 1. Verify source_revision and source_tree against staged immutable inputs when present.
+    # 1. Require and verify source_revision (and source_tree when present) against staged immutable inputs.
     pos_rev_file = inputs_dir / "POS-REVISION"
-    if pos_rev_file.is_file():
-        expected_rev = pos_rev_file.read_text(encoding="utf-8").strip()
-        actual_rev = report.get("source_revision")
-        if actual_rev != expected_rev:
-            raise ReportValidationError(
-                f"source_revision mismatch: expected {expected_rev!r} from POS-REVISION, got {actual_rev!r}"
-            )
+    if not pos_rev_file.is_file():
+        raise ReportValidationError(f"missing required job input: {pos_rev_file}")
+    expected_rev = pos_rev_file.read_text(encoding="utf-8").strip()
+    if not expected_rev:
+        raise ReportValidationError(f"empty required job input: {pos_rev_file}")
+    actual_rev = report.get("source_revision")
+    if actual_rev != expected_rev:
+        raise ReportValidationError(
+            f"source_revision mismatch: expected {expected_rev!r} from POS-REVISION, got {actual_rev!r}"
+        )
     pos_tree_file = inputs_dir / "POS-TREE"
     if pos_tree_file.is_file() and "source_tree" in report:
         expected_tree = pos_tree_file.read_text(encoding="utf-8").strip()
@@ -139,42 +142,59 @@ def validate_and_enrich_report(
                 f"source_tree mismatch: expected {expected_tree!r} from POS-TREE, got {report['source_tree']!r}"
             )
 
-    # 2. Verify scope against EXPECTED-SCOPE file or environment/CLI input.
+    # 2. Require job-owned scope from --expected-scope / POS_EXPECTED_SCOPE or EXPECTED-SCOPE.
     scope_file = inputs_dir / "EXPECTED-SCOPE"
-    resolved_expected_scope = expected_scope
-    if resolved_expected_scope is None and scope_file.is_file():
+    resolved_expected_scope = expected_scope.strip() if isinstance(expected_scope, str) else None
+    if not resolved_expected_scope and scope_file.is_file():
         resolved_expected_scope = scope_file.read_text(encoding="utf-8").strip()
-    if resolved_expected_scope:
-        actual_scope = report.get("scope")
-        if actual_scope != resolved_expected_scope:
-            raise ReportValidationError(
-                f"unexpected scope: expected {resolved_expected_scope!r}, got {actual_scope!r}"
-            )
+    if not resolved_expected_scope:
+        raise ReportValidationError(
+            "missing required job-owned expected scope (provide --expected-scope, POS_EXPECTED_SCOPE, or EXPECTED-SCOPE)"
+        )
+    actual_scope = report.get("scope")
+    if actual_scope != resolved_expected_scope:
+        raise ReportValidationError(
+            f"unexpected scope: expected {resolved_expected_scope!r}, got {actual_scope!r}"
+        )
 
-    # 3. Load selected modules/tests strictly from job selection inputs (never hardcoded unrelated modules).
+    # 3. Require job-owned selected modules/tests strictly from job inputs (NEVER from the report itself).
     selection_file = inputs_dir / "SELECTED-TESTS.json"
-    file_selection = {}
+    file_selection: dict | None = None
     if selection_file.is_file():
         file_selection = parse_single_json_object(
             selection_file.read_text(encoding="utf-8"), str(selection_file)
         )
+    if selected_modules is None and selected_tests is None and file_selection is None:
+        raise ReportValidationError(
+            f"missing required job-owned selection input: {selection_file}"
+        )
 
-    req_modules = list(
+    raw_modules = (
         selected_modules
         if selected_modules is not None
-        else file_selection.get("selected_modules")
-        or report.get("selected_modules")
-        or []
+        else (file_selection.get("selected_modules") if file_selection is not None else None)
     )
-    req_tests = list(
+    raw_tests = (
         selected_tests
         if selected_tests is not None
-        else file_selection.get("selected_tests")
-        or report.get("selected_tests")
-        or []
+        else (file_selection.get("selected_tests") if file_selection is not None else None)
     )
+    if not isinstance(raw_modules, list) or not raw_modules or not all(isinstance(m, str) and m.strip() for m in raw_modules):
+        raise ReportValidationError(
+            "missing or empty required job-owned selected_modules list"
+        )
+    if not isinstance(raw_tests, list) or not raw_tests or not all(isinstance(t, str) and t.strip() for t in raw_tests):
+        raise ReportValidationError(
+            "missing or empty required job-owned selected_tests list"
+        )
+    req_modules = [m.strip() for m in raw_modules]
+    req_tests = [t.strip() for t in raw_tests]
 
     discovered_modules = discover_executed_modules(source_root)
+    if not discovered_modules:
+        raise ReportValidationError(
+            f"no Gradle JUnit XML files found under {source_root}"
+        )
     modules_to_inspect = sorted(set(req_modules) | set(discovered_modules))
 
     xml_by_module: dict[str, dict] = {}
@@ -223,15 +243,14 @@ def validate_and_enrich_report(
         "modules": xml_by_module,
     }
     enriched = dict(report)
-    if xml_by_module or req_modules or req_tests:
-        enriched["junit_xml_attribution"] = xml_attribution
+    enriched["junit_xml_attribution"] = xml_attribution
 
     rendered = json.dumps(enriched, indent=2, sort_keys=False) + "\n"
     # Final round-trip validation before writing/publishing.
     parse_single_json_object(rendered, str(output_report_path))
     output_report_path.write_text(rendered, encoding="utf-8")
 
-    if xml_summary_path is not None and (xml_by_module or req_modules or req_tests):
+    if xml_summary_path is not None:
         summary_text = json.dumps(xml_attribution, indent=2) + "\n"
         parse_single_json_object(summary_text, str(xml_summary_path))
         xml_summary_path.write_text(summary_text, encoding="utf-8")

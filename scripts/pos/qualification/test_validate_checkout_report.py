@@ -175,6 +175,7 @@ class ValidateCheckoutReportTest(unittest.TestCase):
             inputs.mkdir()
             rev = "ab2dfb6f112444f9ad129aafebce2df7369e1035"
             (inputs / "POS-REVISION").write_text(rev + "\n", encoding="utf-8")
+            (inputs / "EXPECTED-SCOPE").write_text("test\n", encoding="utf-8")
             (inputs / "SELECTED-TESTS.json").write_text(
                 json.dumps({
                     "selected_modules": ["adapters/app-gateway"],
@@ -191,6 +192,56 @@ class ValidateCheckoutReportTest(unittest.TestCase):
             raw = root / "reopen-checkout.json.tmp"
             raw.write_text(json.dumps({"scope": "test", "source_revision": rev}), encoding="utf-8")
             with self.assertRaisesRegex(ReportValidationError, "missing selected test"):
+                validate_and_enrich_report(raw, source, inputs, root / "reopen-checkout.json")
+
+    def test_rejects_missing_job_inputs_and_never_trusts_report_self_selection(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            inputs = root / "inputs"
+            inputs.mkdir()
+            rev = "ab2dfb6f112444f9ad129aafebce2df7369e1035"
+            raw = root / "reopen-checkout.json.tmp"
+            raw.write_text(
+                json.dumps({
+                    "scope": "self-claimed-scope",
+                    "source_revision": rev,
+                    "selected_modules": ["adapters/app-gateway"],
+                    "selected_tests": ["SomeTest"],
+                }),
+                encoding="utf-8",
+            )
+            # 1. Missing POS-REVISION fails closed.
+            with self.assertRaisesRegex(ReportValidationError, "POS-REVISION"):
+                validate_and_enrich_report(raw, source, inputs, root / "reopen-checkout.json")
+
+            # 2. Missing EXPECTED-SCOPE fails closed.
+            (inputs / "POS-REVISION").write_text(rev + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ReportValidationError, "expected scope"):
+                validate_and_enrich_report(raw, source, inputs, root / "reopen-checkout.json")
+
+            # 3. Missing SELECTED-TESTS.json fails closed even though report carries selected_modules/tests.
+            (inputs / "EXPECTED-SCOPE").write_text("self-claimed-scope\n", encoding="utf-8")
+            with self.assertRaisesRegex(ReportValidationError, "SELECTED-TESTS.json"):
+                validate_and_enrich_report(raw, source, inputs, root / "reopen-checkout.json")
+
+            # 4. Empty selected_modules/selected_tests fails closed.
+            (inputs / "SELECTED-TESTS.json").write_text(
+                json.dumps({"selected_modules": [], "selected_tests": []}),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ReportValidationError, "selected_modules"):
+                validate_and_enrich_report(raw, source, inputs, root / "reopen-checkout.json")
+
+            # 5. Missing Gradle JUnit XML fails closed.
+            (inputs / "SELECTED-TESTS.json").write_text(
+                json.dumps({
+                    "selected_modules": ["adapters/app-gateway"],
+                    "selected_tests": ["SomeTest"],
+                }),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ReportValidationError, "no Gradle JUnit XML"):
                 validate_and_enrich_report(raw, source, inputs, root / "reopen-checkout.json")
 
 
