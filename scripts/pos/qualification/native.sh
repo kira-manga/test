@@ -216,14 +216,13 @@ if [[ "$POS_SUITE" == 'checkout-reopen' || "$POS_SUITE" == 'checkout-reopen-diag
     budget=70
   fi
   bash "$stage/inputs/runner/run-hosted-reopen-probe.sh" "$stage/inputs/runner" "$here" \
-    "$stage/reopen-probe" "$POS_CHECKOUT_PRIOR_SALES" "$budget" "${gradle[@]}" > "$report/reopen-checkout.json.tmp"
+    "$stage/reopen-probe" "$POS_CHECKOUT_PRIOR_SALES" "$budget" "${gradle[@]}" > "$stage/reopen-probe/reopen-checkout.raw.json"
   python3 "$here/validate_checkout_report.py" \
-    --raw-report "$report/reopen-checkout.json.tmp" \
+    --raw-report "$stage/reopen-probe/reopen-checkout.raw.json" \
     --source-root "$source" \
     --inputs-dir "$stage/inputs" \
     --output-report "$report/reopen-checkout.json" \
     --xml-summary "$report/reopen-checkout-junit-xml.json"
-  rm -f "$report/reopen-checkout.json.tmp"
   python3 -m json.tool "$report/reopen-checkout.json" > /dev/null
   exit 0
 fi

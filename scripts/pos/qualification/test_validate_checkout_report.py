@@ -244,6 +244,45 @@ class ValidateCheckoutReportTest(unittest.TestCase):
             with self.assertRaisesRegex(ReportValidationError, "no Gradle JUnit XML"):
                 validate_and_enrich_report(raw, source, inputs, root / "reopen-checkout.json")
 
+    def test_rejects_selected_method_only_in_unselected_module_and_writes_no_output(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            inputs = root / "inputs"
+            inputs.mkdir()
+            rev = "ab2dfb6f112444f9ad129aafebce2df7369e1035"
+            (inputs / "POS-REVISION").write_text(rev + "\n", encoding="utf-8")
+            (inputs / "EXPECTED-SCOPE").write_text("gateway-only\n", encoding="utf-8")
+            (inputs / "SELECTED-TESTS.json").write_text(
+                json.dumps({
+                    "selected_modules": ["adapters/app-gateway"],
+                    "selected_tests": ["TargetSuite.requiredMethod"],
+                }),
+                encoding="utf-8",
+            )
+            # Selected module ran only an unrelated method; requiredMethod appeared only in unselected core/database.
+            _write_junit_xml(
+                source,
+                "adapters/app-gateway",
+                "com.ukkera.pos.app.gateway.OtherSuite",
+                [("unrelatedMethod", "passed")],
+            )
+            _write_junit_xml(
+                source,
+                "core/database",
+                "com.ukkera.pos.database.TargetSuite",
+                [("requiredMethod", "passed")],
+            )
+            raw = root / "reopen-checkout.raw.json"
+            raw.write_text(json.dumps({"scope": "gateway-only", "source_revision": rev}), encoding="utf-8")
+            out = root / "public" / "reopen-checkout.json"
+            summary = root / "public" / "reopen-checkout-junit-xml.json"
+            out.parent.mkdir()
+            with self.assertRaisesRegex(ReportValidationError, "missing selected test"):
+                validate_and_enrich_report(raw, source, inputs, out, xml_summary_path=summary)
+            self.assertFalse(out.exists())
+            self.assertFalse(summary.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -198,13 +198,15 @@ def validate_and_enrich_report(
     modules_to_inspect = sorted(set(req_modules) | set(discovered_modules))
 
     xml_by_module: dict[str, dict] = {}
-    all_executed_pairs: list[tuple[str, str]] = []
+    selected_module_set = set(req_modules)
+    selected_executed_pairs: list[tuple[str, str]] = []
     for mod in modules_to_inspect:
         mod_data = collect_module_junit_xml(source_root, mod)
         xml_by_module[mod] = mod_data
-        for cls_name, cls_info in mod_data["classes"].items():
-            for m in cls_info["methods"]:
-                all_executed_pairs.append((m["classname"] or cls_name, m["name"]))
+        if mod in selected_module_set:
+            for cls_name, cls_info in mod_data["classes"].items():
+                for m in cls_info["methods"]:
+                    selected_executed_pairs.append((m["classname"] or cls_name, m["name"]))
 
     # Fail closed if any ACTUALLY REQUESTED module produced 0 tests or any failure/error/skip.
     for mod in req_modules:
@@ -226,14 +228,14 @@ def validate_and_enrich_report(
                 f"module {mod!r} recorded failing/errored/skipped tests in Gradle XML: {totals}"
             )
 
-    # Fail closed if any selected class or method did not actually run in JUnit XML.
+    # Fail closed if any selected class or method did not actually run in the SELECTED modules' JUnit XML.
     missing_selected: list[str] = []
     for selector in req_tests:
-        if not any(_matches_selected_entry(selector, cls, meth) for cls, meth in all_executed_pairs):
+        if not any(_matches_selected_entry(selector, cls, meth) for cls, meth in selected_executed_pairs):
             missing_selected.append(selector)
     if missing_selected:
         raise ReportValidationError(
-            f"missing selected test class/method in Gradle JUnit XML: {missing_selected}"
+            f"missing selected test class/method in selected modules' Gradle JUnit XML: {missing_selected}"
         )
 
     xml_attribution = {
