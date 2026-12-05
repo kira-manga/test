@@ -163,6 +163,11 @@ class InstalledUi:
     def choose(self, label, scroll=0, wait=0):
         for attempt in range(3):
             found = self.find(label, scroll=scroll if attempt == 0 else 0, wait=wait if attempt == 0 else 1500)
+            if attempt == 0 and scroll != 0:
+                # Let Compose verticalScroll fling settle before tapping so the tap triggers onClick
+                # instead of merely stopping scroll inertia on a stale coordinate.
+                time.sleep(0.35)
+                found = self.find(label, scroll=0, wait=1500)
             node = found["nodes"][0]
             assert node.get("enabled", True), f"Expected enabled control: {label}"
             try:
