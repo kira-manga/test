@@ -221,6 +221,8 @@ class InstalledUi:
             "setup_locked": "Review setup again",
             "master_operating_notice": "This device is the local master",
             "company_review": "Confirm this original company",
+            "company_form": "Name the company and both people",
+            "prepare_company_button": "Prepare and review the original company",
             "company_unresolved": "Original state remains unresolved",
             "waiting_for_original_journals": "Opening protected original client journals",
             "journal_unavailable": "Client enrollment or existing journal verification did not complete",
@@ -499,7 +501,10 @@ def master_onboarding(ui, observation, scope_queue):
         ui.enter(label, value, scroll=4)
     ui.choose("OS-isolated AndroidKeyStore", scroll=6)
     ui.choose("Prepare and review the original company", scroll=5)
-    ui.find("Confirm this original company", scroll=-8, wait=15000)
+    try:
+        ui.find("Confirm this original company", scroll=-6, wait=4000)
+    except AssertionError:
+        ui.find("Confirm this original company", scroll=12, wait=12000)
     observation["master_original_company_review_verified"] = True
     installer = secrets.token_hex(16)
     head = secrets.token_hex(16)
