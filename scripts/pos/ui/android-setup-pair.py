@@ -354,7 +354,9 @@ class InstalledUi:
                     and (n.get("properties") or {}).get("password")
                     and (n.get("properties") or {}).get("editable")
                     and isinstance(n.get("bounds"), dict)
-                    and n["bounds"].get("height", 0) > 0
+                    and n["bounds"].get("height", 0) >= 36
+                    and n["bounds"].get("y", 0) >= 60
+                    and (n["bounds"].get("y", 0) + n["bounds"].get("height", 0)) <= (self.height - 80)
                 ]
                 labeled = [
                     n for n in pw_nodes
@@ -400,9 +402,15 @@ class InstalledUi:
     def require_focused_password(self, label):
         # The driver redacts secure fields. Verify focus and field type without
         # reading, saving, or reporting the typed synthetic credential.
-        nodes = self.action("tree.snapshot")["nodes"]
-        focused = [node for node in nodes if node.get("visible") and node["properties"].get("package") == PACKAGE
-                   and node["properties"].get("focused") and node["properties"].get("password")]
+        deadline = time.monotonic() + 2.0
+        focused = []
+        while True:
+            nodes = self.action("tree.snapshot")["nodes"]
+            focused = [node for node in nodes if node.get("visible") and node["properties"].get("package") == PACKAGE
+                       and node["properties"].get("focused") and node["properties"].get("password")]
+            if len(focused) == 1 or time.monotonic() >= deadline:
+                break
+            time.sleep(0.15)
         assert len(focused) == 1, f"Android secure edit did not have one focused password control: {label}"
 
     def review_identifier(self, label):
