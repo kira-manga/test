@@ -298,10 +298,7 @@ echo "Building $FORMAT with :apps:desktop:$GRADLE_TASK ..."
     --console=plain \
     --stacktrace \
     --no-daemon \
-    --build-cache \
-    --parallel \
-    "--max-workers=${POS_GRADLE_WORKERS:-4}" \
-    "-Dorg.gradle.jvmargs=${POS_GRADLE_JVMARGS:--Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8}" \
+    --max-workers=2 \
     -Pkotlin.compiler.execution.strategy=in-process
 ) 2>&1 | tee "$PKG_LOG"
 

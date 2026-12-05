@@ -1437,8 +1437,10 @@ public class AtomicMasterStore internal constructor(
                             // Ordinary cashier reads can use the same recorded source on this authenticated writer cut.
                             val ordinaryCashierRead = rpcAudience == null && changes == null && recovery.holds.isEmpty() &&
                                 principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
-                            if ((retailCashierPreview || ordinaryCashierRead) && request.query in CASHIER_RECORDED_PAYMENT_READS &&
-                                handler.supportsSettledCheckpointRetailCashierPreview(normalized)) {
+                            if ((retailCashierPreview && request.query in CASHIER_RECORDED_PAYMENT_READS &&
+                                    handler.supportsSettledCheckpointRetailCashierPreview(normalized)) ||
+                                (!retailCashierPreview && ordinaryCashierRead &&
+                                    request.query in ORDINARY_RECORDED_PAYMENT_READS)) {
                                 view.bindCashierRecordedPaymentRead()
                             }
                             if (request.query == RETAIL_ACCEPTED_RETURN_READ && !retailCashierPreview && ordinaryCashierRead &&
@@ -5019,7 +5021,13 @@ private val RETAIL_CASHIER_REFERENCE_READ = ReadKey("local.configuration.read", 
 private val RETAIL_CHECKOUT_STOCK_READ = ReadKey("sales.collection.stock", 2)
 private val CASHIER_COLLECTION_READ = ReadKey("sales.collection.read", 1)
 private val CASHIER_CUSTOMER_RECEIPT_READ = ReadKey("sales.customer-receipt.read", 1)
+private val CASHIER_FINANCIAL_OBSERVATION_READ = ReadKey("sales.financial-observation.read", 3)
 private val CASHIER_RECORDED_PAYMENT_READS = setOf(CASHIER_COLLECTION_READ, CASHIER_CUSTOMER_RECEIPT_READ)
+private val ORDINARY_RECORDED_PAYMENT_READS = setOf(
+    CASHIER_COLLECTION_READ,
+    CASHIER_CUSTOMER_RECEIPT_READ,
+    CASHIER_FINANCIAL_OBSERVATION_READ,
+)
 private val RETAIL_ACCEPTED_RETURN_READ = ReadKey("sales.return.read", 1)
 
 internal val RETAIL_CASHIER_PREVIEW_READS: Set<ReadKey> = setOf(
@@ -5028,7 +5036,7 @@ internal val RETAIL_CASHIER_PREVIEW_READS: Set<ReadKey> = setOf(
     ReadKey("sales.order.read", 2),                  // LocalOrderReadCodecV2 QUERY
     ReadKey("sales.cash.read", 1),                   // LocalCashReadCodec QUERY
     CASHIER_CUSTOMER_RECEIPT_READ,                 // LocalRetailCustomerReceipt read QUERY
-    ReadKey("sales.financial-observation.read", 3),  // LocalFinancialReadsV3 QUERY
+    CASHIER_FINANCIAL_OBSERVATION_READ,              // LocalFinancialReadsV3 QUERY
     RETAIL_CASHIER_REFERENCE_READ,
 )
 

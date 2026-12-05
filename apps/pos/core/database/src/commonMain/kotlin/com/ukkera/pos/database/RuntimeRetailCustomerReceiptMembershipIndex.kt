@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
  * current census and every genuine main original before finishing. DATA additions are not
  * history proofs; a borrowed earlier-original replay must never receive this builder. */
 internal class RuntimeRetailCustomerReceiptMembershipBuilder private constructor(
+    private val custody: SelfOwnedNativeHistoryCustody,
     private val index: RuntimeRetailCustomerReceiptMembershipIndex,
     private val classifier: RuntimeRetailCustomerReceiptEventClassifier,
 ) {
@@ -38,9 +39,14 @@ internal class RuntimeRetailCustomerReceiptMembershipBuilder private constructor
         val memory = index.sharedMemory
         if (incremental || pending.size == RuntimeRetailCustomerReceiptMembershipTree.BUILD_LIMIT ||
             BUILD_BUFFER_BYTES > RuntimeHistoryColdMemory.MAX_BYTES - memory.retainedBytes) {
-            flush()
-            incremental = true
-            index.appendBuilding(saleId, locator)
+            custody.runRoomWork(
+                block = {
+                    flushInRoom()
+                    incremental = true
+                    index.appendBuilding(saleId, locator)
+                },
+                discard = {},
+            )
             return
         }
         memory.reserve(BUILD_BUFFER_BYTES)
@@ -52,19 +58,35 @@ internal class RuntimeRetailCustomerReceiptMembershipBuilder private constructor
      * close. The root remains live DATA; it is never reconstructed from a parked file. */
     suspend fun finish(): RuntimeRetailCustomerReceiptMembershipSeed {
         check(!finished)
-        flush()
-        index.parkBuiltProjection()
+        custody.runRoomWork(
+            block = {
+                flushInRoom()
+                index.parkBuiltProjection()
+            },
+            discard = {},
+        )
         finished = true
         return RuntimeRetailCustomerReceiptMembershipSeed(classifier, index.scope, index.sourceRecordDigest, index)
     }
 
     /** Also owns a finished candidate when scan cleanup fails before delivery. Native
      * lifetime ownership, not this wrapper, retains final artifact/key disposal. */
-    suspend fun abort() {
-        try { discardPending() } finally { index.abort() }
+    suspend fun abort(inWatchedRoom: Boolean = false) = withContext(NonCancellable) {
+        try { discardPending() } finally {
+            if (inWatchedRoom || !index.needsNativePark()) {
+                index.abort()
+            } else {
+                try {
+                    custody.runRoomWork(block = { index.abort() }, discard = {})
+                } catch (failure: Throwable) {
+                    index.denyUse()
+                    throw failure
+                }
+            }
+        }
     }
 
-    private suspend fun flush() {
+    private suspend fun flushInRoom() {
         if (pending.isEmpty()) return
         try { index.buildProjection(pending) } finally { discardPending() }
     }
@@ -82,10 +104,16 @@ internal class RuntimeRetailCustomerReceiptMembershipBuilder private constructor
             classifier: RuntimeRetailCustomerReceiptEventClassifier,
             sharedMemory: RuntimeHistoryColdMemory,
         ): RuntimeRetailCustomerReceiptMembershipBuilder {
-            val index = RuntimeRetailCustomerReceiptMembershipIndex.createBuilding(custody, session, sharedMemory)
-            return try { RuntimeRetailCustomerReceiptMembershipBuilder(index, classifier) }
+            val index = custody.runRoomWork(
+                block = { RuntimeRetailCustomerReceiptMembershipIndex.createBuilding(custody, session, sharedMemory) },
+                discard = { it.abort() },
+            )
+            return try { RuntimeRetailCustomerReceiptMembershipBuilder(custody, index, classifier) }
             catch (failure: Throwable) {
-                try { index.abort() } catch (cleanup: Throwable) { if (cleanup !== failure) failure.addSuppressed(cleanup) }
+                try {
+                    if (index.needsNativePark()) custody.runRoomWork(block = { index.abort() }, discard = {})
+                    else index.abort()
+                } catch (cleanup: Throwable) { if (cleanup !== failure) failure.addSuppressed(cleanup) }
                 throw failure
             }
         }
@@ -192,6 +220,8 @@ internal class RuntimeRetailCustomerReceiptMembershipIndex private constructor(
     }
 
     internal fun denyUse() { denied.value = true; tree.denyUse() }
+
+    internal fun needsNativePark(): Boolean = state != State.RELEASED && !parkStarted
 
     internal suspend fun parkBuiltProjection() {
         check(state == State.BUILDING)

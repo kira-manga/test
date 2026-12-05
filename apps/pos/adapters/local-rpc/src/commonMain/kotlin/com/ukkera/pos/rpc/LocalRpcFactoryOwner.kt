@@ -45,11 +45,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encoding.Decoder
@@ -784,8 +786,21 @@ private sealed interface OwnedRole {
         override val identity: RpcLocalIdentity get() = value.localIdentity
         val state: RpcConnectionState get() = value.state.value
         val diagnostics: dev.p2pkit.rpc.RpcDiagnostics get() = value.diagnostics.value
-        suspend fun connect(host: RpcSelectedHost) { value.connect(host) }
-        suspend fun connect(host: RpcDiscoveredHost) { value.connect(host) }
+        suspend fun connect(host: RpcSelectedHost) {
+            value.connect(host)
+            awaitNegotiated()
+        }
+        suspend fun connect(host: RpcDiscoveredHost) {
+            value.connect(host)
+            awaitNegotiated()
+        }
+        private suspend fun awaitNegotiated() {
+            if (value.state.value == RpcConnectionState.Connecting || value.state.value == RpcConnectionState.Negotiating) {
+                withTimeoutOrNull(10_000) {
+                    value.state.first { it != RpcConnectionState.Connecting && it != RpcConnectionState.Negotiating }
+                }
+            }
+        }
         suspend fun startDiscovery() {
             value.startDiscovery()
             check(value.discoveryState.value == FeatureState.Active) { "Original Client discovery is unavailable" }

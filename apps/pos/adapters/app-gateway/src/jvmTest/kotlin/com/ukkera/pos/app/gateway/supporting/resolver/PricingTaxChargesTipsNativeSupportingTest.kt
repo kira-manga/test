@@ -337,7 +337,7 @@ class PricingTaxChargesTipsNativeSupportingTest {
                             listOf(
                                 LocalRetailCustomerReceiptPortionV1(portionExcl, Quantity(each, 2, 0)),
                                 LocalRetailCustomerReceiptPortionV1(portionIncl, Quantity(each, 1, 0)),
-                            ),
+                            ).sortedBy { it.portionId.value },
                         ),
                     ),
                 ),

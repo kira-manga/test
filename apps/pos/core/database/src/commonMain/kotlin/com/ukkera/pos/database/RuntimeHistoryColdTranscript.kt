@@ -20,6 +20,9 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     val itemCount: Long get() { historyShapeV2(captured && !disposed); return count }
     private val cursors = mutableSetOf<Cursor>()
     internal val indexData = RuntimeHistoryColdIndexStore(records)
+    // Keep AGGREGATE/CLAIM version locators separate from journal/operation/audit
+    // locators so large business lineages do not force unrelated tables to spill.
+    internal val aggregateIndexData = RuntimeHistoryColdIndexStore(records)
     // The independently matched command and event locators are small and hot.
     // A large version/stock census must not force those locators to disk.
     internal val directoryData = RuntimeHistoryColdIndexStore(records)
@@ -28,7 +31,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     internal val stockSelectorData = RuntimeHistoryColdIndexStore(records)
     internal val receiptIndexData = RuntimeHistoryColdIndexStore(records)
     // Exact command match bytes do not evict the small, hot BEFORE locators.
-    internal val matchedVersions = RuntimeHistoryColdIndexStore(records)
+    internal val matchedVersions = RuntimeHistoryColdIndexStore(records, MATCHED_VERSIONS_MAX_INDEX_BYTES)
     internal val reservationTimeline = RuntimeHistoryColdReservationTimeline(records.memory)
     private val joinedStreamedWriters = mutableMapOf<Long, RetainedCommandIdentityV2>()
     private val joinedOperations = ArrayList<JoinedOperation>(JOINED_WRITE_BATCH)
@@ -100,7 +103,8 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
             while (true) {
                 currentCoroutineContext().ensureActive()
                 // Reserve before the native preflight, not after reading the row.
-                records.memory.reserve(CAPTURE_RESERVATION)
+                var loopReservation = CAPTURE_RESERVATION
+                records.memory.reserve(loopReservation)
                 try {
                     val item = dao.next() ?: break
                     try {
@@ -111,6 +115,12 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
                         } else censusEnded = true
                         val rowBytes = (item as? RuntimeHistoryReadItem.Row)
                             ?.let { RuntimeHistoryRowCodecV2.encode(it.row.physical) }
+                        val actualSize = (item as? RuntimeHistoryReadItem.Plaintext)?.bytes?.size ?: rowBytes?.size ?: 0
+                        val actualReservation = minOf(CAPTURE_RESERVATION, actualSize.toLong() * 2L + 65_536L)
+                        if (actualReservation < loopReservation) {
+                            records.memory.release(loopReservation - actualReservation)
+                            loopReservation = actualReservation
+                        }
                         try {
                             index.observeCapturedItem(item, next, rowBytes)
                             // Both replay paths already advance across these completely
@@ -139,7 +149,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
                             item.metadata.table?.let { profile?.completed(RuntimeHistoryColdPhase.CAPTURE, item.metadata.pass, it) }
                         }
                     } finally { item.clear() }
-                } finally { records.memory.release(CAPTURE_RESERVATION) }
+                } finally { records.memory.release(loopReservation) }
             }
             page.finish()
         } finally {
@@ -771,7 +781,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         try { clearJoinedOperations() } catch (caught: Throwable) {
             if (failure == null) failure = caught else if (failure !== caught) failure.addSuppressed(caught)
         }
-        for (index in listOf(indexData, directoryData, stockSelectorData, receiptIndexData, matchedVersions)) {
+        for (index in listOf(indexData, aggregateIndexData, directoryData, stockSelectorData, receiptIndexData, matchedVersions)) {
             try { index.close() } catch (caught: Throwable) {
                 if (failure == null) failure = caught else if (failure !== caught) failure.addSuppressed(caught)
             }
@@ -796,20 +806,21 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         private const val JOINED_STREAMED_WRITER_BYTES = 768L
         private const val JOURNAL_SEQUENCE_BYTES = 256L
         private const val PAGE_ENTRY_RESERVATION = 256L
-        private const val PAGE_WRITE_BATCH_BYTES = 4L * 1024 * 1024
+        private const val PAGE_WRITE_BATCH_BYTES = 2L * 1024 * 1024
         private const val PAGE_WRITE_BATCH_RECORDS = 128
         private val LINEAGE_PASSES = setOf(NativeHistoryReadPassV2.LINEAGE, NativeHistoryReadPassV2.LINEAGE_EVENT,
             NativeHistoryReadPassV2.LINEAGE_EVENT_CHUNKS, NativeHistoryReadPassV2.LINEAGE_IMAGE,
             NativeHistoryReadPassV2.LINEAGE_TIP, NativeHistoryReadPassV2.LINEAGE_CURRENT)
         private val POINT_PASSES = setOf(NativeHistoryReadPassV2.LINEAGE_IMAGE, NativeHistoryReadPassV2.COMMANDS,
             NativeHistoryReadPassV2.COMMAND_OPERATION)
-        private const val JOINED_WRITE_BATCH = 16
+        private const val JOINED_WRITE_BATCH = 64
         private const val JOINED_RECORD_BYTES = 384
         private const val JOINED_ENTRY_RESERVATION = 256L + JOINED_RECORD_BYTES * 2L
         private val JOINED = "joined/v2".encodeToByteArray()
         private const val CAPTURE_PAGE_RESERVATION = 3L * PAGE_BYTES
-        private const val MAX_READ_CACHE_BYTES = 24L * 1024 * 1024
-        private const val MAX_POINT_CACHE_BYTES = 20L * 1024 * 1024
+        private const val MATCHED_VERSIONS_MAX_INDEX_BYTES = 12L * 1024 * 1024
+        private const val MAX_READ_CACHE_BYTES = 28L * 1024 * 1024
+        private const val MAX_POINT_CACHE_BYTES = 24L * 1024 * 1024
         // Include the 48 KiB journal fragment and its physical row framing.
         // The total budget above still bounds how many points can be retained.
         private const val MAX_POINT_ENTRY_BYTES = 64L * 1024

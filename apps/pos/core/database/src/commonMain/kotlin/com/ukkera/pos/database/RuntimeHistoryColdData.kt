@@ -25,6 +25,14 @@ internal class RuntimeHistoryColdMemory {
     }
     fun release(bytes: Long) { historyShapeV2(bytes >= 0 && bytes <= owned); owned -= bytes }
 
+    fun tryMakeRoom(neededBytes: Long, headroomBytes: Long): Boolean {
+        historyShapeV2(neededBytes >= 0L && headroomBytes >= 0L)
+        if (headroomBytes > MAX_BYTES || neededBytes > MAX_BYTES - headroomBytes) return false
+        val limit = MAX_BYTES - headroomBytes
+        if (neededBytes > limit - owned) reclaimReadCache?.invoke(neededBytes - (limit - owned))
+        return neededBytes <= limit - owned
+    }
+
     /** Every recursive business owner uses this same transcript budget. A borrowed
      * alias is not another capture; only its genuine owner reserves and releases it. */
     fun reserveOwnedCommand(versions: Int) {

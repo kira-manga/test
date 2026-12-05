@@ -20,6 +20,7 @@ internal class RuntimeHistoryColdIndex(
 ) : RuntimeHistoryColdBusinessStore {
     private val records = transcript.records
     private val indexData = transcript.indexData
+    private val aggregateIndexData = transcript.aggregateIndexData
     private val directory = transcript.directoryData
     private val stockSelectors = transcript.stockSelectorData
     private val receiptIndexData = transcript.receiptIndexData
@@ -28,9 +29,9 @@ internal class RuntimeHistoryColdIndex(
     private val scopeKey = session.original.record.allocation.coordinates.scope.storageKey()
     private var receiptEventsGrouped = receiptClassifier != null
     private var receiptClaimsGrouped = true
-    // Keep the two capture checks and replay locators in separate bounded
+    // Keep per-table census capture checks and replay locators in separate bounded
     // indexes, all charged to the same native read's memory budget.
-    private val captureCensus = RuntimeHistoryColdIndexStore(records)
+    private val captureCensus = Array(RuntimeHistoryTableV2.entries.size) { RuntimeHistoryColdIndexStore(records) }
     private val captureEventMutations = RuntimeHistoryColdIndexStore(records)
     override val session: SelfOwnedNativeHistoryReadSession get() = transcript.session
     private val census = LongArray(RuntimeHistoryTableV2.entries.size)
@@ -141,7 +142,12 @@ internal class RuntimeHistoryColdIndex(
         historyShapeV2(!built && lineagesEnded)
         captureEventMutations.verifyComparisons()
         captureEventMutations.close()
-        captureCensus.verifyComparisons()
+        for (table in RuntimeHistoryTableV2.entries) {
+            val store = captureCensus[table.ordinal]
+            if (store.isClosed) continue
+            store.verifyComparisons()
+            if (table !in COMMAND_CENSUS_TABLES) store.close()
+        }
         val cursor = transcript.openCursor(checkNotNull(afterLineage))
         try {
             while (!commandsEnded) {
@@ -162,9 +168,13 @@ internal class RuntimeHistoryColdIndex(
         for (table in RuntimeHistoryTableV2.entries.filter { it.application })
             historyShapeV2(live[table.ordinal] == census[table.ordinal])
         // The independent COMMANDS pass also compares its physical rows.
-        captureCensus.verifyComparisons()
-        captureCensus.close()
+        for (table in COMMAND_CENSUS_TABLES) {
+            val store = captureCensus[table.ordinal]
+            store.verifyComparisons()
+            store.close()
+        }
         indexData.seal()
+        aggregateIndexData.seal()
         directory.seal()
         stockSelectors.seal()
         receiptIndexData.seal()
@@ -178,7 +188,7 @@ internal class RuntimeHistoryColdIndex(
         lineage = null
         clearCommandVersions()
         captureEventMutations.close()
-        captureCensus.close()
+        for (store in captureCensus) store.close()
     }
 
     private suspend fun row(item: RuntimeHistoryReadItem.Row, position: Long, encodedRow: ByteArray?) {
@@ -189,12 +199,15 @@ internal class RuntimeHistoryColdIndex(
         when (item.metadata.pass) {
             NativeHistoryReadPassV2.CENSUS -> {
                 historyShapeV2(!censusEnded[row.table.ordinal] && item.metadata.kind == NativeHistoryRowKindV2.PHYSICAL)
-                val key = row.key()
-                try {
-                    val bytes = data { long(row.rowId); digest(rowDigest) }
-                    try { captureCensus.append(SelfOwnedNativeHistoryDataPartition.OBSERVATION, key, 0, 0, bytes) }
-                    finally { bytes.fill(0) }
-                } finally { key.fill(0) }
+                if (row.table != RuntimeHistoryTableV2.STATE_NODE &&
+                    row.table != RuntimeHistoryTableV2.ORDINARY_COMMIT_WITNESS) {
+                    val key = row.key()
+                    try {
+                        val bytes = data { long(row.rowId); digest(rowDigest) }
+                        try { captureCensus[row.table.ordinal].append(SelfOwnedNativeHistoryDataPartition.OBSERVATION, key, 0, 0, bytes) }
+                        finally { bytes.fill(0) }
+                    } finally { key.fill(0) }
+                }
                 census[row.table.ordinal] = increment(census[row.table.ordinal])
             }
             NativeHistoryReadPassV2.EVENTS -> {
@@ -214,9 +227,12 @@ internal class RuntimeHistoryColdIndex(
                     historyShapeV2(version.sequence == current.sequence && version.ordinal == current.mutations &&
                         current.mutations < current.changes)
                     val wire = RuntimeHistoryCodecV2.encodeMutation(version)
-                    try { captureEventMutations.append(SelfOwnedNativeHistoryDataPartition.MUTATION, EVENT_MUTATIONS,
-                        version.sequence, version.ordinal, wire) }
-                    finally { wire.fill(0) }
+                    try {
+                        val digestBytes = data { digest(sha256(wire)) }
+                        try { captureEventMutations.append(SelfOwnedNativeHistoryDataPartition.MUTATION, EVENT_MUTATIONS,
+                            version.sequence, version.ordinal, digestBytes) }
+                        finally { digestBytes.fill(0) }
+                    } finally { wire.fill(0) }
                     current.mutations++; mutationCount = increment(mutationCount)
                 } finally { version.key.fill(0) }
             }
@@ -376,15 +392,25 @@ internal class RuntimeHistoryColdIndex(
                         historyShapeV2(value.beforeRowId == value.afterRowId)
                 } else historyShapeV2(old.keyClosed && value.version == 1L &&
                     (value.tableTag > old.row.tableTag || value.tableTag == old.row.tableTag && compareBytes(old.row.key, value.key) < 0))
+                val finishedTable = if (value.tableTag > old.row.tableTag) RuntimeHistoryTableV2.fromTag(old.row.tableTag) else null
                 storeLineage(old); old.clear(); lineage = null
+                if (finishedTable != null && finishedTable !in LINEAGE_AND_COMMAND_CENSUS_TABLES) {
+                    val store = captureCensus[finishedTable.ordinal]
+                    if (!store.isClosed) {
+                        store.verifyComparisons()
+                        store.close()
+                    }
+                }
             }
             records.memory.reserve(MAX_MATCHED_MUTATION_BYTES.toLong())
             var wire: ByteArray? = null
             try {
                 val bytes = RuntimeHistoryCodecV2.encodeMutation(value).also { wire = it }
                 historyCapacityV2(bytes.size <= MAX_MATCHED_MUTATION_BYTES)
-                captureEventMutations.requireMatch(SelfOwnedNativeHistoryDataPartition.MUTATION, EVENT_MUTATIONS,
-                    value.sequence, value.ordinal, bytes)
+                val digestBytes = data { digest(sha256(bytes)) }
+                try { captureEventMutations.requireMatch(SelfOwnedNativeHistoryDataPartition.MUTATION, EVENT_MUTATIONS,
+                    value.sequence, value.ordinal, digestBytes) }
+                finally { digestBytes.fill(0) }
                 lineage = Lineage(value, position, bytes, strictBefore, firstStockSelectors, receiptEvent)
                 retained = true
             } finally {
@@ -480,7 +506,15 @@ internal class RuntimeHistoryColdIndex(
                     val table = checkNotNull(metadata.table)
                     historyShapeV2(!censusEnded[table.ordinal]); censusEnded[table.ordinal] = true
                 }
-                NativeHistoryReadPassV2.EVENTS -> { historyShapeV2(!eventsEnded && event == null); eventsEnded = true }
+                NativeHistoryReadPassV2.EVENTS -> {
+                    historyShapeV2(!eventsEnded && event == null)
+                    eventsEnded = true
+                    val chunkCensus = captureCensus[RuntimeHistoryTableV2.CHUNK.ordinal]
+                    if (!chunkCensus.isClosed) {
+                        chunkCensus.verifyComparisons()
+                        chunkCensus.close()
+                    }
+                }
                 NativeHistoryReadPassV2.LINEAGE -> {
                     historyShapeV2(!lineagesEnded && eventsEnded)
                     lineage?.let { historyShapeV2(it.keyClosed); storeLineage(it); it.clear() }; lineage = null
@@ -525,7 +559,7 @@ internal class RuntimeHistoryColdIndex(
         val key = row.key()
         try {
             val expected = data { long(row.rowId); digest(rowDigest) }
-            try { captureCensus.requireMatch(SelfOwnedNativeHistoryDataPartition.OBSERVATION, key, 0, 0, expected) }
+            try { captureCensus[row.table.ordinal].requireMatch(SelfOwnedNativeHistoryDataPartition.OBSERVATION, key, 0, 0, expected) }
             finally { expected.fill(0) }
         } finally { key.fill(0) }
     }
@@ -918,6 +952,7 @@ internal class RuntimeHistoryColdIndex(
     private fun keyIndex(table: RuntimeHistoryTableV2): RuntimeHistoryColdIndexStore = when (table) {
         RuntimeHistoryTableV2.STOCK_POSITION, RuntimeHistoryTableV2.STOCK_RESERVATION,
         RuntimeHistoryTableV2.STOCK_ALLOCATION, RuntimeHistoryTableV2.STOCK_VALUE -> stockSelectors
+        RuntimeHistoryTableV2.AGGREGATE, RuntimeHistoryTableV2.CLAIM -> aggregateIndexData
         else -> indexData
     }
 
@@ -1284,6 +1319,18 @@ internal class RuntimeHistoryColdIndex(
     private fun increment(value: Long): Long = historyAddV2(value, 1, RuntimeHistoryProfileV2.MAX_DATASET_BYTES)
 
     companion object {
+        private val COMMAND_CENSUS_TABLES = setOf(
+            RuntimeHistoryTableV2.JOURNAL,
+            RuntimeHistoryTableV2.OPERATION,
+            RuntimeHistoryTableV2.AUDIT,
+            RuntimeHistoryTableV2.OUTBOX,
+            RuntimeHistoryTableV2.JOURNAL_FRAGMENT,
+        )
+        private val LINEAGE_AND_COMMAND_CENSUS_TABLES = COMMAND_CENSUS_TABLES + setOf(
+            RuntimeHistoryTableV2.EVENT,
+            RuntimeHistoryTableV2.ROW_VERSION,
+            RuntimeHistoryTableV2.ROW_TIP,
+        )
         private const val MAX_FRAGMENT_COPY_BYTES = 2L * 1024 * 1024
         private const val COMMAND_LOCATOR_BYTES = 256L
         private const val MAX_COMMAND_LOCATORS = 16_384

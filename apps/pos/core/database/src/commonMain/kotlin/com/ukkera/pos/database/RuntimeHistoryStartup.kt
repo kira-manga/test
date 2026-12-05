@@ -62,7 +62,7 @@ internal object RuntimeHistoryStartup {
         var read: SelfOwnedNativeHistoryReadSession? = null
         var closeStarted = false
 
-        suspend fun <T> withStartupCleanup(block: suspend () -> T): T = try {
+        suspend fun <T> withStartupCleanup(inWatchedRoom: Boolean, block: suspend () -> T): T = try {
             block()
         } catch (failure: Throwable) {
             try { reportRuntimeHistoryLoanFailure(failure) }
@@ -71,7 +71,7 @@ internal object RuntimeHistoryStartup {
                 // The independent DATA handles must park before an original read close.
                 // A finished build park is never repeated; a prepare attempt has its own
                 // cleanup park. The native lifetime retains final artifact/key disposal.
-                try { projection?.abort() } catch (cleanup: Throwable) {
+                try { projection?.abort(inWatchedRoom = inWatchedRoom) } catch (cleanup: Throwable) {
                     if (cleanup !== failure) failure.addSuppressed(cleanup)
                 }
                 val unfinished=read
@@ -91,7 +91,7 @@ internal object RuntimeHistoryStartup {
         suspend fun discard() {
             // The native owner must drain this invocation before terminal custody close.
             custody.denyDataUse()
-            projection?.abort()
+            projection?.abort(inWatchedRoom = true)
         }
 
         suspend fun readClosedAudit(): ClosedAudit {
@@ -189,21 +189,20 @@ internal object RuntimeHistoryStartup {
             }
         }
 
-        if (!initialAndroidReopen) return custody.runRoomWork(
-            block = { withStartupCleanup { settle(readClosedAudit()) } },
-            discard = { discard() },
-        )
-
-        // No SQLite handle crosses this boundary. The native owner retains the
-        // actual close; the next invocation must reobserve that exact original
-        // and complete every authority check before returning an admission.
-        val audit = custody.runRoomWork(block = { withStartupCleanup { readClosedAudit() } }, discard = { discard() })
+        // Each bounded native read/workspace batch and each bounded receipt-membership
+        // operation gets its own fixed 30s native watchdog instead of sharing one
+        // cumulative deadline across arbitrarily many historical sales. No SQLite handle
+        // crosses this boundary; settle reobserves the exact actual close and completes
+        // every authority check inside a watched Room invocation before returning admission.
+        val audit = withStartupCleanup(inWatchedRoom = false) { readClosedAudit() }
         return try {
-            custody.runRoomWork(block = { withStartupCleanup { settle(audit) } }, discard = { discard() })
+            custody.runRoomWork(block = { withStartupCleanup(inWatchedRoom = true) { settle(audit) } }, discard = { discard() })
         } catch (failure: Throwable) {
-            // Also cover cancellation between the two native invocations.
-            try { custody.denyDataUse() } catch (cleanup: Throwable) {
-                if (cleanup !== failure) failure.addSuppressed(cleanup)
+            // Also cover cancellation between the closed read and watched settlement.
+            withContext(NonCancellable) {
+                try { custody.denyDataUse() } catch (cleanup: Throwable) {
+                    if (cleanup !== failure) failure.addSuppressed(cleanup)
+                }
             }
             throw failure
         }

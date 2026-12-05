@@ -10,7 +10,11 @@ import kotlinx.coroutines.ensureActive
 /** Derived DATA from the authenticated transcript. The index is populated once, then
  * read in place until the original read is closed. Larger indexes use the same ordered
  * keys in the owned workspace. Neither representation stores authority or a close token. */
-internal class RuntimeHistoryColdIndexStore(private val records: RuntimeHistoryColdRecords) {
+internal class RuntimeHistoryColdIndexStore(
+    private val records: RuntimeHistoryColdRecords,
+    private val maxIndexBytes: Long = MAX_INDEX_BYTES,
+) {
+    init { historyShapeV2(maxIndexBytes in 1L..RuntimeHistoryColdMemory.MAX_BYTES) }
     private class Key(val partition: SelfOwnedNativeHistoryDataPartition, val bytes: ByteArray) {
         override fun equals(other: Any?): Boolean =
             other is Key && partition == other.partition && bytes.contentEquals(other.bytes)
@@ -34,6 +38,7 @@ internal class RuntimeHistoryColdIndexStore(private val records: RuntimeHistoryC
     private var spilled = false
     private var sealed = false
     private var closed = false
+    val isClosed: Boolean get() = closed
 
     internal class Record private constructor(
         val sequence: Long,
@@ -58,10 +63,12 @@ internal class RuntimeHistoryColdIndexStore(private val records: RuntimeHistoryC
         historyShapeV2(!sealed && sequence >= 0 && ordinal >= 0)
         historyCapacityV2(key.size <= SelfOwnedNativeHistoryWorkspace.MAX_KEY_BYTES &&
             bytes.size <= SelfOwnedNativeHistoryWorkspace.MAX_PAYLOAD_BYTES)
-        val cost = INDEX_RECORD_OVERHEAD + key.size + bytes.size
+        val isNewKey = Key(partition, key) !in entries
+        val cost = (if (isNewKey) NEW_KEY_OVERHEAD + key.size else 0L) + ENTRY_OVERHEAD + bytes.size
         if (!spilled) {
-            // Account for collection entries and a retained copy of the key and payload.
-            if (cost <= MAX_INDEX_BYTES - reservation && cost <= RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) {
+            // Account for collection entries and a retained copy of the key and payload,
+            // while preserving mandatory capture/write-batch headroom inside MAX_BYTES.
+            if (cost <= maxIndexBytes - reservation && records.memory.tryMakeRoom(cost, MEMORY_HEADROOM_BYTES)) {
                 remember(partition, key, sequence, ordinal, bytes, cost)
                 return
             }
@@ -70,14 +77,16 @@ internal class RuntimeHistoryColdIndexStore(private val records: RuntimeHistoryC
             reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.COLD_HISTORY_INDEX_SPILL_RETURNED)
         }
         val byteCount = key.size.toLong() + bytes.size
+        val spilledCost = (if (Key(partition, key) !in entries) NEW_KEY_OVERHEAD + key.size else 0L) + ENTRY_OVERHEAD + bytes.size
         if (pendingRecords == SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT ||
             pendingBytes + byteCount > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES ||
-            cost > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) flushEntries()
+            !records.memory.tryMakeRoom(spilledCost, MEMORY_HEADROOM_BYTES)) flushEntries()
         if (byteCount > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES) {
             records.append(partition, key, sequence, ordinal, bytes)
             return
         }
-        remember(partition, key, sequence, ordinal, bytes, cost)
+        val bufferedCost = (if (Key(partition, key) !in entries) NEW_KEY_OVERHEAD + key.size else 0L) + ENTRY_OVERHEAD + bytes.size
+        remember(partition, key, sequence, ordinal, bytes, bufferedCost)
         pendingRecords++
         pendingBytes += byteCount
     }
@@ -152,7 +161,7 @@ internal class RuntimeHistoryColdIndexStore(private val records: RuntimeHistoryC
         val cost = bytes + INDEX_RECORD_OVERHEAD
         if (comparisons.size == SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT ||
             comparisonBytes + bytes > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES ||
-            cost > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) verifyComparisons()
+            !records.memory.tryMakeRoom(cost, MEMORY_HEADROOM_BYTES)) verifyComparisons()
         records.memory.reserve(cost)
         try {
             val ownedKey = key.copyOf()
@@ -364,6 +373,9 @@ internal class RuntimeHistoryColdIndexStore(private val records: RuntimeHistoryC
 
     private companion object {
         const val MAX_INDEX_BYTES = 8L * 1024 * 1024
-        const val INDEX_RECORD_OVERHEAD = 320L
+        const val MEMORY_HEADROOM_BYTES = 26L * 1024 * 1024
+        const val NEW_KEY_OVERHEAD = 256L
+        const val ENTRY_OVERHEAD = 64L
+        const val INDEX_RECORD_OVERHEAD = NEW_KEY_OVERHEAD + ENTRY_OVERHEAD
     }
 }

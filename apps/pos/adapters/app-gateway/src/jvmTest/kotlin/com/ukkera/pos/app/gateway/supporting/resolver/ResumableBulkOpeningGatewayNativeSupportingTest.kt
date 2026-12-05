@@ -5603,7 +5603,8 @@ class ResumableBulkOpeningGatewayNativeSupportingTest {
 
             val at = UtcInstant.parseCanonical("2026-10-23T08:00:00Z")
             val each = id(); val wh = id()
-            val skuX = id(); val skuY = id()
+            val skuIds = listOf(id(), id()).sortedBy { it.value }
+            val skuY = skuIds[0]; val skuX = skuIds[1]
             val company = CompanyScope(f.scope.organizationId, f.scope.companyId)
             suspend fun configure(request: LocalConfigurationRequestV1) =
                 applied(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(request))))

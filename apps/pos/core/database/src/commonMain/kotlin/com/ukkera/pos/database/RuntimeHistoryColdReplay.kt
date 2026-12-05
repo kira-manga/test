@@ -297,7 +297,8 @@ internal class RuntimeHistoryColdReplay(
     internal companion object {
         private val REUSABLE_CENSUS = setOf(RuntimeHistoryTableV2.OPERATION, RuntimeHistoryTableV2.JOURNAL, RuntimeHistoryTableV2.AUDIT,
             RuntimeHistoryTableV2.OUTBOX, RuntimeHistoryTableV2.JOURNAL_FRAGMENT, RuntimeHistoryTableV2.EVENT,
-            RuntimeHistoryTableV2.ROW_VERSION, RuntimeHistoryTableV2.ROW_TIP, RuntimeHistoryTableV2.CHUNK)
+            RuntimeHistoryTableV2.ROW_VERSION, RuntimeHistoryTableV2.ROW_TIP, RuntimeHistoryTableV2.CHUNK,
+            RuntimeHistoryTableV2.STATE_NODE, RuntimeHistoryTableV2.ORDINARY_COMMIT_WITNESS)
         fun reusesFixedCensus(table: RuntimeHistoryTableV2): Boolean = table in REUSABLE_CENSUS
     }
 }
