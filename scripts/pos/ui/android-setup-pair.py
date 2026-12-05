@@ -161,16 +161,30 @@ class InstalledUi:
             time.sleep(0.1)
 
     def choose(self, label, scroll=0, wait=0):
-        for attempt in range(3):
+        for attempt in range(4):
             found = self.find(label, scroll=scroll if attempt == 0 else 0, wait=wait if attempt == 0 else 1500)
             node = found["nodes"][0]
+            bounds = node.get("bounds")
+            if isinstance(bounds, dict) and bounds.get("height", 0) > 0 and attempt < 2:
+                top = bounds.get("y", 0)
+                bottom = top + bounds.get("height", 0)
+                if bottom > self.height - 80:
+                    self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
+                                dy=min(14, self.height // 70))
+                    time.sleep(0.15)
+                    continue
+                if top < 60:
+                    self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
+                                dy=-min(14, self.height // 70))
+                    time.sleep(0.15)
+                    continue
             assert node.get("enabled", True), f"Expected enabled control: {label}"
             try:
                 self.action("element.click", snapshot_id=found["snapshot_id"], id=node["id"])
                 return
             except ClientError as error:
                 # HTTP 409 (stale_snapshot) rejects before injecting any tap; refresh snapshot safely.
-                if error.status == 409 and attempt < 2:
+                if error.status == 409 and attempt < 3:
                     time.sleep(0.15)
                     continue
                 raise
@@ -1036,17 +1050,17 @@ def verify_pairing_proof(master, client, observation):
         "ukkera-device-sdk-identity-v2.bin", 16_384, observation, "identity")
     master.choose("I reviewed this complete native/SDK identity", scroll=20)
     master.choose("Retain original request and prepare challenge", scroll=10)
-    master.find("Re-read and export original challenge (C)", scroll=18, wait=2000)
+    master.find("Re-read and export original challenge (C)", scroll=18, wait=15000)
     transfer_document(master, client, "Re-read and export original challenge (C)", "Import / review the complete challenge (C)",
         "ukkera-device-pairing-challenge-v2.bin", 2_113_536, observation, "challenge")
     client.choose("I reviewed the complete original Master context", scroll=26)
     client.choose("Retain exact signing intent and respond once", scroll=10)
-    client.find("Re-read and export original response (P)", scroll=22, wait=2000)
+    client.find("Re-read and export original response (P)", scroll=22, wait=15000)
     transfer_document(client, master, "Re-read and export original response (P)", "Import / review the exact response (P)",
         "ukkera-device-pairing-possession-v2.bin", 2_048, observation, "possession")
     master.choose("I reviewed the exact response against this original challenge", scroll=26)
     master.choose("Verify this original target proof once", scroll=12)
-    master.find("Open separate head / admission review", scroll=22, wait=2000)
+    master.find("Open separate head / admission review", scroll=22, wait=15000)
     observation["master_verified_native_target_possession"] = True
 
 
@@ -1390,7 +1404,7 @@ def main():
                         label_text = (n.get("text") or n.get("name") or "").strip()
                         vis = "v" if n.get("visible") else "h"
                         entry = f"[{vis}] {label_text[:115]}"
-                        if label_text and entry not in static_texts and len(static_texts) < 40:
+                        if label_text and entry not in static_texts and len(static_texts) < 80:
                             static_texts.append(entry)
                     observation[f"{role}_failure_static_texts"] = static_texts
                     observation[f"{role}_failure_png_sha256"] = ui.screenshot(f"{role}-failure")
