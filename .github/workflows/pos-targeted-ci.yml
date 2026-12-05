@@ -99,6 +99,7 @@ jobs:
           import json, os
           modules = json.loads(os.environ.get("COMPONENT_MODULES_JSON") or "[]")
           gw_shards = max(1, int(os.environ.get("APP_GATEWAY_SHARDS") or "4"))
+          outlier = "com/ukkera/pos/app/gateway/supporting/resolver/CohostSealedArchiveReopenNativeSupportingTest.class"
           targets = []
           for mod in modules:
               if mod == ":adapters:app-gateway" and gw_shards > 1:
@@ -107,18 +108,35 @@ jobs:
                           "module": mod,
                           "shard_index": idx,
                           "shard_total": gw_shards,
+                          "mode": "normal",
+                          "isolate_class": outlier,
                           "label": f"{mod} [{idx + 1}/{gw_shards}]",
                           "cache_tag": f"app-gateway-s{idx}of{gw_shards}",
                           "forks": 1,
+                          "max_heap": "1536m",
                       })
+                  targets.append({
+                      "module": mod,
+                      "shard_index": 0,
+                      "shard_total": 1,
+                      "mode": "isolated",
+                      "isolate_class": outlier,
+                      "label": f"{mod} [archive-reopen]",
+                      "cache_tag": "app-gateway-archive-reopen",
+                      "forks": 1,
+                      "max_heap": "1536m",
+                  })
               else:
                   targets.append({
                       "module": mod,
                       "shard_index": 0,
                       "shard_total": 1,
+                      "mode": "unfiltered",
+                      "isolate_class": "",
                       "label": mod,
                       "cache_tag": mod.lstrip(":").replace(":", "-"),
                       "forks": 1,
+                      "max_heap": "1536m" if mod == ":adapters:app-gateway" else "",
                   })
           print("component_targets_json=" + json.dumps(targets))
           PYSHARD
@@ -324,7 +342,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.has_component_modules == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.app_gateway_shards == '1' && 60 || 25 }}
+    timeout-minutes: ${{ inputs.app_gateway_shards == '1' && 90 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -376,23 +394,31 @@ jobs:
           POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
           POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
           POS_TEST_MAX_PARALLEL_FORKS: ${{ matrix.target.forks }}
-          POS_TEST_MAX_HEAP: '1536m'
+          POS_TEST_MAX_HEAP: ${{ matrix.target.max_heap }}
           TARGET_MODULE: ${{ matrix.target.module }}
           SHARD_INDEX: ${{ matrix.target.shard_index }}
           SHARD_TOTAL: ${{ matrix.target.shard_total }}
+          SHARD_MODE: ${{ matrix.target.mode }}
+          ISOLATE_CLASS: ${{ matrix.target.isolate_class }}
         run: |
           set -euo pipefail
           echo "### Component Lane (${{ matrix.target.label }})" >> "$GITHUB_STEP_SUMMARY"
-          if (( SHARD_TOTAL > 1 )); then
+          if [[ "$SHARD_MODE" == "normal" || "$SHARD_MODE" == "isolated" ]]; then
             bash scripts/pos/ci/gradle_ci.sh "${TARGET_MODULE}:compileTestKotlinJvm"
             mod_rel="${TARGET_MODULE#:}"
             mod_rel="${mod_rel//://}"
-            shard_init="$RUNNER_TEMP/shard-${SHARD_INDEX}.init.gradle"
-            python3 scripts/pos/ci/shard_jvm_tests.py \
-              --classes-dir "apps/pos/${mod_rel}/build/classes/kotlin/jvm/test" \
-              --shard-index "$SHARD_INDEX" \
-              --shard-total "$SHARD_TOTAL" \
+            shard_init="$RUNNER_TEMP/shard-${SHARD_MODE}-${SHARD_INDEX}.init.gradle"
+            declare -a shard_args=(
+              --classes-dir "apps/pos/${mod_rel}/build/classes/kotlin/jvm/test"
+              --shard-index "$SHARD_INDEX"
+              --shard-total "$SHARD_TOTAL"
+              --mode "$SHARD_MODE"
               --output-init "$shard_init"
+            )
+            if [[ -n "$ISOLATE_CLASS" ]]; then
+              shard_args+=(--isolate-class "$ISOLATE_CLASS")
+            fi
+            python3 scripts/pos/ci/shard_jvm_tests.py "${shard_args[@]}"
             POS_GRADLE_EXTRA_INIT="$shard_init" bash scripts/pos/ci/gradle_ci.sh "${TARGET_MODULE}:jvmTest"
           else
             bash scripts/pos/ci/gradle_ci.sh "${TARGET_MODULE}:jvmTest"

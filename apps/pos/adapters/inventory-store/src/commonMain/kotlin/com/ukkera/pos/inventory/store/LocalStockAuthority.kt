@@ -316,6 +316,7 @@ public interface LocalStockRelationalAuthorityReader : LocalStockAuthorityReader
         firstEntrySkuIds: Set<DomainId> = emptySet(),
         excludeBatchId: DomainId? = null,
         allowHistoricalPr561TieConflict: Boolean = false,
+        allowHistoricalPre565SupersededConflict: Boolean = false,
     ): DomainId? = null
     public suspend fun retainedBasis(original: com.ukkera.pos.database.RetainedStreamedCommand, basisId: DomainId): LocalStockReceivingBasis
     public suspend fun retainedSerialRegistration(original: com.ukkera.pos.database.RetainedStreamedCommand, serialId: DomainId): LocalStockSerialRegistration?

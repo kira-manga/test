@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Deterministic, balanced JVM test-class sharding for Gradle Test tasks.
+"""Deterministic, duration-balanced JVM test-class sharding for Gradle Test tasks.
 
 Scans compiled Kotlin/JVM test `.class` files so every test class (including
 multiple test classes per `.kt` file and both `commonTest` + `jvmTest` outputs)
 is assigned to exactly one shard with zero overlap and zero omissions.
 
-Heavy native SQLite/Room resolver integration tests (`supporting/resolver/`)
-and lighter unit/supporting tests are round-robin distributed independently so
-every shard receives an even mix of heavy and light suites.
+Outlier long-running suites (e.g. 131-sale archive sealing suites) can be
+placed into a dedicated isolated shard while remaining heavy native SQLite/Room
+resolver integration tests (`supporting/resolver/`) and standard tests are
+round-robin distributed independently across the balanced shards.
 """
 
 from __future__ import annotations
@@ -35,15 +36,25 @@ def partition_classes(
     shard_index: int,
     shard_total: int,
     heavy_marker: str = "/supporting/resolver/",
+    isolated_classes: tuple[str, ...] = (),
+    mode: str = "normal",
 ) -> tuple[list[str], int, int]:
-    """Select one deterministic, heavy/standard balanced shard."""
+    """Select one deterministic, heavy/standard balanced shard (or isolated shard)."""
+    isolated_set = set(isolated_classes)
+    if mode == "isolated":
+        selected = sorted(c for c in classes if c in isolated_set)
+        return selected, len(selected), 0
+
+    if mode != "normal":
+        raise ValueError(f"Unsupported mode: {mode}")
     if shard_total < 1:
         raise ValueError(f"shard_total must be >= 1, got {shard_total}")
     if not (0 <= shard_index < shard_total):
         raise ValueError(f"shard_index {shard_index} out of range [0, {shard_total})")
 
-    heavy = sorted(c for c in classes if heavy_marker in f"/{c}")
-    standard = sorted(c for c in classes if heavy_marker not in f"/{c}")
+    remaining = [c for c in classes if c not in isolated_set]
+    heavy = sorted(c for c in remaining if heavy_marker in f"/{c}")
+    standard = sorted(c for c in remaining if heavy_marker not in f"/{c}")
 
     selected_heavy = [c for idx, c in enumerate(heavy) if idx % shard_total == shard_index]
     selected_standard = [c for idx, c in enumerate(standard) if idx % shard_total == shard_index]
@@ -78,6 +89,8 @@ def main() -> int:
     parser.add_argument("--shard-index", required=True, type=int)
     parser.add_argument("--shard-total", required=True, type=int)
     parser.add_argument("--output-init", required=True, type=Path)
+    parser.add_argument("--mode", choices=["normal", "isolated"], default="normal")
+    parser.add_argument("--isolate-class", action="append", default=[])
     args = parser.parse_args()
 
     all_classes = discover_test_classes(args.classes_dir)
@@ -88,11 +101,17 @@ def main() -> int:
         all_classes,
         shard_index=args.shard_index,
         shard_total=args.shard_total,
+        isolated_classes=tuple(args.isolate_class),
+        mode=args.mode,
     )
+    if not selected:
+        raise SystemExit(
+            f"Shard selection was empty (mode={args.mode}, index={args.shard_index}/{args.shard_total})"
+        )
     args.output_init.parent.mkdir(parents=True, exist_ok=True)
     args.output_init.write_text(render_gradle_init(selected), encoding="utf-8")
     print(
-        f"POS_CI_TEST_SHARD index={args.shard_index}/{args.shard_total} "
+        f"POS_CI_TEST_SHARD mode={args.mode} index={args.shard_index}/{args.shard_total} "
         f"selected={len(selected)} heavy={heavy_count} standard={standard_count} "
         f"total_classes={len(all_classes)}"
     )

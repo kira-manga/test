@@ -28,6 +28,24 @@ class ShardJvmTestsTest(unittest.TestCase):
         self.assertEqual(sorted(seen), sorted(classes))
         self.assertLessEqual(max(heavy_counts) - min(heavy_counts), 1)
 
+    def test_isolated_outlier_shard_is_disjoint_and_complete(self) -> None:
+        outlier = "com/ukkera/pos/app/gateway/supporting/resolver/CohostSealedArchiveReopenNativeSupportingTest.class"
+        classes = [
+            outlier,
+            *(f"com/ukkera/pos/app/gateway/supporting/resolver/Heavy{i:02d}Test.class" for i in range(12)),
+            *(f"com/ukkera/pos/app/gateway/independent/pkg/Fast{i:02d}Test.class" for i in range(20)),
+        ]
+        seen: list[str] = []
+        for idx in range(4):
+            selected, _, _ = partition_classes(classes, idx, 4, isolated_classes=(outlier,), mode="normal")
+            self.assertNotIn(outlier, selected)
+            seen.extend(selected)
+        iso, _, _ = partition_classes(classes, 0, 1, isolated_classes=(outlier,), mode="isolated")
+        self.assertEqual(iso, [outlier])
+        seen.extend(iso)
+        self.assertEqual(len(seen), len(classes))
+        self.assertEqual(sorted(seen), sorted(classes))
+
     def test_discover_ignores_inner_classes_and_non_tests(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -49,6 +67,7 @@ class ShardJvmTestsTest(unittest.TestCase):
 
     def test_render_gradle_init_sets_includes(self) -> None:
         script = render_gradle_init(["com/ukkera/pos/FooTest.class"])
+        self.assertIn("gradle.projectsEvaluated {", script)
         self.assertIn("setIncludes([", script)
         self.assertIn("'com/ukkera/pos/FooTest.class',", script)
 

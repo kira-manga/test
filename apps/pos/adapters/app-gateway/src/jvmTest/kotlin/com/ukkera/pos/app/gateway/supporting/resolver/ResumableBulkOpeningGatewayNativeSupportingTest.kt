@@ -1164,6 +1164,7 @@ class ResumableBulkOpeningGatewayNativeSupportingTest {
      */
     private class LegacyPr555BulkOpeningWriter(
         private val writeReceiptClaims: Boolean = false,
+        private val fallback: MasterCommandHandler? = null,
     ) : MasterCommandHandler {
         private val json = Json { encodeDefaults = true; explicitNulls = false }
         override val key: CommandKey = LocalBulkOpeningCodec.COMMAND
@@ -1172,7 +1173,11 @@ class ResumableBulkOpeningGatewayNativeSupportingTest {
         override fun normalize(input: StoredBytes): StoredBytes = LocalBulkOpeningCodec.normalize(input)
 
         override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
-            val request = assertIs<LocalBulkOpeningRequestV1.PlanBatch>(LocalBulkOpeningCodec.decode(normalized))
+            val decoded = LocalBulkOpeningCodec.decode(normalized)
+            if (decoded !is LocalBulkOpeningRequestV1.PlanBatch) {
+                return checkNotNull(fallback).prepare(normalized, view, context)
+            }
+            val request = decoded
             val req = AuthorizationRequirement(
                 Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
                 context.scope,
@@ -3863,6 +3868,528 @@ class ResumableBulkOpeningGatewayNativeSupportingTest {
             val cost = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuShared))).payload).rows.single()
             assertEquals(Quantity(each, 5, 0), cost.quantity)
             assertEquals(money(5_000), cost.carryingValue)
+        } finally {
+            f.close()
+        }
+    }
+
+    /**
+     * Regression for #141 Finding 1 (three-version #560 -> #563 -> #565 cold-upgrade sequence):
+     * 1. Seeds two #560 plans `batchA = {X}` and `batchB = {X, Y}` in one chunk each.
+     * 2. Completes `batchA` (establishing `X`), then submits a valid ordinary purchase receipt
+     *    (`opening = false`, unrelated receipt/source IDs) for fresh `Y` under #563 semantics,
+     *    recording `stock.opening_already_established` because #563 still treated `batchB`'s
+     *    unposted `Y` slice as blocking.
+     * 3. Cold-upgrades (`f.reopen()`) onto 100% unmodified production handlers -> MUST open
+     *    OPERATIONAL (replaying the genuine #563 ordinary-receipt refusal cleanly).
+     * 4. Receives `Y` via a valid ordinary purchase receipt live, then cold-reopens again to
+     *    verify exact conserved stock and carrying value for both `X` and `Y`.
+     */
+    @Test
+    fun historicalPr563OrdinaryReceiptRefusalOnSupersededLoserReplaysAndReceivesAfterUpgrade() = runBlocking {
+        val f = FinancialResolverNativeFixture(
+            extraOwnerActions = setOf(SecurityAction.CATALOG_READ, SecurityAction.PURCHASING_APPROVE),
+        )
+        try {
+            var ordinaryReceiptYRefusedUnderPr563: DomainId? = null
+            f.install(
+                overrideCommands = { registry ->
+                    registry.commands.map { handler ->
+                        when (handler.key) {
+                            LocalBulkOpeningCodec.COMMAND -> LegacyPr555BulkOpeningWriter(
+                                writeReceiptClaims = true,
+                                fallback = handler,
+                            )
+                            LocalStockRelationalProfileV2.COMMAND -> {
+                                val streaming = handler as MasterStreamingCommandHandler
+                                object : MasterStreamingCommandHandler {
+                                    override val key: CommandKey = streaming.key
+                                    override val writableKinds: Set<String> = streaming.writableKinds
+                                    override val claimNamespaces: Set<String> = streaming.claimNamespaces
+                                    override fun normalize(input: StoredBytes): StoredBytes = streaming.normalize(input)
+                                    override suspend fun prepare(
+                                        normalized: StoredBytes,
+                                        view: CommandReadView,
+                                        context: CommandContext,
+                                    ): PreparedStreamingMutation {
+                                        val inner = streaming.prepare(normalized, view, context)
+                                        val decoded = LocalStockRelationalCommandsV2.decode(normalized)
+                                        return object : PreparedStreamingMutation() {
+                                            override val requirement: AuthorizationRequirement = inner.requirement
+                                            override val additionalRequirements: List<AuthorizationRequirement> = inner.additionalRequirements
+                                            override val affectedResources: Set<RecoveryResourceKey> = inner.affectedResources
+                                            override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> = inner.recoveryHoldBarrierKinds
+                                            override val allowsActionApproval: Boolean = inner.allowsActionApproval
+                                            override val actionApprovalBusinessAttribution: ActionApprovalBusinessAttributionSupport = inner.actionApprovalBusinessAttribution
+                                            override val admissionRestriction: PreparedMutationAdmissionRestriction? = inner.admissionRestriction
+                                            override suspend fun propose(
+                                                authorization: AuthorizedAction,
+                                                recordedAt: UtcInstant,
+                                                sink: StreamedCommandSink,
+                                            ): StreamedMutationDecision {
+                                                // Emulate exact PR #563 behavior before whole-chunk supersession:
+                                                // ordinary purchase receipt for fresh Y was refused with
+                                                // OPENING_ALREADY_ESTABLISHED because losing plan B={X,Y} listed unposted Y.
+                                                if (decoded is LocalStockRelationalCommand.Receive &&
+                                                    !decoded.opening &&
+                                                    decoded.request.receiptId == ordinaryReceiptYRefusedUnderPr563
+                                                ) {
+                                                    return StreamedMutationDecision.Reject(
+                                                        "stock.opening_already_established",
+                                                        LocalStockCommandCodec.result(
+                                                            LocalStockResult(
+                                                                LocalStockResultKind.REJECTED,
+                                                                decoded.request.receiptId,
+                                                                emptyList(),
+                                                                LocalStockFailure.OPENING_ALREADY_ESTABLISHED,
+                                                            ),
+                                                        ),
+                                                    )
+                                                }
+                                                return inner.propose(authorization, recordedAt, sink)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            else -> handler
+                        }
+                    }
+                },
+            )
+            val at = UtcInstant.parseCanonical("2026-10-23T08:00:00Z")
+            val each = id(); val wh = id(); val supplierId = id()
+            val skuX = id(); val skuY = id()
+            val company = CompanyScope(f.scope.organizationId, f.scope.companyId)
+            suspend fun configure(request: LocalConfigurationRequestV1) =
+                applied(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(request))))
+
+            applied(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.pr563.threever.141")))
+
+            for ((skuId, code) in listOf(skuX to "PR563-X-141", skuY to "PR563-Y-141")) {
+                val productId = id(); val pubId = id()
+                val pub = LocalPublishedSkuV1(
+                    company, pubId, skuId, productId, Revision(1), Revision(1),
+                    LocalNamesV1("SKU $code", "صنف $code"), code, emptyList(), each, 0,
+                    LocalTrackingV1.QUANTITY, LocalFulfillmentV1.RETAIL, false, true, true, true, emptyList(),
+                    listOf(
+                        LocalPriceV1(
+                            id(), Revision(1), null, 0, Quantity(each, 1, 0), effectiveFrom = at,
+                            unitPrice = UnitPrice.parse(Currency.EGP, "50"), inclusion = TaxInclusion.EXCLUSIVE,
+                            tax = TaxSnapshot(id(), Revision(1), "EXEMPT", PercentageRate.parse("0")),
+                        ),
+                    ),
+                    unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
+                    returnPromise = LocalRetailReturnPromiseV1(
+                        id(), Revision(1), "SYNTHETIC", "Synthetic 14d", "وعد", changeOfMindReceiptWindowDays = 14,
+                    ),
+                    productDefinition = LocalPublishedProductV1(
+                        productId, Revision(0), LocalNamesV1("Product $code", "منتج $code"),
+                        emptyList(), emptyList(), emptyList(), LocalProductStatusV1.ACTIVE,
+                    ),
+                    variantValues = emptyList(),
+                )
+                val signed = publish(
+                    f, CompanyBusinessPublicationProposal(company, CompanyBusinessPublicationKind.CATALOG_SKU_V1, pubId, skuId, LocalConfigurationCodec.canonicalPublication(pub)),
+                ).readNativeCompanySku()
+                configure(LocalConfigurationRequestV1.InstallCompanySku(signed))
+            }
+            configure(LocalConfigurationRequestV1.ConfigureWarehouse(null, LocalWarehouseV1(wh, LocalNamesV1("Main WH", "المخزن الرئيسي"), true)))
+            configure(LocalConfigurationRequestV1.ConfigureSupplier(null, LocalSupplierV1(supplierId, LocalNamesV1("Supplier 563", "مورد 563"), true)))
+
+            val batchIds = listOf(id(), id()).sortedBy { it.value }
+            val batchAId = batchIds[0]
+            val batchBId = batchIds[1]
+            val basisA = id(); val allocA = id()
+            val basisB = id(); val allocBX = id(); val allocBY = id()
+            val purchaseBasisY = id(); val purchaseAllocY = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisA, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(allocA, skuX, wh, Quantity(each, 5, 0), money(5_000), false)),
+                    ),
+                ),
+            )
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisB, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(
+                            LocalApprovedStockLineV1(allocBX, skuX, wh, Quantity(each, 4, 0), money(4_000), false),
+                            LocalApprovedStockLineV1(allocBY, skuY, wh, Quantity(each, 3, 0), money(3_000), false),
+                        ),
+                    ),
+                ),
+            )
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        purchaseBasisY, LocalBasisKindV1.LOCAL_PURCHASE, supplierId, at, null,
+                        listOf(LocalApprovedStockLineV1(purchaseAllocY, skuY, wh, Quantity(each, 6, 0), money(6_600), false)),
+                    ),
+                ),
+            )
+
+            val winner = assertIs<LocalBulkOpeningResultV1.Recorded>(
+                LocalBulkOpeningCodec.decodeResult(
+                    applied(
+                        f.execute(
+                            LocalBulkOpeningCodec.command(
+                                op(),
+                                LocalBulkOpeningRequestV1.PlanBatch(
+                                    batchAId, basisA, Revision(0),
+                                    listOf(LocalBulkOpeningSliceInputV1(id(), allocA, skuX, wh, Quantity(each, 5, 0), money(5_000))),
+                                    emptyList(), "synthetic.pr563.win.a",
+                                ),
+                            ),
+                        ),
+                    ).result,
+                ),
+            ).batch
+            applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            batchBId, basisB, Revision(0),
+                            listOf(
+                                LocalBulkOpeningSliceInputV1(id(), allocBX, skuX, wh, Quantity(each, 4, 0), money(4_000)),
+                                LocalBulkOpeningSliceInputV1(id(), allocBY, skuY, wh, Quantity(each, 3, 0), money(3_000)),
+                            ),
+                            emptyList(), "synthetic.pr563.lose.b",
+                        ),
+                    ),
+                ),
+            )
+
+            // Complete winner A={X} under #563.
+            val winnerChunk0 = winner.chunks.single()
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            winnerChunk0.chunkReceiptId, winner.basisId, Revision(0),
+                            listOf(LocalStockItemVersion(skuX, null)),
+                            winnerChunk0.slices.map { s ->
+                                LocalGoodsReceiptLine(
+                                    id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                                    s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                                    s.serialId, s.serialCode,
+                                )
+                            },
+                            winner.reasonCode,
+                        ),
+                    ),
+                ),
+            )
+            applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.RecordChunkCommitted(winner.batchId, Revision(1), 0, winnerChunk0.chunkReceiptId),
+                    ),
+                ),
+            )
+
+            // Record genuine #563 ordinary purchase receipt refusal for fresh Y!
+            val refusedReceiptId = id()
+            ordinaryReceiptYRefusedUnderPr563 = refusedReceiptId
+            val pr563Refusal = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalStockRelationalCommandsV2.receive(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            refusedReceiptId, purchaseBasisY, Revision(0),
+                            listOf(LocalStockItemVersion(skuY, null)),
+                            listOf(
+                                LocalGoodsReceiptLine(
+                                    id(), purchaseAllocY, id(), skuY, wh,
+                                    Quantity(each, 6, 0), null, null, null, LocalReceiptDisposition.RELEASED, money(6_600),
+                                ),
+                            ),
+                            "synthetic.pr563.refused.ordinary.y",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(pr563Refusal.committed)
+            assertEquals("stock.opening_already_established", pr563Refusal.code)
+
+            // === COLD UPGRADE onto 100% unmodified production handlers ===
+            // Must verify the genuine #563 ordinary-receipt refusal cleanly and open OPERATIONAL!
+            f.reopen()
+
+            // Post-upgrade: ordinary purchase receipt for fresh Y now succeeds cleanly!
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.receive(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            id(), purchaseBasisY, Revision(0),
+                            listOf(LocalStockItemVersion(skuY, null)),
+                            listOf(
+                                LocalGoodsReceiptLine(
+                                    id(), purchaseAllocY, id(), skuY, wh,
+                                    Quantity(each, 6, 0), null, null, null, LocalReceiptDisposition.RELEASED, money(6_600),
+                                ),
+                            ),
+                            "synthetic.pr565.postupgrade.ordinary.y",
+                        ),
+                    ),
+                ),
+            )
+
+            f.reopen()
+            val costX = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuX))).payload).rows.single()
+            assertEquals(Quantity(each, 5, 0), costX.quantity)
+            assertEquals(money(5_000), costX.carryingValue)
+            val costY = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuY))).payload).rows.single()
+            assertEquals(Quantity(each, 6, 0), costY.quantity)
+            assertEquals(money(6_600), costY.carryingValue)
+        } finally {
+            f.close()
+        }
+    }
+
+    /**
+     * Regression for #141 Finding 2 (never-posted serial in a superseded losing {X, Y} chunk):
+     * 1. Seeds two #560 plans `batchA = {X}` and `batchB = {X, Y(serial S)}` in one chunk each.
+     * 2. Cold-upgrades (`f.reopen()`) and completes `batchA`, permanently superseding `batchB`'s
+     *    never-posted chunk.
+     * 3. Submits an ordinary purchase receipt (`opening = false`, fresh receipt/source IDs) for
+     *    serialized `Y` using physical serial `S` -> MUST SUCCEED (releasing the unreachable
+     *    never-posted reservation rather than failing `SOURCE_ALREADY_USED`).
+     * 4. Cold-reopens (`f.reopen()`), verifies exact stock/value for both `X` and `Y`, and
+     *    proves a duplicate receipt reusing serial `S` still refuses (`stock.source_already_used`).
+     */
+    @Test
+    fun supersededMultiSkuLoserReleasesNeverPostedSerialForOrdinaryReceiptWhilePreservingUniqueness() = runBlocking {
+        val f = FinancialResolverNativeFixture(
+            extraOwnerActions = setOf(SecurityAction.CATALOG_READ, SecurityAction.PURCHASING_APPROVE),
+        )
+        try {
+            f.install(
+                overrideCommands = { registry ->
+                    registry.commands.map { handler ->
+                        if (handler.key == LocalBulkOpeningCodec.COMMAND) {
+                            LegacyPr555BulkOpeningWriter(writeReceiptClaims = true)
+                        } else handler
+                    }
+                },
+            )
+            val at = UtcInstant.parseCanonical("2026-10-23T08:00:00Z")
+            val each = id(); val wh = id(); val supplierId = id()
+            val skuX = id(); val skuYSerial = id()
+            val company = CompanyScope(f.scope.organizationId, f.scope.companyId)
+            suspend fun configure(request: LocalConfigurationRequestV1) =
+                applied(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(request))))
+
+            applied(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.superseded.serial.141")))
+
+            for ((skuId, code, tracking) in listOf(
+                Triple(skuX, "SUP-SER-X-141", LocalTrackingV1.QUANTITY),
+                Triple(skuYSerial, "SUP-SER-Y-141", LocalTrackingV1.SERIAL),
+            )) {
+                val productId = id(); val pubId = id()
+                val pub = LocalPublishedSkuV1(
+                    company, pubId, skuId, productId, Revision(1), Revision(1),
+                    LocalNamesV1("SKU $code", "صنف $code"), code, emptyList(), each, 0,
+                    tracking, LocalFulfillmentV1.RETAIL, false, true, true, true, emptyList(),
+                    listOf(
+                        LocalPriceV1(
+                            id(), Revision(1), null, 0, Quantity(each, 1, 0), effectiveFrom = at,
+                            unitPrice = UnitPrice.parse(Currency.EGP, "500"), inclusion = TaxInclusion.EXCLUSIVE,
+                            tax = TaxSnapshot(id(), Revision(1), "EXEMPT", PercentageRate.parse("0")),
+                        ),
+                    ),
+                    unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
+                    returnPromise = LocalRetailReturnPromiseV1(
+                        id(), Revision(1), "SYNTHETIC", "Synthetic 14d", "وعد", changeOfMindReceiptWindowDays = 14,
+                    ),
+                    productDefinition = LocalPublishedProductV1(
+                        productId, Revision(0), LocalNamesV1("Product $code", "منتج $code"),
+                        emptyList(), emptyList(), emptyList(), LocalProductStatusV1.ACTIVE,
+                    ),
+                    variantValues = emptyList(),
+                )
+                val signed = publish(
+                    f, CompanyBusinessPublicationProposal(company, CompanyBusinessPublicationKind.CATALOG_SKU_V1, pubId, skuId, LocalConfigurationCodec.canonicalPublication(pub)),
+                ).readNativeCompanySku()
+                configure(LocalConfigurationRequestV1.InstallCompanySku(signed))
+            }
+            configure(LocalConfigurationRequestV1.ConfigureWarehouse(null, LocalWarehouseV1(wh, LocalNamesV1("Main WH", "المخزن الرئيسي"), true)))
+            configure(LocalConfigurationRequestV1.ConfigureSupplier(null, LocalSupplierV1(supplierId, LocalNamesV1("Serial Supplier", "مورد تسلسلي"), true)))
+
+            val batchIds = listOf(id(), id()).sortedBy { it.value }
+            val batchAId = batchIds[0]
+            val batchBId = batchIds[1]
+            val basisA = id(); val allocA = id()
+            val basisB = id(); val allocBX = id(); val allocBY = id()
+            val purchaseBasisY = id(); val purchaseAllocY = id()
+            val serialIdS = id()
+            val serialCodeS = "SN-SUPERSEDED-PHYSICAL-01"
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisA, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(allocA, skuX, wh, Quantity(each, 5, 0), money(5_000), false)),
+                    ),
+                ),
+            )
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisB, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(
+                            LocalApprovedStockLineV1(allocBX, skuX, wh, Quantity(each, 4, 0), money(4_000), false),
+                            LocalApprovedStockLineV1(allocBY, skuYSerial, wh, Quantity(each, 1, 0), money(12_000), false),
+                        ),
+                    ),
+                ),
+            )
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        purchaseBasisY, LocalBasisKindV1.LOCAL_PURCHASE, supplierId, at, null,
+                        listOf(LocalApprovedStockLineV1(purchaseAllocY, skuYSerial, wh, Quantity(each, 2, 0), money(24_000), false)),
+                    ),
+                ),
+            )
+
+            val winner = assertIs<LocalBulkOpeningResultV1.Recorded>(
+                LocalBulkOpeningCodec.decodeResult(
+                    applied(
+                        f.execute(
+                            LocalBulkOpeningCodec.command(
+                                op(),
+                                LocalBulkOpeningRequestV1.PlanBatch(
+                                    batchAId, basisA, Revision(0),
+                                    listOf(LocalBulkOpeningSliceInputV1(id(), allocA, skuX, wh, Quantity(each, 5, 0), money(5_000))),
+                                    emptyList(), "synthetic.supser.win.a",
+                                ),
+                            ),
+                        ),
+                    ).result,
+                ),
+            ).batch
+            applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            batchBId, basisB, Revision(0),
+                            listOf(
+                                LocalBulkOpeningSliceInputV1(id(), allocBX, skuX, wh, Quantity(each, 4, 0), money(4_000)),
+                                LocalBulkOpeningSliceInputV1(
+                                    id(), allocBY, skuYSerial, wh, Quantity(each, 1, 0), money(12_000),
+                                    serialId = serialIdS, serialCode = serialCodeS,
+                                    disposition = LocalReceiptDisposition.QUARANTINE,
+                                ),
+                            ),
+                            emptyList(), "synthetic.supser.lose.b",
+                        ),
+                    ),
+                ),
+            )
+
+            // Cold-upgrade onto 100% unmodified production handlers.
+            f.reopen()
+
+            // Complete winner A={X}, permanently superseding loser B={X, Y(S)}.
+            val winnerChunk0 = winner.chunks.single()
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            winnerChunk0.chunkReceiptId, winner.basisId, Revision(0),
+                            listOf(LocalStockItemVersion(skuX, null)),
+                            winnerChunk0.slices.map { s ->
+                                LocalGoodsReceiptLine(
+                                    id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                                    s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                                    s.serialId, s.serialCode,
+                                )
+                            },
+                            winner.reasonCode,
+                        ),
+                    ),
+                ),
+            )
+            applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.RecordChunkCommitted(winner.batchId, Revision(1), 0, winnerChunk0.chunkReceiptId),
+                    ),
+                ),
+            )
+
+            // Ordinary purchase receipt for Y using physical serial S MUST succeed cleanly!
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.receive(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            id(), purchaseBasisY, Revision(0),
+                            listOf(LocalStockItemVersion(skuYSerial, null)),
+                            listOf(
+                                LocalGoodsReceiptLine(
+                                    id(), purchaseAllocY, id(), skuYSerial, wh,
+                                    Quantity(each, 1, 0), null, null, null,
+                                    LocalReceiptDisposition.QUARANTINE, money(12_000),
+                                    serialId = serialIdS, serialCode = serialCodeS,
+                                ),
+                            ),
+                            "synthetic.supser.ordinary.y.serial",
+                        ),
+                    ),
+                ),
+            )
+
+            // Cold reopen on 100% unmodified production handlers confirms conserved stock/value for X and Y(serial S)!
+            f.reopen()
+            val costX = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuX))).payload).rows.single()
+            assertEquals(Quantity(each, 5, 0), costX.quantity)
+            assertEquals(money(5_000), costX.carryingValue)
+            val costY = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuYSerial))).payload).rows.single()
+            assertEquals(Quantity(each, 1, 0), costY.quantity)
+            assertEquals(money(12_000), costY.carryingValue)
+
+            // Reopen with the stock-rejection probe to assert duplicate receipt of serial S refuses SOURCE_ALREADY_USED.
+            f.reopenWithStockRejectionProbe()
+            f.captureProbeStockRejection = true
+            f.lastProbeStockFailure = null
+            val duplicateSerial = f.execute(
+                LocalStockRelationalCommandsV2.receive(
+                    op(),
+                    LocalGoodsReceiptRequest(
+                        id(), purchaseBasisY, Revision(0),
+                        listOf(LocalStockItemVersion(skuYSerial, Revision(1))),
+                        listOf(
+                            LocalGoodsReceiptLine(
+                                id(), purchaseAllocY, id(), skuYSerial, wh,
+                                Quantity(each, 1, 0), null, null, null,
+                                LocalReceiptDisposition.QUARANTINE, money(12_000),
+                                serialId = serialIdS, serialCode = serialCodeS,
+                            ),
+                        ),
+                        "synthetic.supser.duplicate.serial",
+                    ),
+                ),
+            )
+            f.captureProbeStockRejection = false
+            assertTrue(
+                duplicateSerial !is MutationReply.Recorded || !duplicateSerial.committed,
+                "Duplicate receipt of already-posted serial S must never commit, got: $duplicateSerial",
+            )
+            assertEquals(LocalStockFailure.SOURCE_ALREADY_USED, f.lastProbeStockFailure)
+
+            val costYAfterDup = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuYSerial))).payload).rows.single()
+            assertEquals(Quantity(each, 1, 0), costYAfterDup.quantity)
+            assertEquals(money(12_000), costYAfterDup.carryingValue)
         } finally {
             f.close()
         }

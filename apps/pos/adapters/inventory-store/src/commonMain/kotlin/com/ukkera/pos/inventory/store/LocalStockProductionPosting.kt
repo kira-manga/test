@@ -1083,6 +1083,7 @@ internal class HistoricalProductionReceiptAccess(
     private val repository: LocalStockRepository,
     private val command: RuntimeHistoricalCommand,
     private val legacyPre539: Boolean = false,
+    private val allowHistoricalPre565SupersededConflict: Boolean = false,
 ) : ProductionStockAccess {
     override suspend fun hasPendingBulkOpeningConflict(
         sourceIds: Set<DomainId>,
@@ -1095,6 +1096,7 @@ internal class HistoricalProductionReceiptAccess(
         serialIds = serialIds,
         serialCodes = serialCodes,
         firstEntrySkuIds = skuIds,
+        allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
     ) != null
     override val scope: BranchScope get() = command.scope
     override val operationId: OperationId get() = command.operationId

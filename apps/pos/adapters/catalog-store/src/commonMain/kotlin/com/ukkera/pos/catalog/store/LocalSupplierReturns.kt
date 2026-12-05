@@ -1248,6 +1248,26 @@ public class LocalSupplierReturnHistoryProducer(
                     )
                     return true
                 }
+                val pre565Outcome = planSupplierReturn(
+                    configuration,
+                    stock.historicalProductionAccess(command, legacyPre539 = false, allowHistoricalPre565SupersededConflict = true),
+                    request,
+                    legacyPre539 = false,
+                )
+                if (pre565Outcome is LocalStockProductionPlanOutcome.Reject &&
+                    pre565Outcome.code == retained.code &&
+                    pre565Outcome.result == retained.result
+                ) {
+                    val legacyResources = if (canBePre539Refusal) {
+                        legacyPre539SupplierReturnResources(request, command.actorId)
+                    } else null
+                    command.requireSupplierReturnRejection(
+                        ProposedOutcome.Reject(pre565Outcome.code, pre565Outcome.result),
+                        supplierReturnResources(request, command.actorId),
+                        legacyResources = legacyResources,
+                    )
+                    return true
+                }
                 if (request is LocalSupplierReturnRequestV1.ReceiveReplacement && request.expiresAt == null) {
                     val preSkuOutcome = planSupplierReturn(
                         configuration,

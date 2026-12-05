@@ -163,9 +163,12 @@ public class LocalUnpricedArrivalHistoryProducerV2(
         val expectedPolicy = request?.expectedRequesterPolicyRevision ?: checkNotNull(transition).expectedRequesterPolicyRevision
         val requirement = arrivalRequirementV2(command.scope, id, revision, command.semanticDigest, command.operationId, reason)
         command.requireRequirement(requirement)
-        suspend fun evaluate(checkBulkOpeningConflicts: Boolean): ArrivalOriginalDecisionV2? =
-            if (request != null) recordBefore(command, request, checkBulkOpeningConflicts)
-            else transitionBefore(command, checkNotNull(transition), checkBulkOpeningConflicts)
+        suspend fun evaluate(
+            checkBulkOpeningConflicts: Boolean,
+            allowHistoricalPre565SupersededConflict: Boolean = false,
+        ): ArrivalOriginalDecisionV2? =
+            if (request != null) recordBefore(command, request, checkBulkOpeningConflicts, allowHistoricalPre565SupersededConflict)
+            else transitionBefore(command, checkNotNull(transition), checkBulkOpeningConflicts, allowHistoricalPre565SupersededConflict)
         var decision = evaluate(checkBulkOpeningConflicts = true) ?: return false
         var failure = if (command.policyRevision != expectedPolicy) LocalArrivalFailureV2.STALE_REQUESTER_POLICY else decision.failure
         if (failure == LocalArrivalFailureV2.SOURCE_ALREADY_USED) {
@@ -181,6 +184,27 @@ public class LocalUnpricedArrivalHistoryProducerV2(
                 val legacyDecision = evaluate(checkBulkOpeningConflicts = false) ?: return false
                 decision = legacyDecision
                 failure = if (command.policyRevision != expectedPolicy) LocalArrivalFailureV2.STALE_REQUESTER_POLICY else decision.failure
+            }
+        } else if (!retained.committed) {
+            val expectedSupersededReject = arrivalRejectV2(action, id, eventId, LocalArrivalFailureV2.SOURCE_ALREADY_USED)
+            val currentMismatch = failure == null || run {
+                val expectedCurrent = arrivalRejectV2(action, id, eventId, failure)
+                expectedCurrent.code != retained.code || expectedCurrent.result != retained.result
+            }
+            if (currentMismatch &&
+                expectedSupersededReject.code == retained.code &&
+                expectedSupersededReject.result == retained.result
+            ) {
+                // Preserve exact cold-upgrade verification for #560-#564 refusals where a superseded
+                // losing multi-SKU opening chunk still held a serial/lot/source reservation.
+                val pre565Decision = evaluate(
+                    checkBulkOpeningConflicts = true,
+                    allowHistoricalPre565SupersededConflict = true,
+                )
+                if (pre565Decision != null && pre565Decision.failure == LocalArrivalFailureV2.SOURCE_ALREADY_USED) {
+                    decision = pre565Decision
+                    failure = if (command.policyRevision != expectedPolicy) LocalArrivalFailureV2.STALE_REQUESTER_POLICY else pre565Decision.failure
+                }
             }
         }
         val resources = decision.resources + command.originalApproval?.let { approval ->
@@ -212,7 +236,8 @@ public class LocalUnpricedArrivalHistoryProducerV2(
         ArrivalOriginalDecisionV2(failure, base + reader.resources() + extras + wrapperResources(command), null)
 
     private suspend fun recordBefore(command: RuntimeHistoricalCommand,
-        request: LocalRecordUnpricedArrivalV2, checkBulkOpeningConflicts: Boolean): ArrivalOriginalDecisionV2? {
+        request: LocalRecordUnpricedArrivalV2, checkBulkOpeningConflicts: Boolean,
+        allowHistoricalPre565SupersededConflict: Boolean = false): ArrivalOriginalDecisionV2? {
         val reader = ArrivalReaderV2(stock, command)
         val base = arrivalRequestResourcesV2(command.scope, request)
         fun refuse(failure: LocalArrivalFailureV2, extras: Set<RecoveryResourceKey> = emptySet()) =
@@ -230,6 +255,7 @@ public class LocalUnpricedArrivalHistoryProducerV2(
                 command = command,
                 sourceIds = request.lines.map { it.sourceId }.toSet(),
                 lineIds = request.lines.map { it.lineId }.toSet(),
+                allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
             ) != null
         ) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
         val selected = arrivalInitialSlicesV2(request)
@@ -251,6 +277,7 @@ public class LocalUnpricedArrivalHistoryProducerV2(
                 serialIds = request.lines.mapNotNull { it.serialId }.toSet(),
                 serialCodes = request.lines.mapNotNull { it.serialCode }.toSet(),
                 skuLots = request.lines.mapNotNull { line -> line.lotId?.let { line.skuId to it } }.toSet(),
+                allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
             ) != null
         ) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED, preStock)
         val beforeGuards = linkedMapOf<AggregateKey, ArrivalHistoricalV2?>()
@@ -287,7 +314,8 @@ public class LocalUnpricedArrivalHistoryProducerV2(
     }
 
     private suspend fun transitionBefore(command: RuntimeHistoricalCommand,
-        request: ArrivalTransitionInputV2, checkBulkOpeningConflicts: Boolean): ArrivalOriginalDecisionV2? {
+        request: ArrivalTransitionInputV2, checkBulkOpeningConflicts: Boolean,
+        allowHistoricalPre565SupersededConflict: Boolean = false): ArrivalOriginalDecisionV2? {
         val reader = ArrivalReaderV2(stock, command)
         val cut = reader.arrival(request.arrivalId)
         val base = arrivalTransitionResourcesV2(request) + cut?.request?.let { arrivalRequestResourcesV2(command.scope, it) }.orEmpty()
@@ -314,6 +342,7 @@ public class LocalUnpricedArrivalHistoryProducerV2(
             if (checkBulkOpeningConflicts && stock.optionalReceivingAuthority()?.historicalBulkOpeningSliceConflictOwner(
                     command = command,
                     sourceIds = setOf(split.sourceId),
+                    allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
                 ) != null
             ) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
         }
@@ -329,6 +358,7 @@ public class LocalUnpricedArrivalHistoryProducerV2(
                 serialIds = setOfNotNull(changed.serialId),
                 serialCodes = setOfNotNull(changed.serialCode),
                 skuLots = setOfNotNull(changed.lotId?.let { changedLine.skuId to it }),
+                allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
             ) != null
         ) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
         val beforeGuards = linkedMapOf<AggregateKey, ArrivalHistoricalV2?>()

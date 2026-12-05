@@ -333,8 +333,9 @@ public class LocalStockRepository(
     public fun historicalProductionAccess(
         command: com.ukkera.pos.database.RuntimeHistoricalCommand,
         legacyPre539: Boolean = false,
+        allowHistoricalPre565SupersededConflict: Boolean = false,
     ): LocalStockProductionAccess =
-        LocalStockProductionAccess(HistoricalProductionReceiptAccess(this, command, legacyPre539))
+        LocalStockProductionAccess(HistoricalProductionReceiptAccess(this, command, legacyPre539, allowHistoricalPre565SupersededConflict))
 
     private suspend fun requireHistoricalProductionBatchDeadline(
         command: com.ukkera.pos.database.RuntimeHistoricalCommand,
